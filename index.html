@@ -1343,6 +1343,26 @@ td.hl{color:var(--yellow);font-weight:600}
 .sl{display:grid;gap:2px}
 .sl label{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
 .sl input{width:100%;accent-color:var(--cyan);min-height:32px}
+
+body.pol #app .betapill{display:inline-block;margin:0 0 10px;padding:6px 14px;border-radius:999px;background:rgba(47,210,122,.16);border:1px solid rgba(47,210,122,.55);color:#9CF0C4;font:800 12px var(--fu);letter-spacing:.12em;text-transform:uppercase;animation:bpulse 2.4s ease-in-out infinite}
+@keyframes bpulse{50%{box-shadow:0 0 0 6px rgba(47,210,122,.12)}}
+body.pol #app .bigcta{min-height:58px!important;font:900 18px var(--fu)!important;letter-spacing:.1em;text-transform:uppercase;border-radius:14px!important;box-shadow:0 0 0 1px rgba(120,190,255,.5) inset,0 10px 34px rgba(30,123,255,.6)!important}
+body.pol #app .lstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px;text-align:center}
+body.pol #app .lstrip div{padding:14px 6px;border-radius:14px;background:#04070D;border:1px solid rgba(90,174,255,.3)}
+body.pol #app .lstrip b{display:block;font:900 28px var(--fd);color:#5AAEFF;line-height:1}
+body.pol #app .lstrip span{font-size:12px;color:#B8C4D6}
+body.pol #app .lsteps{list-style:none;margin:10px 0 18px;padding:0;display:grid;gap:10px}
+body.pol #app .lsteps li{display:flex;gap:14px;align-items:center;padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line);color:#10161f}
+body.pol #app .lsteps li>b{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#3D95FF,#0B58C9);color:#fff;font:900 20px var(--fd)}
+body.pol #app .lsteps strong{display:block;font-size:16px}
+body.pol #app .lsteps span{font-size:14px;color:#4a5566}
+body.pol #app .lfinal{margin:20px 0 90px;padding:28px 20px;border-radius:22px;text-align:center;background:radial-gradient(70% 100% at 50% 0%,rgba(30,123,255,.4),transparent 70%),#04070D;color:#fff;display:grid;gap:12px;justify-items:center}
+body.pol #app .lfinal h2{margin:0;font-size:32px;color:#fff;-webkit-text-fill-color:#fff;background:none}
+body.pol #app .lfinal p{margin:0;color:#C9D6EA}
+body.pol #app .lfinal .go{width:100%;max-width:360px}
+body.pol #app .lsticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(4,7,13,.92) 35%);display:flex;justify-content:center;pointer-events:none}
+body.pol #app .lsticky .go{pointer-events:auto;width:100%;max-width:560px}
+@media(min-width:900px){body.pol #app .lsteps{grid-template-columns:repeat(3,1fr)}}
 </style>
 
 <script>
@@ -2596,12 +2616,16 @@ function viewLanding(){
     <section class="lhero smoke">
       <img class="lhlogo" src="das-logo.png" alt="DAS – Darts Auto Scoring">
       <hr class="glowline" style="width:70%">
+      <span class="betapill">● Beta now open</span>
       <small style="font-weight:700;letter-spacing:.08em;text-transform:uppercase">Your phone is the scorer</small>
       <h1 class="num">Pick up your phone.<br>Play darts.</h1>
       <p>Point your phone at the board and every dart is scored and called out instantly. Play mates at the same board, take on bots from pub player to world class, or practise on your own.</p>
-      <div class="lcta"><button class="go" data-a="goreg">Join the free beta</button><button data-a="nav" data-v="account">Log in</button></div>
+      <div class="lcta"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button><button data-a="nav" data-v="account">Already signed up? Log in</button></div>
       <p class="lprice">${BETA?'Everyone in beta gets DAS Free. No card needed.':`DAS Free forever. DAS Plus ${PRICE} a month.`}</p>
     </section>
+    <div class="lstrip"><div><b>10</b><span>bot levels</span></div><div><b>501</b><span>301 · 101</span></div><div><b>£0</b><span>in beta</span></div></div>
+    <h2 class="lsec">How it works</h2>
+    <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>DAS finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
     <h2 class="lsec">Everything at your oche</h2>
     <div class="lfeat">
       ${feat('target','Instant camera scoring','One phone on a stand watches the board. Every dart scores the moment it lands, with a caller reading it out.',0,'r')}
@@ -2618,7 +2642,9 @@ function viewLanding(){
       <div class="lplan"><h3>DAS Free</h3><span class="pr">£0 <small style="font:500 14px var(--fu)">free forever</small></span><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul></div>
       <div class="lplan plus smoke"><h3>DAS Plus</h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and full match history</li><li>One free entry into the monthly main tournament</li><li>Monthly tournaments with cash and darts kit prizes</li></ul><p style="margin:6px 0 0;font-size:13px">Coming after beta.</p></div>
     </div>
-  </div>`;
+    <section class="lfinal"><h2 class="num">Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></section>
+  </div>
+  <div class="lsticky"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></div>`;
 }
 function greet(){const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';}
 function recentRows(list){
