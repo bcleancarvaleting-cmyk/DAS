@@ -1,0 +1,16 @@
+{
+  "name": "DAS – Darts Auto Scoring",
+  "short_name": "DAS",
+  "description": "Phone camera auto-scoring for darts: instant scoring and calls, bots from pub player to world class, practice, stats and highlight reels.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#04070D",
+  "theme_color": "#04070D",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
