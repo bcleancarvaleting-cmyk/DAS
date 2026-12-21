@@ -1715,6 +1715,15 @@ html[data-theme=dark] body:not([data-page=game]) #app>.appbar{background:#fff!im
 html body.pol #app .hp-menu nav button.hp-mi{display:flex!important;align-items:baseline;justify-content:flex-start!important;gap:14px;text-align:left!important;font:800 19px var(--fd)!important;padding:13px 2px!important;letter-spacing:.03em}
 html body.pol #app .hp-menu nav button.hp-mi small{font:700 10px var(--fu);color:#4c8dff;letter-spacing:.1em;width:20px;flex:none}
 html body.pol #app .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
+html[data-theme=dark]{background:#05080F!important}
+html[data-theme=dark] body:not([data-page=game]) #app .welcome{filter:invert(1) hue-rotate(180deg)!important;background:linear-gradient(180deg,rgba(5,8,15,.25),rgba(5,8,15,.78)),url(das-smoke.jpg) center/cover #05080F!important;border:1px solid #1d3a78!important;color:#fff}
+html[data-theme=dark] body:not([data-page=game]) #app .welcome :is(h2,p,small){color:#fff!important}
+html[data-theme=dark] body:not([data-page=game]) #app .welcome p{color:#c9d6f2!important}
+html[data-theme=dark] body.pol #app{background:#05080F!important}
+html[data-theme=dark] body.pol{background:#05080F!important}
+html[data-theme=dark] body.pol #app .backrow,html[data-theme=dark] body.pol #app .homenav{background:none!important;border:0!important;box-shadow:none!important}
+html body.pol #app .loginback{padding:6px 16px 0}
+html body.pol #app .loginback button{background:none!important;border:0!important;box-shadow:none!important;color:#9db6e8!important;font:700 15px var(--fu);padding:8px 0;min-height:0;width:auto}
 </style>
 
 <script>
@@ -4264,7 +4273,7 @@ function viewAccount(){
       ${reg?'<p class="note" style="margin:0">By creating an account you agree to the <button type="button" class="ghost inl" data-a="legal" data-v="terms">Terms</button> and <button type="button" class="ghost inl" data-a="legal" data-v="privacy">Privacy policy</button>.</p>':''}<button class="go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
     </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
   }
-  return `${topBar('Account')}${signedIn()?homeNav():'<div class="tabs home"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
+  return `${topBar('Account')}${signedIn()?homeNav():'<div class="loginback"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
 }
 
 
