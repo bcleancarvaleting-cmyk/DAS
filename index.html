@@ -1472,6 +1472,8 @@ body.pol #app .tile::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,
 .sk-main,.sk-foot{background:#04070D!important;border-color:#0B2352!important}
 .sk-tab{background:rgba(4,7,13,.92)!important;border-color:#1E7BFF!important}
 .sk-tab.on{background:linear-gradient(90deg,#0B4FB8,#04070D)!important}
+
+.scard .sco.off{background:rgba(255,255,255,.16);color:#fff}
 </style>
 
 <script>
@@ -1866,6 +1868,25 @@ function best(rem,n){
     }
   }
   return memo[k]=r;
+}
+/* favourite double: finish on it when it costs no extra darts, otherwise the normal shortest route */
+const memoP={};
+function bestEnding(rem,n,pref){
+  const k=rem+'_'+n+'_'+pref;if(k in memoP)return memoP[k];
+  const dv=pref===25?50:pref*2,fin=FIN.find(f=>f.v===dv&&f.s===(pref===25?25:pref));let r=null;
+  if(fin){
+    if(rem===dv)r={darts:[fin],cost:fin.c};
+    else if(n>=2&&rem>dv){
+      for(const a of THROWS){if(a.m===2||a.v!==rem-dv)continue;const c=a.c+fin.c;if(!r||c<r.cost)r={darts:[a,fin],cost:c};}
+      if(!r&&n>=3)for(const a of THROWS){if(a.m===2)continue;for(const b of THROWS){if(b.m===2||a.v+b.v!==rem-dv)continue;const c=a.c+b.c+fin.c;if(!r||c<r.cost)r={darts:[a,b,fin],cost:c};}}
+    }
+  }
+  return memoP[k]=r;
+}
+function bestFor(rem,n,pref){
+  const b=best(rem,n);if(!b||!pref)return b;
+  const e=bestEnding(rem,n,pref);
+  return e&&e.darts.length<=b.darts.length?e:b;
 }
 const label=t=>t.m===0?'Miss':t.s===25?(t.m===2?'Bull':'25'):(t.m===3?'T':t.m===2?'D':'')+t.s;
 
@@ -3329,7 +3350,7 @@ async function onSignedIn(){
   setTimeout(flushCalLog,1500);
   try{await CLOUD.resetP;}catch(e){}
   const sb=CLOUD.sb,uid=CLOUD.user.id;
-  for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data)CLOUD.profile=data;else await new Promise(r=>setTimeout(r,600));}
+  for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data){CLOUD.profile=data;const lf=+store.get('das-fav');if(!data.fav_double&&lf){data.fav_double=lf;sb.from('profiles').update({fav_double:lf}).eq('id',uid).then(()=>{});}else if(data.fav_double)store.set('das-fav',data.fav_double);}else await new Promise(r=>setTimeout(r,600));}
   if(!CLOUD.profile){CLOUD.msg='Signed in, but your profile could not be loaded. Try again shortly.';render();return;}
   try{const md=(CLOUD.user.user_metadata)||{},P=CLOUD.profile,up={};
     ['first_name','last_name','location','referred_by'].forEach(k=>{if(md[k]&&P[k]==null&&k in P)up[k]=md[k];});
@@ -3631,8 +3652,9 @@ async function doAuth(kind){
       if(!/^[A-Za-z0-9_]{3,20}$/.test(u))throw new Error('Username: 3–20 letters, numbers or _');
       if(!loc)throw new Error('Please add your location (town or city).');
       if(ref&&!/^[A-Za-z0-9_]{3,20}$/.test(ref))throw new Error('Referred by: that doesn’t look like a username.');
-      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d,first_name:fn,last_name:ln,location:loc,referred_by:ref||null},emailRedirectTo:location.origin+location.pathname}});
+      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d,first_name:fn,last_name:ln,location:loc,referred_by:ref||null,fav_double:+(document.getElementById('afav')||{}).value||20},emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
+      store.set('das-fav',+(document.getElementById('afav')||{}).value||20);
       if(!data.session){
         const r2=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});
         if(r2.error){CLOUD.tab='login';CLOUD.msg='Account created. Check your email (and junk folder) for a confirmation link, then log in.';}
@@ -3663,6 +3685,7 @@ function installHelp(){
   const steps=ios?'<li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>':'<li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>';
   return `<div class="blk insthelp"><img src="icon-192.png" alt="Darts Auto Scoring app icon"><div><h3>Get the app</h3><p class="note">Add Darts Auto Scoring to your home screen so it opens full screen, like a normal app.</p>${INSTALL.ev?'<button class="go instgo" data-a="install">Install app</button>':`<ol>${steps}</ol><p class="note">${ios?'On Android: Chrome menu, then Install app.':'On iPhone: use Safari, then Share, then Add to Home Screen.'}</p>`}</div></div>`;
 }
+const favOpts=sel=>[...Array(20)].map((_,i)=>i+1).concat([25]).map(n=>`<option value="${n}" ${n===sel?'selected':''}>${n===25?'Bull':'D'+n}</option>`).join('');
 function viewAccount(){
   let body;
   if(!CLOUD.sb&&!CLOUD.online)body=`<div class="blk"><p class="note">Accounts need an internet connection. You can keep playing; your games are saved on this device.</p></div>`;
@@ -3670,6 +3693,7 @@ function viewAccount(){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
     const needP='first_name' in p&&(!p.first_name||!p.last_name||!p.location);
     body=`${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
+    <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select><button data-a="favsave">Save</button></div></div>
     <div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div>
     <div class="blk"><h3>Friends</h3>
       ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
@@ -3690,6 +3714,7 @@ function viewAccount(){
     <div class="seg"><button data-a="atab" data-v="login" class="${!reg&&!rs?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>
     <div class="blk"><form id="aform" class="aform">
       ${reg?`<div class="a2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>`:''}
+      ${reg?`<label>Favourite double<select id="afav">${favOpts(20)}</select></label>`:''}
       <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
       ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8"></label>`}
       ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
@@ -4425,11 +4450,18 @@ function checkoutText(){
   if(visitRem<=170&&!best(visitRem,3))return `<em>${visitRem}</em>No checkout`;
   return `<em>Throwing</em>${esc(S.g.names[p])}`;
 }
+const favRaw=()=>{const v=(CLOUD.profile&&CLOUD.profile.fav_double)||store.get('das-fav');return +v||20;};
+function favOf(i){
+  const nm=(S.g.names[i]||'').trim().toLowerCase();
+  if(isBot(i))return 20;
+  if(CLOUD.profile&&nm===(CLOUD.profile.display_name||'').toLowerCase())return favRaw();
+  return i===0?favRaw():20;
+}
 function routeFor(i){
   if(!S.g.dbl||leg().winner!=null)return'';
   const cur=i===curP(),rem=remOf(i)-(cur?curSum():0),left=cur?3-S.cur.length:3;
   if(rem>170||left<1)return'';
-  const r=best(rem,left);return r?r.darts.map(label).join(' '):'';
+  const r=bestFor(rem,left,favOf(i));return r?r.darts.map(label).join(' '):'';
 }
 function captionText(){
   if(!S.legs.length||leg().winner!=null||S.g.training)return'';
@@ -4590,7 +4622,7 @@ function scoreCards(){
       <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${esc(isBot(i)?plainName(nm):nm)}</b></div>
       <div class="sr"><span class="srem num">${rem}</span><span class="slegs">${S.g.sets?`<i title="Sets">${setsWon(i)}</i>`:''}<i title="Legs">${S.g.sets?setLegs(i):legsWon(i)}</i></span></div>
       <div class="sm">${st.darts?`Avg <b>${st.avg.toFixed(1)}</b>`:'Avg –'} · <span>${legDarts} darts</span></div>
-      ${r&&on?`<div class="sco">${r}</div>`:''}
+      ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
     </div>`;}).join('')}</div>`;
 }
 function dartRow(){
@@ -4899,6 +4931,7 @@ app.addEventListener('click',e=>{
       S.rsConfirm=false;store.set(HKEY,[]);
       if(CLOUD.sb&&CLOUD.user){try{CLOUD.sb.from('match_entries').delete().eq('user_id',CLOUD.user.id).then(()=>{});CLOUD.sb.from('profiles').update({stats:{},stats_at:null}).eq('id',CLOUD.user.id).then(()=>{});}catch(e){}}
       CLOUD.friendEntries=[];toast&&toast('Stats reset');break;}
+    case 'favsave':{const n=+document.getElementById('favsel').value||20;store.set('das-fav',n);if(CLOUD.profile)CLOUD.profile.fav_double=n;if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n}).eq('id',CLOUD.user.id).then(()=>{});toast('Favourite double saved');break;}
     case 'signout':S.guest=false;S.afterLogin='home';S.screen='landing';CLOUD.sb&&CLOUD.sb.auth.signOut();break;
     case 'facc':friendAct('accept',v);return;
     case 'frem':if(b.dataset.sure){friendAct('remove',v);return;}b.dataset.sure=1;b.textContent='Sure?';return;
