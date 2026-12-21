@@ -134,15 +134,22 @@ button:disabled{opacity:.3}
 #app .atcd i.h{background:#5AAEFF}#app .atcd i.c{background:#fff;box-shadow:0 0 0 2px rgba(90,174,255,.8)}
 #app .hrt i{font-style:normal;color:#ff5a6e;margin-right:3px}#app .hrt i.x{color:rgba(255,255,255,.25)}
 body.pol #app .legal h3{margin:0 0 6px;font:800 20px var(--fu)}body.pol #app .legal h4{margin:14px 0 4px;font:700 15px var(--fu)}body.pol #app .legal .lgl{margin:4px 0 0;padding-left:18px;display:grid;gap:5px;font-size:14px;line-height:1.5}body.pol #app .lfoot2{display:flex;gap:14px;justify-content:center;margin:14px 0 70px;font-size:13px}body.pol #app .lfoot2 button{background:none;border:0;color:var(--dim);text-decoration:underline;padding:6px;min-height:0;font-size:13px}
-#app .fixcard{max-width:420px}
-#app .fixchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-#app .fixchip{display:grid;gap:0;place-items:center;padding:12px 4px;min-height:62px;border-radius:14px;border:1px solid rgba(90,174,255,.35);background:rgba(30,123,255,.14);color:inherit}
-#app .fixchip b{font-size:22px;line-height:1.1}#app .fixchip small{opacity:.6;font-size:11px}
-#app .fixchip.m2{background:rgba(47,210,122,.14);border-color:rgba(47,210,122,.4)}
-#app .fixchip.m3{background:rgba(255,90,110,.14);border-color:rgba(255,90,110,.4)}
-#app .fixchip.miss{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2)}
-#app .fixchip:active{transform:scale(.96)}
-#app .fixmore{margin-top:10px}#app .fixmore summary{cursor:pointer;font-weight:700;padding:8px 0;opacity:.85}
+#app .fixcard{max-width:420px;position:relative;overflow:hidden;color:#fff;border:1px solid rgba(90,174,255,.45);background:linear-gradient(165deg,rgba(4,10,28,.9),rgba(10,38,92,.82) 55%,rgba(4,7,13,.94)),url(das-smoke.jpg) center/cover;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 1px rgba(30,123,255,.25)}
+#app .fixcard h2{color:#fff;font-style:italic;text-transform:uppercase;letter-spacing:.02em;margin-top:2px}
+#app .fixcard .note,#app .fixnote{color:#c5d6ee}
+#app .fixlogo{position:absolute;right:12px;top:10px;width:46px;height:auto;filter:drop-shadow(0 4px 10px rgba(30,123,255,.5))}
+#app .fixread{color:#5AAEFF}
+#app .fixnote{font-size:12.5px;margin:0 0 10px}
+#app .fixchips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+#app .fixchip{display:grid;gap:0;place-items:center;padding:12px 4px;min-height:64px;border-radius:14px;border:1px solid rgba(90,174,255,.5);background:linear-gradient(180deg,rgba(47,134,255,.32),rgba(18,80,200,.22));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+#app .fixchip b{font-size:22px;line-height:1.1;color:#fff}#app .fixchip small{color:#a9c4ea;font-size:11px}
+#app .fixchip.m2{background:linear-gradient(180deg,rgba(30,123,255,.5),rgba(10,70,190,.38));border-color:#5AAEFF}
+#app .fixchip.m3{background:linear-gradient(180deg,rgba(14,50,130,.7),rgba(4,16,48,.8));border-color:#8CC4FF}
+#app .fixchip.miss,#app .fixchip.bo{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.25)}
+#app .fixchip.bo{grid-column:span 2}#app .fixchip.bo b,#app .fixchip.miss b{font-size:17px}
+#app .fixchip:active{transform:scale(.96);background:#1E7BFF}
+#app .fixcancel{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
+#app .fixmore{margin-top:10px}#app .fixmore summary{cursor:pointer;font-weight:700;padding:8px 0;color:#BFD9FF}
 </style>
 
 <style>
@@ -1527,8 +1534,8 @@ html[data-theme=dark] body:not([data-page=game]) #app img:not(.lhero img,.hello 
 html[data-theme=dark] body:not([data-page=game]) #app video:not(.lhero video,.hello video,.tile video,.dlbox video,.lfinal video,.lplan.plus video,.lstrip.pro>div video,.camwrap video,.csview video,.lsteps li>b video){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app canvas:not(.lhero canvas,.hello canvas,.tile canvas,.dlbox canvas,.lfinal canvas,.lplan.plus canvas,.lstrip.pro>div canvas,.camwrap canvas,.csview canvas,.lsteps li>b canvas){filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app{filter:invert(1) hue-rotate(180deg)}
-html[data-pref=light] body[data-page=game] #app .scard,html[data-pref=light] body[data-page=game] #app .crk,html[data-pref=light] body[data-page=game] #app .pan,html[data-pref=light] body[data-page=game] #app .bug,html[data-pref=light] body[data-page=game] #app .stage,html[data-pref=light] body[data-page=game] #app .mstage,html[data-pref=light] body[data-page=game] #app .camwrap,html[data-pref=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
-html[data-pref=light] body[data-page=game] #app img:not(.scard img,.pan img,.bug img,.stage img,.mstage img,.camwrap img,.celeb img){filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app .scard,html[data-pref=light] body[data-page=game] #app .crk,html[data-pref=light] body[data-page=game] #app .fixcard,html[data-pref=light] body[data-page=game] #app .pan,html[data-pref=light] body[data-page=game] #app .bug,html[data-pref=light] body[data-page=game] #app .stage,html[data-pref=light] body[data-page=game] #app .mstage,html[data-pref=light] body[data-page=game] #app .camwrap,html[data-pref=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app img:not(.fixcard img,.scard img,.pan img,.bug img,.stage img,.mstage img,.camwrap img,.celeb img){filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app video:not(.scard video,.pan video,.bug video,.stage video,.mstage video,.camwrap video,.celeb video){filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app canvas:not(.scard canvas,.pan canvas,.bug canvas,.stage canvas,.mstage canvas,.camwrap canvas,.celeb canvas){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]){background:#000}
@@ -1971,7 +1978,7 @@ function bestFor(rem,n,pref){
   const e=bestEnding(rem,n,pref);
   return e&&e.darts.length<=b.darts.length?e:b;
 }
-const label=t=>t.m===0?'Miss':t.s===25?(t.m===2?'Bull':'25'):(t.m===3?'T':t.m===2?'D':'')+t.s;
+const label=t=>t.bo?'Bounce':t.m===0?'Miss':t.s===25?(t.m===2?'Bull':'25'):(t.m===3?'T':t.m===2?'D':'')+t.s;
 
 /* ---------- bot throwing model ---------- */
 /* sd = scatter in mm around the aim point; calibrated so each level averages roughly its listed 3-dart average */
@@ -2402,7 +2409,7 @@ function applyBounce(k){
   const old=S.cur[k];if(!old||old.s===0)return;
   const smp=CV.samples.find(x=>x.id===old.sid);if(smp)smp.corrected='bounce out';
   S.cur[k]={s:0,m:0,v:0,cam:old.cam,sid:old.sid,bo:1};
-  S.await=!!evalDarts(S.cur,remOf(curP()));
+  S.await=S.g.pg?pgStop():!!evalDarts(S.cur,remOf(curP()));
 }
 function saveSample(sc,det){
   if(CV.samples.length>=150)CV.samples.shift();
@@ -4926,11 +4933,12 @@ function fixApply(a,v){
         else{
           const s=a==='fixbull'?25:+v,m=a==='fixbull'?2:(s===0?0:S.fixMult);
           S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1};
+          if(S.fixBo&&s===0){S.cur[k].bo=1;if(smp)smp.corrected='bounce out';}
           if(smp)smp.corrected=label(S.cur[k]);
         }
         S.await=S.g.pg?S.cur.length?pgStop():false:!!evalDarts(S.cur,remOf(curP()));
       }
-  S.fix=null;
+  S.fix=null;S.fixBo=false;
 }
 const BOARD_ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
 /* the likeliest things a camera misread could really have been: same wedge in other rings, and the wedges either side */
@@ -4946,10 +4954,11 @@ function fixOptions(d){
 function fixSheet(){
   const d=S.cur[S.fix];if(!d)return '';
   const chips=fixOptions(d).map(o=>`<button class="fixchip m${o.m}" data-a="fixseg" data-s="${o.s}" data-m="${o.m}"><b class="num">${label(o)}</b><small>${o.s*o.m}</small></button>`).join('');
-  return `<div class="ov"><div class="card fixcard"><h2>Wrong dart?</h2><p class="note">Camera read <b style="color:var(--yellow)">${label(d)}</b>. Tap what it really was.</p>
-    <div class="fixchips">${chips}<button class="fixchip miss" data-a="fixseg" data-s="0" data-m="0"><b>Miss</b><small>0</small></button></div>
-    <div class="row"><button class="ghost" data-a="fixdel">Not a dart. Remove</button><button data-a="fixclose">Cancel</button></div>
-    <details class="fixmore"><summary>It was something else</summary>${dartPad('fix',S.fixMult)}</details></div></div>`;
+  return `<div class="ov"><div class="card fixcard"><img class="fixlogo" src="das-mark.png" alt=""><h2>Wrong dart?</h2><p class="note">Camera read <b class="fixread">${label(d)}</b>. Tap what it really was.</p>
+    <div class="fixchips">${chips}<button class="fixchip bo" data-a="fixseg" data-s="0" data-m="0" data-bo="1"><b>Bounce out</b><small>counts as a dart</small></button><button class="fixchip miss" data-a="fixseg" data-s="0" data-m="0"><b>Missed</b><small>0</small></button></div>
+    <p class="fixnote">A bounce out counts as a dart thrown, so there is no second go.</p>
+    <div class="row"><button class="fixcancel" data-a="fixclose">Cancel</button></div>
+    <details class="fixmore"><summary>It was something else</summary>${dartPad('fix',S.fixMult)}<button class="ghost" data-a="fixdel" style="margin-top:8px">The camera saw something that wasn’t a dart. Remove it</button></details></div></div>`;
 }
 function dartPad(prefix,mult){
   return `<div class="mods"><button class="d ${mult===2?'on':''}" data-a="${prefix}mult" data-v="2">Double</button><button class="t ${mult===3?'on':''}" data-a="${prefix}mult" data-v="3">Treble</button></div>
@@ -5515,7 +5524,7 @@ app.addEventListener('click',e=>{
     case 'fixclose':S.fix=null;break;
     case 'fixmult':S.fixMult=S.fixMult===+v?1:+v;break;
     case 'fixdart':case 'fixbull':case 'fixdel':fixApply(a,v);break;
-    case 'fixseg':S.fixMult=+b.dataset.m;fixApply('fixdart',+b.dataset.s);break;
+    case 'fixseg':S.fixMult=+b.dataset.m;S.fixBo=b.dataset.bo==='1';fixApply('fixdart',+b.dataset.s);break;
   }
   render();
 });
