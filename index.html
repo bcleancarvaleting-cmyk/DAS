@@ -2851,7 +2851,6 @@ function viewHome(){
       ${tile('gosetup','bot','t-solo','Play a bot','Pub player to world class')}
       ${tile('train','solo','t-dash','Practice','Solo 501 on your own')}
       ${tile('','','t-off','Online','Real players, their own board',1)}
-      ${v1Hide('league')?tile('','','t-league','League','Seasons and divisions',1):''}
     </div>
     ${store.get(CSKEY)?'':`<button class="lrow csban" data-a="camsetup">${ico('target')}<div><b>Set up your camera</b><small>Point the phone at the board. It lines itself up and dings when ready.</small></div>${ico('chev','chev')}</button>`}
     <section class="blk"><div class="bhead"><h3>Your form</h3><button class="link" data-a="nav" data-v="stats">All stats ${ico('chev')}</button></div>
