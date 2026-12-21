@@ -1441,6 +1441,11 @@ body.pol #app .slidehint{display:flex;justify-content:flex-end;margin:-4px 14px 
 .pan.on{background:linear-gradient(150deg,rgba(61,149,255,.75),rgba(11,79,184,.82)),url(das-smoke.jpg) center/cover #0B4FB8!important}
 .pan .pr,.pan dd,.pan .pn,.pan dt{color:#fff}
 .pan dt{opacity:.7}
+
+/* opponent (bot or online) = red and black smoke; you = blue and black */
+.scard.opp,.pan.opp{background:linear-gradient(160deg,rgba(60,6,14,.9),rgba(4,7,13,.85)),url(das-smoke.jpg) center/cover #1a0508!important;background-blend-mode:normal,normal}
+.scard.opp.on,.pan.opp.on{background:linear-gradient(150deg,#ff2e4d,#b5122b 55%,#4a0a14),url(das-smoke.jpg) center/cover #b5122b!important;background-blend-mode:multiply!important}
+.scard.opp.on::after{background:#fff}
 </style>
 
 <script>
@@ -4464,7 +4469,7 @@ function panels(){
   return `<div class="pans c${n}" style="--c:${n===3?3:Math.min(n,2)}">${S.g.names.map((nm,i)=>{
     const st=stats(i),lastV=S.legs.flatMap(l=>l.visits).filter(v=>v.p===i).pop();
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(i===p?S.cur.length:0);
-    return `<div class="pan p${i%4} ${i===p?'on':''}">
+    return `<div class="pan p${i%4} ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}">
       <div class="ph"><span class="av${isBot(i)?' b':''}">${isBot(i)?'BOT':esc(nm.trim()[0]||'?').toUpperCase()}</span><span class="pn">${esc(nm)}</span>${S.g.sets?`<span class="lg st" title="Sets won">${setsWon(i)}</span>`:''}<span class="lg" title="Legs won">${S.g.sets?setLegs(i):legsWon(i)}</span></div>
       <div class="pr">${i===p?remOf(i)-curSum():remOf(i)}</div>
       <dl><dt>Match average</dt><dd>${st.darts?st.avg.toFixed(2):'–'}</dd>
@@ -4556,7 +4561,7 @@ function scoreCards(){
   return `<div class="sc4 n${Math.min(n,4)}">${ns.map((nm,i)=>{
     const st=stats(i),on=i===p,rem=on?remOf(i)-curSum():remOf(i),r=routeFor(i);
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(on?S.cur.length:0);
-    return `<div class="scard ${on?'on':''} c${i%4}">
+    return `<div class="scard ${on?'on':''} c${i%4} ${isBot(i)||(S.g.online&&i>0)?'opp':''}">
       <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${esc(isBot(i)?plainName(nm):nm)}</b></div>
       <div class="sr"><span class="srem num">${rem}</span><span class="slegs">${S.g.sets?`<i title="Sets">${setsWon(i)}</i>`:''}<i title="Legs">${S.g.sets?setLegs(i):legsWon(i)}</i></span></div>
       <div class="sm">${st.darts?`Avg <b>${st.avg.toFixed(1)}</b>`:'Avg –'} · <span>${legDarts} darts</span></div>
