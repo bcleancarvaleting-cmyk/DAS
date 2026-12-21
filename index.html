@@ -2899,7 +2899,7 @@ function viewFriend(){
 }
 function viewSettings(){
   return `${topBar('Settings')}${homeNav()}<div class="setup home2">${soundBlock()}
-    <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every match</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">While the camera is on, the whole match is recorded with the scoreboard. 180s, ton-plus finishes and nine-darters are cut into their own clips automatically. Everything is saved to Recordings, ready to save to your camera roll or share.</p></div>
+    <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every match</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">While the camera is on, 180s, ton-plus finishes and nine-darters are cut into their own clips automatically, but only when the camera read every dart correctly. Everything is saved to Recordings, ready to save to your camera roll or share.</p></div>
     <div class="blk"><h3>Beta</h3><p class="note">Tell us what works and what doesn’t. Everything goes straight to the team.</p><div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="feedback">Send feedback</button><button data-a="camsetup">Camera setup</button></div></div>
     <div class="blk"><h3>Camera</h3><p class="note">Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="guide">Phone camera setup guide</button></div>
       <div class="row" style="margin-top:8px"><button data-a="calclear">Forget calibration</button></div></div>
@@ -3838,7 +3838,7 @@ function viewRecs(){
       <div class="cm">${c.kind==='hl'?`<span class="hltag">${esc((c.title||'').split(' · ')[0])}</span>`:''}<b>${esc(c.kind==='hl'?(c.title||'').split(' · ').slice(1).join(' · ')||c.title:c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${c.secs?` · ${c.secs>=60?Math.floor(c.secs/60)+' min ':''}${c.secs%60} s`:''} · ${(c.size/1048576).toFixed(1)} MB</small></div>
       <div class="row"><button class="ok" data-a="cliproll" data-v="${c.id}">${share(c)?'Save to camera roll':'Save to device'}</button>${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`;
   const hl=CLIPS.list.filter(c=>c.kind==='hl'),full=CLIPS.list.filter(c=>c.kind==='full'),other=CLIPS.list.filter(c=>c.kind!=='hl'&&c.kind!=='full');
-  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?'Nothing yet. Turn the camera on in a match: the whole match is recorded, and every 180, ton-plus finish and nine-darter gets its own clip here.':'Loading…'}</p></div>`:
+  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?'Nothing yet. Turn the camera on in a match. Every 180, ton-plus finish and nine-darter the camera reads accurately gets its own clip here.':'Loading…'}</p></div>`:
     `${hl.length?`<h2 class="sec">Highlights</h2><div class="clips">${hl.map(item).join('')}</div>`:''}
      ${full.length?`<h2 class="sec">Full matches</h2><div class="clips">${full.map(item).join('')}</div>`:''}
      ${other.length?`<h2 class="sec">Your clips</h2><div class="clips">${other.map(item).join('')}</div>`:''}`;
@@ -4402,6 +4402,8 @@ const autoRecOn=()=>S.cfg.autoRec!==false;
 /* what makes a visit a highlight */
 function visitHighlight(lg,v){
   if(!v||v.bust)return null;
+  /* only keep clips the camera read accurately: every dart camera-read and never edited by the player */
+  if(isBot(v.p)||!v.darts||!v.darts.length||!v.darts.every(d=>d&&d.cam&&!d.fx&&!d.bot))return null;
   const nm=S.g.names[v.p]||'';
   if(v.checkout){
     const darts=lg.visits.filter(x=>x.p===v.p).reduce((a,x)=>a+x.n,0);
@@ -4420,7 +4422,7 @@ function autoRec(){
   /* full match */
   if(REC.full&&(!on&&!over||!live)){endRec(REC.full);REC.full=null;}
   if(REC.full&&over&&!REC.fullEnding){REC.fullEnding=setTimeout(()=>{REC.fullEnding=null;if(REC.full){endRec(REC.full);REC.full=null;render();}},3500);}
-  if(!REC.full&&on&&!over&&REC.fullFor!==S.matchId){const r=newRec('full',{title:'Full match · '+S.g.names.join(' v '),slug:'full-match'},2.5e6);if(r){REC.full=r;REC.fullFor=S.matchId;r.meta.matchId=S.matchId;}}
+  /* full matches are no longer saved: only accurate highlight clips are kept */
   if(REC.full)REC.full.meta.title='Full match · '+scoreLine();
   /* highlight clips: one recorder per visit */
   const key=S.legs.length+':'+(live?leg().visits.length:0);
@@ -4429,12 +4431,12 @@ function autoRec(){
     const prev=REC.hlKey;REC.hlKey=key;
     if(prev){
       const[pl]=prev.split(':').map(Number),lg=S.legs[pl-1],v=lg&&lg.visits[lg.visits.length-1],hl=visitHighlight(lg,v),r=REC.hl;REC.hl=null;
-      if(r){if(hl){r.keep=true;Object.assign(r.meta,hl);setTimeout(()=>startOutro(hl,v),1300);}setTimeout(()=>{endRec(r);if(!REC.hl&&REC.full&&!over)REC.hl=newRec('hl',{},4e6);},hl?1300+OUTRO_MS+150:0);}
+      if(r){if(hl){r.keep=true;Object.assign(r.meta,hl);setTimeout(()=>startOutro(hl,v),1300);}setTimeout(()=>{endRec(r);if(!REC.hl&&!over)REC.hl=newRec('hl',{},4e6);},hl?1300+OUTRO_MS+150:0);}
       else if(!over)REC.hl=newRec('hl',{},4e6);
       return;
     }
   }
-  if(!REC.hl&&!over&&REC.full)REC.hl=newRec('hl',{},4e6);
+  if(!REC.hl&&!over)REC.hl=newRec('hl',{},4e6);
 }
 async function trimAutoClips(){
   try{const db=await clipsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});
