@@ -1378,6 +1378,13 @@ body.pol #app .lfeat{padding:14px;border-radius:20px;background:linear-gradient(
 body.pol #app .lfeat .lf{background:rgba(255,255,255,.94)}
 body.pol #app .lsteps{padding:12px;border-radius:20px;background:linear-gradient(160deg,#04070D 0%,#0b2352 60%,#1b4fa8 120%)}
 body.pol #app .lplans{padding:12px;border-radius:20px;background:linear-gradient(160deg,#0b2352,#04070D)}
+
+body.pol #app .dlbox{display:grid;gap:12px;padding:16px;border-radius:20px;background:linear-gradient(160deg,#04070D,#0b2352);color:#fff}
+body.pol #app .dlbox .seg{background:rgba(255,255,255,.1)}
+body.pol #app .dlrow{display:flex;gap:12px;align-items:center}
+body.pol #app .dlrow img{width:56px;height:56px;border-radius:13px}
+body.pol #app .dlrow small{display:block;color:#B8C9E6}
+body.pol #app .dlbox ol{margin:0;padding-left:22px;display:grid;gap:6px;color:#E6EEFB;font-size:15px}
 </style>
 
 <script>
@@ -2624,6 +2631,12 @@ const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('15171
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function dlSection(){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const t=S.dl||(ios?'ios':'and');
+  const st={ios:['Open this page in <b>Safari</b> (it won’t work from inside another app’s browser).','Tap the <b>Share</b> button, the square with an arrow.','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b>. The DAS icon appears on your home screen.'],and:['Open this page in <b>Chrome</b>.','Tap the <b>⋮ menu</b> at the top right.','Tap <b>Install app</b> (or <b>Add to Home screen</b>).','Tap <b>Install</b>. The DAS icon appears on your home screen.']}[t];
+  return `<h2 class="lsec">Get the app</h2><div class="dlbox"><div class="seg"><button data-a="dl" data-v="ios" class="${t==='ios'?'on':''}">Apple</button><button data-a="dl" data-v="and" class="${t==='and'?'on':''}">Android</button></div><div class="dlrow"><img src="icon-192.png" alt="DAS app icon"><div><b>DAS · Darts Auto Scoring</b><small>Free · no app store needed</small></div></div>${INSTALL.ev?'<button class="go bigcta" data-a="install">Install app</button>':''}<ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
+}
 function viewLanding(){
   const feat=(i,t,d,pro,c)=>`<div class="lf ${c}"><span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
   return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="DAS – Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
@@ -2653,6 +2666,7 @@ function viewLanding(){
       ${feat('stats','Match stats','Averages, checkouts, a heatmap of every dart and a scoring graph after every game.',0,'r')}
       ${feat('link','Online, leagues & tournaments','Head-to-head against real players, monthly tournaments with prizes. Coming soon.',0,'g')}
     </div>
+    ${dlSection()}
     <h2 class="lsec">Plans</h2>
     <div class="lplans">
       <div class="lplan"><h3>DAS Free</h3><span class="pr">£0 <small style="font:500 14px var(--fu)">free forever</small></span><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul></div>
@@ -4887,6 +4901,7 @@ app.addEventListener('click',e=>{
     case 'csstart':csStart();break;
     case 'cstest':S.menu=false;S.cs={step:3,pre:true,back:true,darts:[],hist:[],fix:null,then:()=>{S.screen='game';}};S.screen='camsetup';if(!CV.src)camAsk();break;
     case 'scoring':S.cfg.scoring=v;break;
+    case 'dl':S.dl=v;break;
     case 'report':S.report={};setTimeout(()=>document.getElementById('repnote')?.focus(),50);break;
     case 'repclose':S.report=null;break;
     case 'repsend':sendReport();break;
