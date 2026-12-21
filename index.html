@@ -1674,15 +1674,15 @@ html body.pol #app .landing.hp>*{margin-left:0;margin-right:0}
 html body.pol #app .hp-final{margin-left:16px;margin-right:16px}
 
 /* menu + faq */
-html body.pol #app .hp-mbtn{width:44px;padding:0;justify-content:center;margin-right:8px}
-html body.pol #app .hp-mbtn svg{width:22px;height:22px;stroke:currentColor}
+html body .hp-mbtn{width:44px;padding:0;justify-content:center;margin-right:8px}
+html body .hp-mbtn svg{width:22px;height:22px;stroke:currentColor}
 .hp-sec{scroll-margin-top:72px}
 .hp-menu{position:fixed;inset:0;z-index:80;background:#05080F;padding:14px 20px calc(24px + env(safe-area-inset-bottom));overflow:auto;display:flex;flex-direction:column}
 .hp-menu[hidden]{display:none}
 .hp-mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.hp-mtop img{height:44px;filter:none!important}
 .hp-menu nav{display:grid;margin:8px 0 20px}
-html body.pol #app .hp-menu nav button{background:none!important;border:none!important;outline:0;box-shadow:inset 0 -1px 0 #1a2d57!important;color:#fff!important;text-align:left;font:800 26px var(--fd);text-transform:uppercase;letter-spacing:.01em;padding:15px 2px;min-height:0;border-radius:0;width:100%}
-html body.pol #app .hp-mtop button{background:#12203f!important;color:#fff!important;border:1px solid #2b5db0!important;border-radius:999px;width:44px;height:44px;font-size:18px}
+html body .hp-menu nav button{background:none!important;border:none!important;outline:0;box-shadow:inset 0 -1px 0 #1a2d57!important;color:#fff!important;text-align:left;font:800 26px var(--fd);text-transform:uppercase;letter-spacing:.01em;padding:15px 2px;min-height:0;border-radius:0;width:100%}
+html body .hp-mtop button{background:#12203f!important;color:#fff!important;border:1px solid #2b5db0!important;border-radius:999px;width:44px;height:44px;font-size:18px}
 .hp-mcta{display:grid;gap:10px;margin-top:auto}
 html[data-theme=dark] body #app .hp-menu{filter:none!important}
 html[data-theme=dark] body #app .hp-menu :is(img){filter:none!important}
@@ -1691,8 +1691,8 @@ html[data-theme=dark] body #app .hp-menu :is(img){filter:none!important}
 .hp-faq summary{cursor:pointer;list-style:none;padding:16px 0;font:700 16px var(--fu);color:#fff;display:flex;justify-content:space-between;gap:12px}
 .hp-faq summary::-webkit-details-marker{display:none}.hp-faq summary::after{content:"+";color:#4DA3FF;font-size:22px;line-height:1}
 .hp-faq details[open] summary::after{content:"–"}.hp-faq p{margin:0 0 16px;color:#A9B8CE;font-size:14.5px;line-height:1.5}
-html[data-theme] body.pol #app .hp-menu nav button.hp-mi{border-width:0!important;border-style:none!important;border-color:transparent!important;background:none!important;box-shadow:inset 0 -1px 0 #1a2d57!important;filter:none}
-html body.pol #app .hp-mcta{margin-top:auto}
+html body .hp-menu nav button.hp-mi{border-width:0!important;border-style:none!important;border-color:transparent!important;background:none!important;box-shadow:inset 0 -1px 0 #1a2d57!important;filter:none}
+html body .hp-mcta{margin-top:auto}
 html body.pol #app .aform .row{margin-top:12px}
 html[data-theme=dark] body:not([data-page=game]) #app>.lsticky{filter:none}
 html[data-theme=dark] body:not([data-page=game]) #app>.appbar{background:#fff!important;backdrop-filter:none!important}
@@ -1712,9 +1712,9 @@ html[data-theme=dark] body:not([data-page=game]) #app>.appbar{background:#fff!im
 .krow .hrt i{font-style:normal;color:#ff4a5e;font-size:12px}.krow .hrt i.x{color:#3a4560}
 .kchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.kchips span{background:rgba(255,74,94,.22);border-radius:8px;padding:3px 8px;font-size:12px;color:#fff}
 .bigboard .aimn{font:800 6.5px var(--fu);fill:#fff;paint-order:stroke;stroke:#000;stroke-width:1.4px;pointer-events:none}
-html body.pol #app .hp-menu nav button.hp-mi{display:flex!important;align-items:baseline;justify-content:flex-start!important;gap:14px;text-align:left!important;font:800 19px var(--fd)!important;padding:13px 2px!important;letter-spacing:.03em}
-html body.pol #app .hp-menu nav button.hp-mi small{font:700 10px var(--fu);color:#4c8dff;letter-spacing:.1em;width:20px;flex:none}
-html body.pol #app .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
+html body .hp-menu nav button.hp-mi{display:flex!important;align-items:baseline;justify-content:flex-start!important;gap:14px;text-align:left!important;font:800 19px var(--fd)!important;padding:13px 2px!important;letter-spacing:.03em}
+html body .hp-menu nav button.hp-mi small{font:700 10px var(--fu);color:#4c8dff;letter-spacing:.1em;width:20px;flex:none}
+html body .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
 html[data-theme=dark]{background:#05080F!important}
 html[data-theme=dark] body:not([data-page=game]) #app .welcome{filter:invert(1) hue-rotate(180deg)!important;background:linear-gradient(180deg,rgba(5,8,15,.25),rgba(5,8,15,.78)),url(das-smoke.jpg) center/cover #05080F!important;border:1px solid #1d3a78!important;color:#fff}
 html[data-theme=dark] body:not([data-page=game]) #app .welcome :is(h2,p,small){color:#fff!important}
@@ -1791,12 +1791,29 @@ html body.pol #app .au-app summary::-webkit-details-marker{display:none}
 html body.pol #app .au-app summary:after{content:"›";position:absolute;right:16px;font-size:22px;color:#6fa3ff;transform:rotate(90deg)}
 html body.pol #app .au-app[open] summary:after{transform:rotate(-90deg)}
 html body.pol #app .au-app img{width:40px;height:40px;border-radius:10px;flex:none}
-html body.pol #app .au-app b{display:block;font:800 15px var(--fu);color:#fff}
-html body.pol #app .au-app small{display:block;font:500 12px var(--fu);color:#8da2cc}
+html body.pol #app .au-app summary b{display:block;font:800 15px var(--fu);color:#fff}
+html body.pol #app .au-app li b{display:inline;color:#fff}
+html body.pol #app .au-app summary small{display:block;font:500 12px var(--fu);color:#8da2cc}
 html body.pol #app .au-app>div{padding:0 16px 14px;color:#b9c8e8;font:500 13px/1.5 var(--fu)}
 html body.pol #app .au-app ol{margin:0;padding-left:18px}
 html body.pol #app .loginback button,html body.pol #app .au-link{border:0!important;background:transparent!important;box-shadow:none!important}
 html body.pol #app .loginback{padding:2px 16px 0}
+
+html body.pol #app .au-forgot{justify-self:end;background:transparent!important;border:0!important;box-shadow:none!important;color:#7f93bd!important;font:600 13px var(--fu);min-height:0;width:auto;padding:0;margin:-4px 0 0;text-decoration:none}
+html body.pol #app .au-note button,html body.pol #app .au-link{text-decoration:none!important;color:#8fb4ff!important;font-weight:700}
+html body.pol #app .au-tabs button.on{background:#12306b!important;color:#fff!important;box-shadow:inset 0 0 0 1px #2f6bdc!important}
+html body.pol #app .au-go{background:linear-gradient(180deg,#3b8bff,#1e63d6)!important;color:#fff!important;box-shadow:0 8px 22px rgba(30,99,214,.35)}
+html body.pol #app .loginback button{border:0!important;outline:0;padding:6px 0!important}
+html body.pol #app .loginback{background:none!important;border:0!important}
+html body.pol #app button.au-forgot.au-forgot,html body.pol #app .loginback button.loginb.loginb,html body.pol #app .au-tabs button:not(.on):not(.x){border:0!important;box-shadow:none!important;background:transparent!important;outline:0}
+html body.pol #app .au-tabs button.on.on{border:0!important}
+html body .hp-mcta .hp-b1{background:#fff!important;color:#0B2352!important;border:0!important}
+html body .hp-mcta .hp-b2{background:transparent!important;color:#fff!important;border:1px solid #2b5db0!important}
+html body .hp-menu{color:#fff}
+html body .hp-menu nav button.hp-mi{display:flex!important;align-items:baseline;gap:14px;width:100%;text-align:left;background:none!important;border:0!important;color:#fff!important;font:800 19px var(--fd);text-transform:uppercase;padding:13px 2px;letter-spacing:.03em;box-shadow:inset 0 -1px 0 #1a2d57!important}
+html body .hp-menu nav button.hp-mi small{font:700 10px var(--fu);color:#4c8dff;width:20px;flex:none}
+html body .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
+html body .hp-mtop button{background:#12203f!important;color:#fff!important;border:1px solid #2b5db0!important;border-radius:999px;width:44px;height:44px;font-size:18px}
 </style>
 
 <script>
@@ -3068,7 +3085,7 @@ const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function themePref(){return 'dark';}
 function setTheme(v){document.documentElement.dataset.pref='dark';document.documentElement.dataset.theme='dark';}
 const themeBtn=()=>'';
-function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1><button data-a="hpmenu" class="achip hp-mbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function dlSection(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const t=S.dl||(ios?'ios':'and');
@@ -3153,10 +3170,7 @@ function viewLanding(){
     <section class="hp-final"><h2>Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button></section>
     <div class="lfoot2"><button data-a="nav" data-v="contact">Contact</button><button data-a="nav" data-v="updates">Updates</button><button data-a="legal" data-v="privacy">Privacy</button><button data-a="legal" data-v="terms">Terms</button></div>
   </div>
-  <div class="hp-menu" id="hpmenu" hidden><div class="hp-mtop"><img src="das-header-icon.png" alt=""><button data-a="hpmenu" aria-label="Close menu">✕</button></div>
-    <nav>${[['how','How it works'],['modes','Game modes'],['features','Features'],['plans','Plans'],['app-get','Get the app'],['faq','FAQ']].map(([id,l],i)=>`<button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="hpgo" data-v="${id}"><small>0${i+1}</small>${l}</button>`).join('')}
-      <button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="updates"><small>07</small>Updates</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="contact"><small>08</small>Contact</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="privacy"><small>09</small>Privacy</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="terms"><small>10</small>Terms</button></nav>
-    <div class="hp-mcta"><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div></div>`;
+`;
 }
 
 function viewContact(){
@@ -4304,9 +4318,10 @@ async function friendAct(kind,id){
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 function installBar(){
   if(isStandalone())return '';
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  const steps=ios?'<li>Open this page in <b>Safari</b>.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>':'<li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b>, then <b>Install app</b>.</li>';
-  return `<details class="au-app"><summary><img src="icon-192.png" alt=""><span><b>Get the app</b><small>Add it to your home screen</small></span></summary><div>${INSTALL.ev?'<button type="button" class="au-go" data-a="install">Install app</button>':`<ol>${steps}</ol>`}</div></details>`;
+  const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),and=/Android/i.test(ua);
+  const dev=ios?'iPhone':and?'Android':'phone';
+  const steps=ios?'<li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button.</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>':and?'<li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b>, top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>':'<li>On your phone, open <b>dasautoscoring.com</b>.</li><li><b>iPhone:</b> Safari, Share, Add to Home Screen.</li><li><b>Android:</b> Chrome menu, Install app.</li>';
+  return `<details class="au-app"><summary><img src="icon-192.png" alt=""><span><b>Get the ${ios||and?'app':'phone app'}</b><small>${ios||and?'Install on your '+dev+' in a few taps':'Add it to your phone’s home screen'}</small></span></summary><div>${INSTALL.ev&&!ios?'<button type="button" class="au-go" data-a="install">Install app</button>':`<ol>${steps}</ol>`}</div></details>`;
 }
 function installHelp(){
   if(isStandalone())return '';
@@ -4344,20 +4359,20 @@ function viewAccount(){
     body=`<div class="au dk">
     <div class="au-hero"><img src="das-cover-logo.png" alt=""><div><small>${T[0]}</small><h2>${T[1]}</h2><p>${T[2]}</p></div></div>
     ${installBar()}
-    ${rs?'':`<div class="au-tabs"><button data-a="atab" data-v="login" class="${!reg?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>`}
+    ${rs?'':`<div class="au-tabs"><button style="border:0!important;box-shadow:none!important" data-a="atab" data-v="login" class="${!reg?'on':''}">Log in</button><button style="border:0!important;box-shadow:none!important" data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>`}
     <form id="aform" class="au-form">
       ${reg?`<div class="au-sec">Your details</div><div class="au-2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>
       ${(()=>{const d=(c=>c==='GB'?'ENG':c)(((navigator.language||'en-GB').split('-')[1]||'GB').toUpperCase());return `<label>Nationality<select id="actry">${countryOpts(d)}</select></label><div class="ctryprev" id="actryprev">${ctryPrev(d)}</div>`;})()}<label>Favourite double<select id="afav">${favOpts(20)}</select></label><div class="au-sec">Sign in details</div>`:''}
       <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
-      ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8" ${reg?'placeholder="8 or more characters"':''}></label>`}
+      ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8" ${reg?'placeholder="8 or more characters"':''}></label>${reg?'':'<button type="button" class="au-forgot" style="border:0!important;box-shadow:none!important" data-a="atab" data-v="reset">Forgotten password?</button>'}`}
       ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
       <button class="au-go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
       ${reg?'<p class="au-note">By creating an account you agree to the <button type="button" data-a="legal" data-v="terms">Terms</button> and <button type="button" data-a="legal" data-v="privacy">Privacy policy</button>.</p>':''}
     </form>
-    ${!reg&&!rs?'<button class="au-link" data-a="atab" data-v="reset">Forgotten your password?</button>':''}${rs?'<button class="au-link" data-a="atab" data-v="login">Back to log in</button>':''}
+    ${rs?'<button class="au-link" data-a="atab" data-v="login">Back to log in</button>':''}
     </div>`;
   }
-  return `${topBar('Account')}${signedIn()?homeNav():'<div class="loginback"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
+  return `${topBar('Account')}${signedIn()?homeNav():'<div class="loginback"><button class="loginb" style="border:0!important;box-shadow:none!important" data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
 }
 
 
@@ -5625,8 +5640,22 @@ function drawDebug(){
   x.strokeStyle='#2fd27a';x.lineWidth=1.2;x.beginPath();x.moveTo(L.px-6,L.py);x.lineTo(L.px+6,L.py);x.moveTo(L.px,L.py-6);x.lineTo(L.px,L.py+6);x.stroke();
 }
 
+function menuHtml(){
+  const si=signedIn(),it=(a,v,l,i)=>`<button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="${a}" ${v?`data-v="${v}"`:''}><small>${String(i).padStart(2,'0')}</small>${l}</button>`;
+  const first=si?[['nav','home','Home'],['nav','play','Play'],['nav','stats','Stats'],['nav','recs','My highlights'],['nav','plan','Plans']]:[['hpgo','how','How it works'],['hpgo','modes','Game modes'],['hpgo','features','Features'],['hpgo','plans','Plans'],['hpgo','app-get','Get the app'],['hpgo','faq','FAQ']];
+  const rest=[['nav','updates','Updates'],['nav','contact','Contact'],['legal','privacy','Privacy'],['legal','terms','Terms']];
+  const all=first.concat(rest);
+  return `<div class="hp-mtop"><img src="das-header-icon.png" alt=""><button data-a="hpmenu" aria-label="Close menu">✕</button></div>
+    <nav>${all.map((x,i)=>it(x[0],x[1],x[2],i+1)).join('')}</nav>
+    <div class="hp-mcta">${si?'<button class="hp-b2" data-a="nav" data-v="account">PROFILE</button><button class="hp-b2" data-a="signout">LOG OUT</button>':'<button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button>'}</div>`;
+}
+function mountMenu(){
+  let m=document.getElementById('hpmenu');
+  if(!m){m=document.createElement('div');m.id='hpmenu';m.className='hp-menu';m.hidden=true;document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=document.createElement('button');c.dataset.a=b.dataset.a;if(b.dataset.v!=null)c.dataset.v=b.dataset.v;c.style.display='none';app.appendChild(c);c.click();c.remove();});}
+  const h=m.hidden;m.innerHTML=menuHtml();m.hidden=h;
+}
 function render(){
-  try{renderInner();}
+  try{renderInner();mountMenu();}
   catch(e){
     logErr('render',e);
     try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
@@ -5694,7 +5723,7 @@ app.addEventListener('change',e=>{
 });
 app.addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
-  const a=b.dataset.a,v=b.dataset.v;
+  const a=b.dataset.a,v=b.dataset.v;if(a!=='hpmenu'&&a!=='hpgo'){const hm=document.getElementById('hpmenu');if(hm)hm.hidden=true;}
   if(S.screen==='game'&&S.legs.length&&isBot(curP())&&['dart','bull','key','q','enter','cmiss','confirm','fix','mult'].includes(a))return;
   S.err=false;
   switch(a){
@@ -5740,7 +5769,7 @@ app.addEventListener('click',e=>{
     case 'auth':doAuth(v);return;
     case 'hpmode':{document.querySelectorAll('.hp-chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const im=document.getElementById('hpmimg');if(im)im.src='hp-m-'+v+'.jpg';const d=document.getElementById('hpmdesc');if(d)d.textContent=HPM[v]||'';return;}
     case 'hpmenu':{const m=document.getElementById('hpmenu');if(m)m.hidden=!m.hidden;return;}
-    case 'hpgo':{const m=document.getElementById('hpmenu');if(m)m.hidden=true;const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    case 'hpgo':{const m=document.getElementById('hpmenu');if(m)m.hidden=true;const go=()=>{const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};if(S.screen!=='landing'){S.screen='landing';render();setTimeout(go,60);return;}go();return;}
     case 'ctsend':ctSend();return;
     case 'admctdone':{CLOUD.sb.rpc('das_admin_contact_done',{p_id:+v}).then(()=>admLoad());return;}
     case 'themetoggle':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');break;
