@@ -1492,6 +1492,12 @@ html[data-pref=light] body[data-page=game] #app canvas:not(.scard canvas,.pan ca
 html[data-theme=dark] body:not([data-page=game]){background:#000}
 html[data-theme=light] body{background:#dfe6f2}
 html[data-theme=light] body[data-page=game]{background:#fff}
+
+/* bot shirt colours */
+.scard.opp,.pan.opp{background:linear-gradient(160deg,color-mix(in srgb,var(--oc1,#ff2e4d) 38%,#04070D),rgba(4,7,13,.88)),url(das-smoke.jpg) center/cover #1a0508!important}
+.scard.opp.on,.pan.opp.on{background:linear-gradient(150deg,var(--oc1,#ff2e4d),color-mix(in srgb,var(--oc2,#4a0a14) 70%,var(--oc1,#b5122b)) 55%,var(--oc2,#4a0a14)),url(das-smoke.jpg) center/cover!important;background-blend-mode:multiply!important}
+.sk-n.opp{background:linear-gradient(100deg,color-mix(in srgb,var(--oc1,#ff2e4d) 70%,transparent),rgba(4,7,13,.9) 70%),url(das-smoke.jpg) center/cover #1a0508!important}
+.sk-r.opp{background:linear-gradient(260deg,color-mix(in srgb,var(--oc1,#ff2e4d) 40%,transparent),rgba(4,7,13,.95) 70%)!important}
 </style>
 
 <script>
@@ -4023,15 +4029,23 @@ function drawAvgChart(){
 const LKEY='darts-league-v1';
 const DIVS=[{name:'Division Four',lo:1,hi:3.2},{name:'Division Three',lo:3,hi:5.2},{name:'Division Two',lo:5,hi:7.4},{name:'Premier Division',lo:7.2,hi:10}];
 const BOT_NAMES=[
-  ["Terry 'Two Sheds' Mallon","Wes 'Wobbly' Tennant","Dot 'Dimples' Featherstone","Lol 'The Lamp' Quayle","Barry 'Bounce-Out' Crump","Sandra 'Sixes' Nolan","Mick 'The Kebab' Hollis"],
-  ["Kev 'Chalky' Dunmore","Mags 'Mayhem' Ashby","Stan 'The Oak' Brannigan","Ronnie 'Ricochet' Hales","Paula 'The Pocket' Greaves","Dean 'Diesel' Okafor","Col 'The Kettle' Prentice"],
-  ["Lenny 'The Lighthouse' Marsh","Jas 'Jigsaw' Sandhu","Tony 'Tungsten' Bracewell","Fiona 'The Fox' Lattimer","Ade 'Arrowhead' Bakare","Shane 'Shuffle' Corrigan","Nobby 'Nine Lives' Pearce"],
-  ["Victor 'The Vault' Lindqvist","Danny 'Double Top' Rourke","Callum 'Cold Steel' Fairbairn","Marta 'The Metronome' Sokol","Rhys 'The Riptide' Bevan","Owen 'Oche Ghost' Kerrigan","Bram 'The Bulldozer' Vos"]];
+  ["Terry 'Two Sheds' Mallon","Wes 'Wobbly' Tennant","Dot 'Dimples' Featherstone","Lol 'The Lamp' Quayle","Barry 'Bounce-Out' Crump","Sandra 'Sixes' Nolan","Mick 'The Kebab' Hollis","Sven 'The Sauna' Lindgren","Joost 'Tulip' Bakker","Aroha 'Kiwi' Tane"],
+  ["Kev 'Chalky' Dunmore","Mags 'Mayhem' Ashby","Stan 'The Oak' Brannigan","Ronnie 'Ricochet' Hales","Paula 'The Pocket' Greaves","Dean 'Diesel' Okafor","Col 'The Kettle' Prentice","Pierre 'Le Fléchette' Moreau","Hans 'The Hammer' Brandt","Declan 'Rainmaker' Doyle"],
+  ["Lenny 'The Lighthouse' Marsh","Jas 'Jigsaw' Sandhu","Tony 'Tungsten' Bracewell","Fiona 'The Fox' Lattimer","Ade 'Arrowhead' Bakare","Shane 'Shuffle' Corrigan","Nobby 'Nine Lives' Pearce","Mateo 'El Toro' Vargas","Gareth 'Dragon' Pryor","Bruce 'Outback' Tremaine"],
+  ["Mike 'The Machine' van Dael","Lewis 'Lightning' Hartley","Gareth 'Frostbite' Pryor","Paddy 'The Cobra' Gallagher","Dirk 'The Tank' Hoffmann","Callum 'Highland' Fraser","Marco 'Matador' Rinaldi","Dylan 'Outback' Mercer","Raymond 'The Baron' Vanhoute","Viktor 'Iron Curtain' Novak"]];
+/* nationality and shirt colours for bots (fictional players inspired by the sport, not real people) */
+const BOT_NAT={"Terry 'Two Sheds' Mallon":'ENG',"Wes 'Wobbly' Tennant":'ENG',"Dot 'Dimples' Featherstone":'ENG',"Lol 'The Lamp' Quayle":'GB',"Barry 'Bounce-Out' Crump":'WAL',"Sandra 'Sixes' Nolan":'IE',"Mick 'The Kebab' Hollis":'ENG',"Sven 'The Sauna' Lindgren":'SE',"Joost 'Tulip' Bakker":'NL',"Aroha 'Kiwi' Tane":'NZ',
+"Kev 'Chalky' Dunmore":'ENG',"Mags 'Mayhem' Ashby":'ENG',"Stan 'The Oak' Brannigan":'IE',"Ronnie 'Ricochet' Hales":'ENG',"Paula 'The Pocket' Greaves":'SCO',"Dean 'Diesel' Okafor":'ENG',"Col 'The Kettle' Prentice":'SCO',"Pierre 'Le Fléchette' Moreau":'FR',"Hans 'The Hammer' Brandt":'DE',"Declan 'Rainmaker' Doyle":'IE',
+"Lenny 'The Lighthouse' Marsh":'ENG',"Jas 'Jigsaw' Sandhu":'ENG',"Tony 'Tungsten' Bracewell":'ENG',"Fiona 'The Fox' Lattimer":'SCO',"Ade 'Arrowhead' Bakare":'ENG',"Shane 'Shuffle' Corrigan":'IE',"Nobby 'Nine Lives' Pearce":'ENG',"Mateo 'El Toro' Vargas":'ES',"Gareth 'Dragon' Pryor":'WAL',"Bruce 'Outback' Tremaine":'AU',
+"Mike 'The Machine' van Dael":'NL',"Lewis 'Lightning' Hartley":'ENG',"Gareth 'Frostbite' Pryor":'WAL',"Paddy 'The Cobra' Gallagher":'IE',"Dirk 'The Tank' Hoffmann":'DE',"Callum 'Highland' Fraser":'SCO',"Marco 'Matador' Rinaldi":'IT',"Dylan 'Outback' Mercer":'AU',"Raymond 'The Baron' Vanhoute":'BE',"Viktor 'Iron Curtain' Novak":'CZ'};
+const BOT_COL={"Mike 'The Machine' van Dael":['#ff7a00','#2a1200'],"Lewis 'Lightning' Hartley":['#1E7BFF','#ffd23f'],"Gareth 'Frostbite' Pryor":['#d6e9ff','#0b2a55'],"Paddy 'The Cobra' Gallagher":['#19a85a','#04160c'],"Dirk 'The Tank' Hoffmann":['#ffcc00','#111'],"Callum 'Highland' Fraser":['#1b3b8f','#0a1330'],"Marco 'Matador' Rinaldi":['#d4143a','#2a0610'],"Dylan 'Outback' Mercer":['#00a86b','#ffd23f'],"Raymond 'The Baron' Vanhoute":['#8a2be2','#16062a'],"Viktor 'Iron Curtain' Novak":['#e8e8e8','#222']};
+const botNat=n=>BOT_NAT[String(n)]||'';
+const botCols=n=>BOT_COL[String(n)]||['#ff2e4d','#4a0a14'];
 let L=store.get(LKEY);
 const saveL=()=>store.set(LKEY,L);
 function newSeason(you,div,first,season){
   const d=DIVS[div];
-  const players=[{name:you,lv:null}].concat(BOT_NAMES[div].map((n,i)=>({name:n,lv:+(d.lo+(d.hi-d.lo)*i/6+(Math.random()-.5)*.3).toFixed(2)})));
+  const players=[{name:you,lv:null}].concat(BOT_NAMES[div].slice(0,7).map((n,i)=>({name:n,lv:+(d.lo+(d.hi-d.lo)*i/6+(Math.random()-.5)*.3).toFixed(2)})));
   /* round robin, circle method */
   const ids=[0,1,2,3,4,5,6,7],rounds=[];
   for(let r=0;r<7;r++){
@@ -4271,10 +4285,10 @@ function drawBugCanvas(x,W,H){
   x.fillText('LEGS',X+w-numW+(sets?colW:0)+colW/2,Y+headH/2+1);x.restore();
   S.g.names.forEach((nm,i)=>{
     const ry=Y+headH+i*rowH,opp=isBot(i)||(S.g.online&&i>0);
-    const lgr=x.createLinearGradient(X,0,X+w-numW,0);lgr.addColorStop(0,opp?'#b5122b':'#1556b8');lgr.addColorStop(.55,'#0a0f1a');lgr.addColorStop(1,'#04070D');
+    const lgr=x.createLinearGradient(X,0,X+w-numW,0);const oc=botCols(nm)[0];lgr.addColorStop(0,opp?oc:'#1556b8');lgr.addColorStop(.55,'#0a0f1a');lgr.addColorStop(1,'#04070D');
     x.fillStyle=lgr;x.fillRect(X,ry,w-numW,rowH);smoke(X,ry,w-numW,rowH,.35);
     x.fillStyle='#04070D';x.fillRect(X+w-numW,ry,numW,rowH);
-    const rg=x.createLinearGradient(X+w,0,X+w-numW,0);rg.addColorStop(0,opp?'rgba(255,46,77,.38)':'rgba(30,123,255,.38)');rg.addColorStop(1,'rgba(4,7,13,0)');x.fillStyle=rg;x.fillRect(X+w-numW,ry,numW,rowH);
+    const rg=x.createLinearGradient(X+w,0,X+w-numW,0);rg.addColorStop(0,opp?oc+'61':'rgba(30,123,255,.38)');rg.addColorStop(1,'rgba(4,7,13,0)');x.fillStyle=rg;x.fillRect(X+w-numW,ry,numW,rowH);
     if(i){x.fillStyle='rgba(120,170,255,.28)';x.fillRect(X,ry,w,1);}
     if(i===p){x.fillStyle='#fff';x.beginPath();x.moveTo(X+8*k,ry+rowH/2-7*k);x.lineTo(X+17*k,ry+rowH/2);x.lineTo(X+8*k,ry+rowH/2+7*k);x.fill();}
     const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm,fl=flagOf(i);
@@ -4483,11 +4497,12 @@ function checkoutText(){
   return `<em>Throwing</em>${esc(S.g.names[p])}`;
 }
 const COUNTRIES=[['GB','United Kingdom'],['IE','Ireland'],['NL','Netherlands'],['DE','Germany'],['BE','Belgium'],['AU','Australia'],['NZ','New Zealand'],['US','United States'],['CA','Canada'],['FR','France'],['ES','Spain'],['IT','Italy'],['PT','Portugal'],['SE','Sweden'],['NO','Norway'],['DK','Denmark'],['FI','Finland'],['PL','Poland'],['AT','Austria'],['CH','Switzerland'],['CZ','Czechia'],['HU','Hungary'],['LT','Lithuania'],['LV','Latvia'],['ZA','South Africa'],['PH','Philippines'],['JP','Japan'],['SG','Singapore'],['HK','Hong Kong'],['AE','UAE'],['IN','India'],['BR','Brazil'],['MX','Mexico'],['AR','Argentina']];
-const flagEmoji=c=>c&&/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';
+const SUBFLAG={ENG:'gbeng',SCO:'gbsct',WAL:'gbwls'};
+const flagEmoji=c=>{if(!c)return '';if(SUBFLAG[c])return String.fromCodePoint(127988)+[...SUBFLAG[c]].map(ch=>String.fromCodePoint(917504+ch.charCodeAt(0))).join('')+String.fromCodePoint(917631);return /^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';};
 const countryOpts=sel=>COUNTRIES.map(([c,n])=>`<option value="${c}" ${c===sel?'selected':''}>${flagEmoji(c)} ${n}</option>`).join('');
 const myCountry=()=>(CLOUD.profile&&CLOUD.profile.country)||store.get('das-country')||'';
 function flagOf(i){
-  if(isBot(i))return '';
+  if(isBot(i))return flagEmoji(botNat(S.g.names[i]));
   const nm=(S.g.names[i]||'').trim().toLowerCase();
   const me=CLOUD.profile&&nm===(CLOUD.profile.display_name||'').toLowerCase()||(!CLOUD.profile&&i===0);
   return me?flagEmoji(myCountry()):'';
@@ -4533,8 +4548,8 @@ function bug(){
         <div class="sk-head"><span>${esc(head)}</span>${sets?'<span class="sk-lbl">Sets</span>':''}<span class="sk-lbl">Legs</span><span class="sk-lbl"></span></div>
         <div class="sk-body">
           <div class="sk-tabs2">${S.g.names.map((_,i)=>{const r=routeFor(i);return `<div class="sk-tab ${r?'':'off'} ${i===p?'on':''}">${r?esc(r):''}</div>`;}).join('')}</div>
-          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}"><i></i>${flagOf(i)?`<span class="sk-flag">${flagOf(i)}</span>`:''}<b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
-          <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r ${isBot(i)||(S.g.online&&i>0)?'opp':''}">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
+          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}"><i></i>${flagOf(i)?`<span class="sk-flag">${flagOf(i)}</span>`:''}<b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
+          <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(S.g.names[i])[0]}">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
         </div>
         <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="das-strip.png" alt="Darts Auto Scoring"></div>
       </div>
@@ -4568,7 +4583,7 @@ function panels(){
   return `<div class="pans c${n}" style="--c:${n===3?3:Math.min(n,2)}">${S.g.names.map((nm,i)=>{
     const st=stats(i),lastV=S.legs.flatMap(l=>l.visits).filter(v=>v.p===i).pop();
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(i===p?S.cur.length:0);
-    return `<div class="pan p${i%4} ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}">
+    return `<div class="pan p${i%4} ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}">
       <div class="ph"><span class="av${isBot(i)?' b':''}">${isBot(i)?'BOT':esc(nm.trim()[0]||'?').toUpperCase()}</span><span class="pn">${esc(nm)}</span>${S.g.sets?`<span class="lg st" title="Sets won">${setsWon(i)}</span>`:''}<span class="lg" title="Legs won">${S.g.sets?setLegs(i):legsWon(i)}</span></div>
       <div class="pr">${i===p?remOf(i)-curSum():remOf(i)}</div>
       <dl><dt>Match average</dt><dd>${st.darts?st.avg.toFixed(2):'–'}</dd>
@@ -4660,8 +4675,8 @@ function scoreCards(){
   return `<div class="sc4 n${Math.min(n,4)}">${ns.map((nm,i)=>{
     const st=stats(i),on=i===p,rem=on?remOf(i)-curSum():remOf(i),r=routeFor(i);
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(on?S.cur.length:0);
-    return `<div class="scard ${on?'on':''} c${i%4} ${isBot(i)||(S.g.online&&i>0)?'opp':''}">
-      <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${esc(isBot(i)?plainName(nm):nm)}</b></div>
+    return `<div class="scard ${on?'on':''} c${i%4} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}">
+      <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)?flagOf(i)+' ':''}${esc(isBot(i)?plainName(nm):nm)}</b></div>
       <div class="sr"><span class="srem num">${rem}</span><span class="slegs">${S.g.sets?`<i title="Sets">${setsWon(i)}</i>`:''}<i title="Legs">${S.g.sets?setLegs(i):legsWon(i)}</i></span></div>
       <div class="sm">${st.darts?`Avg <b>${st.avg.toFixed(1)}</b>`:'Avg –'} · <span>${legDarts} darts</span></div>
       ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
