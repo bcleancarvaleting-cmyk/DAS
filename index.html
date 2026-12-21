@@ -151,7 +151,7 @@ body.pol #app .legal h3{margin:0 0 6px;font:800 20px var(--fu)}body.pol #app .le
 #app .fixcancel{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
 #app .fixmore{margin-top:10px}#app .fixmore summary{cursor:pointer;font-weight:700;padding:8px 0;color:#BFD9FF}
 body.pol #app .lhero.smoke{padding:30px 20px 30px!important;background:linear-gradient(180deg,rgba(4,7,13,.2),rgba(4,7,13,.82) 78%,#04070D),url(das-smoke.jpg) center/cover,#04070D!important;box-shadow:0 18px 50px rgba(4,12,40,.45)}
-body.pol #app .lhero.smoke .lhlogo{width:min(66%,250px)!important;filter:drop-shadow(0 10px 32px rgba(30,123,255,.55))}
+body.pol #app .lhero.smoke .lhlogo{width:min(86%,330px)!important;filter:drop-shadow(0 10px 32px rgba(30,123,255,.55))}
 body.pol #app .lhero.smoke .betapill{margin-top:18px}
 body.pol #app .lhero.smoke h1{font-size:clamp(34px,9.5vw,52px)!important;line-height:1.04;font-weight:900;letter-spacing:-.02em;margin:14px 0 4px;text-transform:none;font-style:normal}
 body.pol #app .lhero.smoke h1 em{font-style:normal;background:linear-gradient(90deg,#5AAEFF,#1E7BFF);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;display:block}
@@ -1574,6 +1574,28 @@ body.pol #app .tabbar button span{white-space:nowrap;font-size:11px}
 
 .ctryprev{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:15px}
 .ctryprev .flag{height:24px;width:36px;margin:0}
+
+/* landing: always the dark cover look, both themes */
+body.pol #app .landing.landing{background:#04070D!important;color:#fff;border-radius:0;padding:10px 0 20px!important;margin:0!important}
+body.pol #app .landing .lhero{margin:0 12px!important}
+body.pol #app .landing .dlbox{margin:0 12px}
+body.pol #app .landing .dlbox .seg button:not(.on):not(.sel){background:transparent;color:#cfe0ff}
+body.pol #app .landing :is(.lfeat,.lsteps,.lplans){background:none!important;box-shadow:none!important;padding:0!important}
+body.pol #app .landing .lfeat{margin:0 12px!important;gap:10px!important}
+body.pol #app .landing .lsteps,body.pol #app .landing .lplans{margin:0 12px!important}
+body.pol #app .landing .lfeat .lf,body.pol #app .landing .lsteps li,body.pol #app .landing .lplan:not(.plus){background:linear-gradient(160deg,rgba(4,7,13,.82),rgba(11,35,82,.62)),url(das-smoke.jpg) center/cover #04070D!important;border:1px solid rgba(90,174,255,.3)!important;color:#fff!important;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+body.pol #app .landing .lfeat .lf b,body.pol #app .landing .lsteps strong,body.pol #app .landing .lplan h3,body.pol #app .landing .lplan .pr{color:#fff!important}
+body.pol #app .landing .lfeat .lf>span:last-child,body.pol #app .landing .lsteps span,body.pol #app .landing .lplan ul,body.pol #app .landing .lplan li,body.pol #app .landing .lplan small{color:#B8C4D6!important}
+body.pol #app .landing .lplan.plus li,body.pol #app .landing .lplan.plus small{color:#DCEBFF!important}
+body.pol #app .landing .lfeat .lf .lfi{background:rgba(90,174,255,.14)!important;border:1px solid rgba(90,174,255,.35)}
+body.pol #app .landing .lfeat .lf .lfi .ic{stroke:#7DBBFF}
+body.pol #app .landing :is(.lsec,h2.lsec){color:#fff!important}
+body.pol #app .landing .lfoot,body.pol #app .landing p.lfoot{color:#9FB4D4!important;margin:12px 14px 0}
+body.pol #app .landing .lfoot2 button{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important}
+body.pol #app .landing .lfeat .lf .lfart{opacity:.12}
+html[data-theme=dark] body:not([data-page=game]) #app .landing.landing{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app .landing :is(.lhero,.dlbox,.lfinal,.lplan.plus,.lstrip.pro>div,.lsteps li>b){filter:none!important}
+html[data-theme=dark] body:not([data-page=game]) #app .landing :is(img,video,canvas){filter:none!important}
 </style>
 
 <script>
@@ -2881,7 +2903,7 @@ function viewLanding(){_lfi=0;
   return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div>${themeBtn()}<button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
     <section class="lhero smoke">
-      <img class="lhlogo" src="das-cover-logo.png" alt="Darts Auto Scoring">
+      <img class="lhlogo" src="das-hero-logo.png" alt="D.A.S Darts Auto Scoring">
       <span class="betapill">● Beta now open</span>
       <h1 class="num">Your phone is the <em>scorer</em></h1>
       <div class="lcta"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button><button data-a="nav" data-v="account">Login</button></div>
