@@ -1388,6 +1388,12 @@ body.pol #app .dlbox ol{margin:0;padding-left:22px;display:grid;gap:6px;color:#E
 
 .soonb{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;background:#ffd23f;color:#04070D;font:800 11px var(--fu);letter-spacing:.1em;text-transform:uppercase}
 .lplan .yr{margin:-4px 0 4px;font-weight:700;color:#BFD9FF}
+
+body.pol #app .lf .lfart{position:absolute;right:-34px;bottom:-34px;width:150px;height:150px;opacity:.2;pointer-events:none;z-index:0;transform:rotate(-8deg)}
+body.pol #app .lf>*:not(.lfart){position:relative;z-index:1}
+body.pol #app .lf::after{z-index:0}
+body.pol #app .lfeat .lf{background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(226,238,255,.95))!important}
+body.pol #app .lhero.smoke::after{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;opacity:.12;background:radial-gradient(circle,transparent 30%,#5AAEFF 31% 34%,transparent 35% 52%,#5AAEFF 53% 56%,transparent 57% 74%,#5AAEFF 75% 78%,transparent 79%);pointer-events:none}
 </style>
 
 <script>
@@ -2640,8 +2646,31 @@ function dlSection(){
   const st={ios:['Open this page in <b>Safari</b> (it won’t work from inside another app’s browser).','Tap the <b>Share</b> button, the square with an arrow.','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b>. The DAS icon appears on your home screen.'],and:['Open this page in <b>Chrome</b>.','Tap the <b>⋮ menu</b> at the top right.','Tap <b>Install app</b> (or <b>Add to Home screen</b>).','Tap <b>Install</b>. The DAS icon appears on your home screen.']}[t];
   return `<h2 class="lsec">Get the app</h2><div class="dlbox"><div class="seg"><button data-a="dl" data-v="ios" class="${t==='ios'?'on':''}">Apple</button><button data-a="dl" data-v="and" class="${t==='and'?'on':''}">Android</button></div><div class="dlrow"><img src="icon-192.png" alt="DAS app icon"><div><b>DAS · Darts Auto Scoring</b><small>Free · no app store needed</small></div></div>${INSTALL.ev?'<button class="go bigcta" data-a="install">Install app</button>':''}<ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
 }
-function viewLanding(){
-  const feat=(i,t,d,pro,c)=>`<div class="lf ${c}"><span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
+const LART=(()=>{
+  const B=(r=60,x=100,y=100)=>{let o=`<circle cx="${x}" cy="${y}" r="${r}" fill="#0a0f1a"/>`;
+    for(let i=0;i<20;i++){const a0=(i*18-9-90)*Math.PI/180,a1=(i*18+9-90)*Math.PI/180,c=i%2?'#1E7BFF':'#e8eef8',c2=i%2?'#e8eef8':'#1E7BFF';
+      const P=(k,a)=>[x+Math.cos(a)*r*k,y+Math.sin(a)*r*k];
+      const seg=(k0,k1,col)=>{const[p1,p2,p3,p4]=[P(k1,a0),P(k1,a1),P(k0,a1),P(k0,a0)];return `<path d="M${p1} A${r*k1} ${r*k1} 0 0 1 ${p2} L${p3} A${r*k0} ${r*k0} 0 0 0 ${p4}Z" fill="${col}"/>`;};
+      o+=seg(.1,.62,c)+seg(.62,.7,c2)+seg(.7,.94,c)+seg(.94,1,c2);}
+    return o+`<circle cx="${x}" cy="${y}" r="${r*.1}" fill="#1E7BFF"/><circle cx="${x}" cy="${y}" r="${r*.045}" fill="#fff"/>`;};
+  const D=(x,y,a)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0L-3 -34L3 -34Z" fill="#cfd8e6"/><rect x="-3.5" y="-60" width="7" height="28" rx="3" fill="#0a0f1a"/><path d="M0 -58L-16 -88L-4 -80L0 -96L4 -80L16 -88Z" fill="#5AAEFF"/></g>`;
+  const ring=(x,y,r,w)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#1E7BFF" stroke-width="${w||3}"/>`;
+  const dots=[[90,60],[110,70],[100,85],[120,95],[95,110],[130,80],[105,100],[85,95],[112,112],[98,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#ff2e4d" opacity=".55"/>`).join('');
+  const A=[
+    B(70)+`<path d="M100 20V180M20 100H180" stroke="#04070D" stroke-width="2"/>`,
+    ring(100,100,80,3)+ring(100,100,55,3)+ring(100,100,30,3)+`<path d="M20 40V20H40M160 20H180V40M180 160V180H160M40 180H20V160" fill="none" stroke="#04070D" stroke-width="5"/>`,
+    B(62,100,110)+D(100,102,20)+D(112,104,32)+D(90,104,6),
+    D(80,130,-25)+D(120,130,25)+ring(100,60,25,3),
+    B(70)+D(100,100,35),
+    `<g fill="#5AAEFF"><path d="M100 10L112 70L172 60L122 96L160 150L100 118L40 150L78 96L28 60L88 70Z"/></g>`+D(60,170,-30)+D(140,170,30),
+    B(66)+dots,
+    ring(100,100,78,3)+`<ellipse cx="100" cy="100" rx="78" ry="30" fill="none" stroke="#1E7BFF" stroke-width="3"/><ellipse cx="100" cy="100" rx="30" ry="78" fill="none" stroke="#1E7BFF" stroke-width="3"/>`+D(150,50,40)
+  ];
+  return i=>`<svg class="lfart" viewBox="0 0 200 200" aria-hidden="true">${A[i%A.length]}</svg>`;
+})();
+let _lfi=0;
+function viewLanding(){_lfi=0;
+  const feat=(i,t,d,pro,c)=>`<div class="lf ${c}">${LART(_lfi++)}<span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
   return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="DAS – Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
     <section class="lhero smoke">
