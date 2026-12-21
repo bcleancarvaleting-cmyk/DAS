@@ -1446,6 +1446,13 @@ body.pol #app .slidehint{display:flex;justify-content:flex-end;margin:-4px 14px 
 .scard.opp,.pan.opp{background:linear-gradient(160deg,rgba(60,6,14,.9),rgba(4,7,13,.85)),url(das-smoke.jpg) center/cover #1a0508!important;background-blend-mode:normal,normal}
 .scard.opp.on,.pan.opp.on{background:linear-gradient(150deg,#ff2e4d,#b5122b 55%,#4a0a14),url(das-smoke.jpg) center/cover #b5122b!important;background-blend-mode:multiply!important}
 .scard.opp.on::after{background:#fff}
+
+body.pol #app .lstrip.pro{gap:8px;margin:10px 12px 0}
+body.pol #app .lstrip.pro div{display:grid;justify-items:center;gap:3px;padding:12px 6px 11px;border-radius:14px;background:linear-gradient(160deg,rgba(4,7,13,.88),rgba(11,35,82,.72)),url(das-smoke.jpg) center/cover #04070D;border:1px solid rgba(90,174,255,.28);box-shadow:0 6px 18px rgba(4,7,13,.25)}
+body.pol #app .lstrip.pro .si{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(90,174,255,.14);border:1px solid rgba(90,174,255,.35)}
+body.pol #app .lstrip.pro .si .ic{width:17px;height:17px;stroke:#7DBBFF}
+body.pol #app .lstrip.pro b{font:700 13px var(--fu);color:#fff;letter-spacing:.01em;line-height:1.15}
+body.pol #app .lstrip.pro small{font:500 11px var(--fu);color:#9FB4D4;line-height:1.2}
 </style>
 
 <script>
@@ -2735,7 +2742,7 @@ function viewLanding(){_lfi=0;
       <div class="lcta"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button><button data-a="nav" data-v="account">Already signed up? Log in</button></div>
       <p class="lprice">${BETA?'Free plan always. DAS Plus (coming soon) adds a better experience and online games.':`DAS Free forever. DAS Plus ${PRICE} a month or ${PRICE_Y} a year, coming soon.`}</p>
     </section>
-    <div class="lstrip"><div><b>10</b><span>bot levels</span></div><div><b>501</b><span>301 · 101</span></div><div><b>FREE</b><span>always*</span></div></div>
+    <div class="lstrip pro">${[["target","Camera scoring","Every dart read"],["bot","10 bot levels","Pub to world class"],["stats","Free plan","Plus coming soon"]].map(([i,t,d])=>`<div><span class="si">${ico(i)}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>
     <p class="lfoot">*Free plan always. DAS Plus is coming soon and optional, for a better experience and online games.</p>
     <h2 class="lsec">How it works</h2>
     <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>The app finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
