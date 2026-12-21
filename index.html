@@ -2187,7 +2187,7 @@ function confirmVisit(){
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
-  else{const d=S.cur.slice();while(d.length<3)d.push({s:0,m:0,v:0});commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
+  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
 }
 function enterTotal(t){
   if(isNaN(t)||t>180||IMPOSSIBLE.has(t)){S.err=true;return;}
@@ -3408,7 +3408,9 @@ function pgDart(s,m){
 function pgCommit(){
   if(!S.cur.length||leg().winner!=null)return;
   const early=pgStop(),darts=S.cur.slice();
-  if(!early)while(darts.length<3)darts.push({s:0,m:0,v:0});
+  const bo=!early&&S.mode==='cam'&&darts.length<3;
+  if(!early)while(darts.length<3)darts.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});
+  if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
