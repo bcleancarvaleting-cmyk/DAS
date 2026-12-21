@@ -1,6 +1,6 @@
 {
-  "name": "DAS – Darts Auto Scoring",
-  "short_name": "DAS",
+  "name": "Darts Auto Scoring",
+  "short_name": "Darts Auto Scoring",
   "description": "Phone camera auto-scoring for darts: instant scoring and calls, bots from pub player to world class, practice, stats and highlight reels.",
   "start_url": "./",
   "scope": "./",

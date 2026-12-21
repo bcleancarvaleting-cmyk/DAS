@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#04070D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="DAS">
+<meta name="apple-mobile-web-app-title" content="Darts Auto Scoring">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>DAS – Darts Auto Scoring</title>
-<meta name="description" content="Pick up your phone and play darts. DAS scores every dart with your phone camera, calls it out, and plays bots from pub player to world class.">
-<meta property="og:title" content="DAS – Darts Auto Scoring">
+<title>Darts Auto Scoring</title>
+<meta name="description" content="Pick up your phone and play darts. The app scores every dart with your phone camera, calls it out, and plays bots from pub player to world class.">
+<meta property="og:title" content="Darts Auto Scoring">
 <meta property="og:description" content="Pick up your phone and play darts. Instant camera scoring, a caller, bots, practice and highlight reels.">
 <meta property="og:image" content="das-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -1394,6 +1394,53 @@ body.pol #app .lf>*:not(.lfart){position:relative;z-index:1}
 body.pol #app .lf::after{z-index:0}
 body.pol #app .lfeat .lf{background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(226,238,255,.95))!important}
 body.pol #app .lhero.smoke::after{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;opacity:.12;background:radial-gradient(circle,transparent 30%,#5AAEFF 31% 34%,transparent 35% 52%,#5AAEFF 53% 56%,transparent 57% 74%,#5AAEFF 75% 78%,transparent 79%);pointer-events:none}
+
+/* ===== homepage: tidy, sliding sections ===== */
+@media(max-width:899px){
+body.pol #app .landing{padding:10px 0 16px;margin:6px 0 0;border-radius:0;background:linear-gradient(180deg,#e6efff 0%,#d3e2ff 30%,#e9f0fb 60%,#c9d8f0 100%)}
+body.pol #app .landing>*{margin-left:12px;margin-right:12px}
+body.pol #app .lhero.smoke{padding:14px 14px 16px!important}
+body.pol #app .lhero.smoke .lhlogo{width:min(44%,170px)}
+body.pol #app .lhero.smoke hr.glowline{display:none}
+body.pol #app .lhero.smoke .lcta{gap:8px}
+body.pol #app .lhero.smoke h1{font-size:clamp(26px,7.5vw,40px)!important}
+body.pol #app .lhero.smoke>p:not(.lprice){font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.pol #app .lhero.smoke .lcta{margin-top:12px}
+body.pol #app .lhero.smoke .lprice{font-size:12px;padding:8px 12px}
+body.pol #app .lsec{font-size:18px;margin:14px 12px 6px}
+body.pol #app .lfeat{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;padding:10px!important;margin:0 12px!important;border-radius:16px!important}
+body.pol #app .lfeat .lf{padding:10px 10px 11px!important;gap:3px!important;min-height:0}
+body.pol #app .lfeat .lf .lfi{width:30px;height:30px;border-radius:9px}
+body.pol #app .lfeat .lf b{font-size:13.5px!important;line-height:1.2}
+body.pol #app .lfeat .lf>span:last-child{font-size:11.5px!important;line-height:1.35!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.pol #app .lfeat .lf .lfart{width:96px;height:96px;right:-22px;bottom:-22px}
+body.pol #app .lsteps{display:grid!important;gap:6px!important;padding:8px!important;margin:0 12px!important;border-radius:16px!important}
+body.pol #app .lsteps li{padding:8px 10px;gap:10px}
+body.pol #app .lsteps li>b{width:30px;height:30px;font-size:16px}
+body.pol #app .lsteps strong{font-size:14px}
+body.pol #app .lsteps span{font-size:12.5px}
+body.pol #app .lplans{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;padding:8px!important;margin:0 12px!important;border-radius:16px!important}
+body.pol #app .lplan{padding:12px!important}
+body.pol #app .lplan h3{font-size:16px!important}
+body.pol #app .lplan .pr{font-size:22px!important}
+body.pol #app .lplan ul{font-size:12px!important;padding-left:16px!important}
+body.pol #app .lstrip{margin:10px 12px 0}
+body.pol #app .lstrip div{padding:10px 4px}
+body.pol #app .lstrip b{font-size:22px}
+body.pol #app .lfoot{display:none}
+body.pol #app .lfinal{margin:16px 12px 84px;padding:20px 16px}
+body.pol #app .dlbox{padding:14px}
+body.pol #app .dlbox ol{font-size:14px}
+}
+body.pol #app .slidehint{display:flex;justify-content:flex-end;margin:-4px 14px 0;font-size:12px;color:#4a5b78;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+@media(min-width:900px){body.pol #app .slidehint{display:none}}
+/* ===== game: blue and black smoke behind the scores ===== */
+.scard,.sc4{background:linear-gradient(160deg,rgba(4,7,13,.78),rgba(11,35,82,.62)),url(das-smoke.jpg) center/cover #04070D!important}
+.scard.on{background:linear-gradient(150deg,rgba(61,149,255,.78),rgba(11,79,184,.82)),url(das-smoke.jpg) center/cover #0B4FB8!important}
+.pan{background:linear-gradient(160deg,rgba(4,7,13,.8),rgba(11,35,82,.65)),url(das-smoke.jpg) center/cover #04070D!important;color:#fff}
+.pan.on{background:linear-gradient(150deg,rgba(61,149,255,.75),rgba(11,79,184,.82)),url(das-smoke.jpg) center/cover #0B4FB8!important}
+.pan .pr,.pan dd,.pan .pn,.pan dt{color:#fff}
+.pan dt{opacity:.7}
 </style>
 
 <script>
@@ -2571,7 +2618,7 @@ function homeNav(){
   const tabs=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Clips'],['account','me','Profile']];
   const grp=k=>k==='recs'?'recs':k==='account'?'me':k;
   const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Recordings'+proMini()],null,['league','league','League'+proMini()],['rr','rr','Round robin'+proMini()],['link','link','Link devices'+proMini()],['camsetup','guide','Camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].filter(x=>!x||!v1Hide(x[0])).concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
-  const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"></div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
+  const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"></div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
   <nav class="tabbar" aria-label="Main">${tabs.map(([k,i,t])=>`<button class="${g===grp(k)?'on':''}" data-a="nav" data-v="${k}" aria-current="${g===grp(k)?'page':'false'}">${ico(i)}<span>${t}</span></button>`).join('')}</nav>`;
   return nav+tb;
 }
@@ -2580,7 +2627,7 @@ function soundBlock(){return `<div class="blk"><h3>Sound</h3><div class="seg"><b
 function viewSetup(){
   const c=S.cfg,bot=c.vsBot;
   const list=bot?[c.friends[0]]:c.friends;
-  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
   ${homeNav()}
   <div class="setup">
     <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
@@ -2639,12 +2686,12 @@ const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=90
 const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
-function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function dlSection(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const t=S.dl||(ios?'ios':'and');
-  const st={ios:['Open this page in <b>Safari</b> (it won’t work from inside another app’s browser).','Tap the <b>Share</b> button, the square with an arrow.','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b>. The DAS icon appears on your home screen.'],and:['Open this page in <b>Chrome</b>.','Tap the <b>⋮ menu</b> at the top right.','Tap <b>Install app</b> (or <b>Add to Home screen</b>).','Tap <b>Install</b>. The DAS icon appears on your home screen.']}[t];
-  return `<h2 class="lsec">Get the app</h2><div class="dlbox"><div class="seg"><button data-a="dl" data-v="ios" class="${t==='ios'?'on':''}">Apple</button><button data-a="dl" data-v="and" class="${t==='and'?'on':''}">Android</button></div><div class="dlrow"><img src="icon-192.png" alt="DAS app icon"><div><b>DAS · Darts Auto Scoring</b><small>Free · no app store needed</small></div></div>${INSTALL.ev?'<button class="go bigcta" data-a="install">Install app</button>':''}<ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
+  const st={ios:['Open this page in <b>Safari</b> (it won’t work from inside another app’s browser).','Tap the <b>Share</b> button, the square with an arrow.','Scroll down and tap <b>Add to Home Screen</b>.','Tap <b>Add</b>. The Darts Auto Scoring icon appears on your home screen.'],and:['Open this page in <b>Chrome</b>.','Tap the <b>⋮ menu</b> at the top right.','Tap <b>Install app</b> (or <b>Add to Home screen</b>).','Tap <b>Install</b>. The Darts Auto Scoring icon appears on your home screen.']}[t];
+  return `<h2 class="lsec">Get the app</h2><div class="dlbox"><div class="seg"><button data-a="dl" data-v="ios" class="${t==='ios'?'on':''}">Apple</button><button data-a="dl" data-v="and" class="${t==='and'?'on':''}">Android</button></div><div class="dlrow"><img src="icon-192.png" alt="Darts Auto Scoring app icon"><div><b>Darts Auto Scoring</b><small>Free · no app store needed</small></div></div>${INSTALL.ev?'<button class="go bigcta" data-a="install">Install app</button>':''}<ol>${st.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
 }
 const LART=(()=>{
   const B=(r=60,x=100,y=100)=>{let o=`<circle cx="${x}" cy="${y}" r="${r}" fill="#0a0f1a"/>`;
@@ -2671,10 +2718,10 @@ const LART=(()=>{
 let _lfi=0;
 function viewLanding(){_lfi=0;
   const feat=(i,t,d,pro,c)=>`<div class="lf ${c}">${LART(_lfi++)}<span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
-  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="DAS – Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
+  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
     <section class="lhero smoke">
-      <img class="lhlogo" src="das-logo.png" alt="DAS – Darts Auto Scoring">
+      <img class="lhlogo" src="das-logo.png" alt="Darts Auto Scoring">
       <hr class="glowline" style="width:70%">
       <span class="betapill">● Beta now open</span>
       <small style="font-weight:700;letter-spacing:.08em;text-transform:uppercase">Your phone is the scorer</small>
@@ -2686,7 +2733,7 @@ function viewLanding(){_lfi=0;
     <div class="lstrip"><div><b>10</b><span>bot levels</span></div><div><b>501</b><span>301 · 101</span></div><div><b>FREE</b><span>always*</span></div></div>
     <p class="lfoot">*Free plan always. DAS Plus is coming soon and optional, for a better experience and online games.</p>
     <h2 class="lsec">How it works</h2>
-    <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>DAS finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
+    <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>The app finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
     <h2 class="lsec">Everything at your oche</h2>
     <div class="lfeat">
       ${feat('target','Instant camera scoring','One phone on a stand watches the board. Every dart scores the moment it lands, with a caller reading it out.',0,'r')}
@@ -2719,7 +2766,7 @@ function viewHome(){
   const kpi=(label,val,sub)=>`<div class="kpi"><span>${label}</span><b class="num">${val}</b>${sub?`<small>${sub}</small>`:''}</div>`;
   const tile=(a,v,cls,t,d,soon)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"${soon?' disabled':''}${timg(cls)}>${soon?'<span class="soon">Coming soon</span>':''}<span class="tt">${t}</span><span class="ts">${d}</span></button>`;
   return `${topBar('Home')}${homeNav()}<div class="setup home2 shell-page">
-    <section class="hello smoke"><img class="hlogo" src="das-mark.png" alt=""><h2>${greet()}${me?', '+esc(me.split(' ')[0]):''}</h2><p>${BETA?'DAS beta · everything unlocked':CLOUD.sub?planLabel():'Ready when you are'}</p>
+    <section class="hello smoke"><img class="hlogo" src="das-mark.png" alt=""><h2>${greet()}${me?', '+esc(me.split(' ')[0]):''}</h2><p>${BETA?'Beta · everything unlocked':CLOUD.sub?planLabel():'Ready when you are'}</p>
       <div class="hstats"><div><b>${c&&c.avg?c.avg.toFixed(1):'–'}</b><span>Average</span></div><div><b>${c?c.t180:'–'}</b><span>180s</span></div><div><b>${c&&c.hi?c.hi:'–'}</b><span>Best out</span></div></div>
     </section>
     <div class="quick">
@@ -2964,7 +3011,7 @@ function viewLink(){
   return `${topBar('Link devices')}${homeNav()}<div class="setup home2">${body}</div>`;
 }
 function viewViewer(){
-  const top=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
+  const top=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Watching · room ${LINK.code}</small></div>${document.fullscreenEnabled?`<button data-a="fs">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}<button data-a="linkleave">Leave</button></div>`;
   if(!S.g||!S.legs||!S.legs.length)return `${top}<div class="setup"><div class="blk"><p class="note">${esc(LINK.status||'Connected')}. Waiting for a match to start on the main screen…</p></div></div>`;
   const p=curP(),mw=matchWinner();
   const turn=`<div class="turn" style="color:${PCOL[p]}">${mw>=0?esc(S.g.names[mw])+' wins!':esc(S.g.names[p])+'’s turn to throw!'}</div>`;
@@ -2974,7 +3021,7 @@ function viewViewer(){
 function viewBoardCam(){
   const live=CV.src&&CV.src.kind==='live';
   const who=S.g&&S.legs&&S.legs.length?(leg().winner!=null?'Leg over':isBot(curP())?S.g.names[curP()]+' (bot) is throwing':S.g.names[curP()]+' to throw'):'Waiting for a match on the main screen';
-  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Board camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px">${camView(false)}
     <div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span><b>${esc(who)}</b></div>
     ${live?camChooser():''}
@@ -2982,7 +3029,7 @@ function viewBoardCam(){
     <p class="note" style="margin:0 12px">${esc(LINK.status)}. Darts this phone sees are scored on the main screen. Keep it on charge with the screen on.</p></div>${overlay()}`;
 }
 function viewPlayerCam(){
-  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
+  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Player camera · room ${LINK.code}</small></div><button data-a="linkleave">Leave</button></div>
   <div class="campad" style="padding-top:10px"><div id="pslot" class="camwrap" style="aspect-ratio:16/9"></div>
     <div class="stat ${LINK.pc&&LINK.pc.connectionState==='connected'?'':'move'}"><i></i><span>${esc(LINK.status||'Starting camera…')}</span></div>
     <div class="cbtns" style="grid-template-columns:1fr 1fr"><button data-a="pflip">Switch camera</button><button data-a="pretry">Reconnect</button></div>
@@ -3149,7 +3196,7 @@ function viewGuide(){
       ${step(3,'Fill the picture with the board','The whole board, including the numbers, should take up most of the picture. If the board looks small, move closer.')}
       ${step(4,'Light it evenly','A ring light round the board is best. Avoid a bright window behind the board and lights that flicker.')}
       ${step(5,'Plug it in','Camera scoring uses battery. Keep the phone on charge with the app open. The screen stays on by itself.')}
-      ${step(6,'Calibrate','Point the phone at the board and keep it still. DAS finds the board, rings it in green and dings when it’s locked in. If it can’t, it buzzes and you can tap the four points yourself.')}
+      ${step(6,'Calibrate','Point the phone at the board and keep it still. The app finds the board, rings it in green and dings when it’s locked in. If it can’t, it buzzes and you can tap the four points yourself.')}
       ${step(7,'Throw a test visit','Throw three darts, check they read right, then pull them out: the visit counts when the darts come out. Tap any dart to correct it.')}
     </ol></div>
     ${v1Hide('link')?'':`<div class="blk"><h3>Using a phone as the camera for a laptop or TV</h3><p class="note">On the laptop, open <b>Link devices → Main screen</b>. On the phone, open the app, tap <b>Link devices → Board camera</b> and type the 4-digit code. A second phone can be the <b>Player camera</b>, facing the thrower.</p>
@@ -3314,7 +3361,7 @@ function viewCamSetup(){
       ${CV.src&&CV.src.kind==='live'?camChooser():''}
       <ul class="cschecks" id="cschecks">${CV.src?csChecksHtml():''}</ul>
       <div class="row"><button data-a="csback">Back</button><button class="go" data-a="cscal" ${CV.src?'':'disabled'}>Next: line up the board</button></div></div>`;
-  else if(C.step===2)body=`<div class="blk"><h3>Line up the board</h3><p class="note">Keep the phone still. DAS finds the board on its own, rings it in green and dings when it’s locked in. If it buzzes, you can tap the four points yourself.</p><div class="row"><button data-a="csback">Back</button><button class="go" data-a="cscal">Find my board</button></div></div>`;
+  else if(C.step===2)body=`<div class="blk"><h3>Line up the board</h3><p class="note">Keep the phone still. The app finds the board on its own, rings it in green and dings when it’s locked in. If it buzzes, you can tap the four points yourself.</p><div class="row"><button data-a="csback">Back</button><button class="go" data-a="cscal">Find my board</button></div></div>`;
   else if(C.step===3){
     const cal=C.cal||{},judged=C.hist.concat(C.darts).filter(d=>d.ok!=null),right=judged.filter(d=>d.ok).length;
     const slot=(d,i)=>d?`<div class="csdart ${d.ok===true?'ok':d.ok===false?'bad':''}"><small>Dart ${i+1}</small><b class="num">${d.ok===false?esc(d.fixed):label(d)}</b>${d.ok==null?`<div class="row tight"><button class="ok sm" data-a="csok" data-v="${i}">Right</button><button class="sm" data-a="csfix" data-v="${i}">Wrong</button></div>`:`<span>${d.ok?'Right':'Camera read '+label(d)}</span>`}</div>`:`<div class="csdart empty"><small>Dart ${i+1}</small><b>Throw</b></div>`;
@@ -3365,7 +3412,7 @@ function sendReport(){
 function viewFeedback(){
   SHELL=true;const F=S.fb||(S.fb={rating:0,topic:'scoring',sent:false});
   return `${topBar('Send feedback')}${homeNav()}<div class="setup home2 shell-page">
-    ${F.sent?`<div class="blk"><h3>Thanks for the feedback</h3><p class="note">It goes straight to the DAS team. Keep it coming while we’re in beta.</p><div class="row"><button class="go" data-a="nav" data-v="home">Back home</button><button data-a="fbmore">Send more</button></div></div>`:
+    ${F.sent?`<div class="blk"><h3>Thanks for the feedback</h3><p class="note">It goes straight to the Darts Auto Scoring team. Keep it coming while we’re in beta.</p><div class="row"><button class="go" data-a="nav" data-v="home">Back home</button><button data-a="fbmore">Send more</button></div></div>`:
     `<div class="blk"><h3>How’s DAS working for you?</h3>
       <div class="stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(k=>`<button role="radio" aria-checked="${F.rating===k}" aria-label="${k} out of 5" data-a="fbrate" data-v="${k}" class="${F.rating>=k?'on':''}">★</button>`).join('')}</div>
       <h3 style="margin-top:14px">What’s it about?</h3>
@@ -3424,7 +3471,7 @@ async function summaryCard(){
 }
 function shareSummary(){
   const b=S.sum&&S.sum.blob;if(!b)return;const f=new File([b],`das-${(S.g.names||[]).join('-v-').replace(/[^a-z0-9-]/gi,'')}.png`,{type:'image/png'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'DAS'}).catch(()=>{});return;}}catch(e){}
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Darts Auto Scoring'}).catch(()=>{});return;}}catch(e){}
   const a=document.createElement('a');a.href=S.sum.url;a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Saved to your downloads');
 }
 /* recent player names, so mates without accounts can be picked with one tap */
@@ -3585,7 +3632,7 @@ function installHelp(){
   if(isStandalone())return '';
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const steps=ios?'<li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>':'<li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>';
-  return `<div class="blk insthelp"><img src="icon-192.png" alt="DAS app icon"><div><h3>Get the DAS app</h3><p class="note">Add DAS to your home screen so it opens full screen, like a normal app.</p>${INSTALL.ev?'<button class="go instgo" data-a="install">Install app</button>':`<ol>${steps}</ol><p class="note">${ios?'On Android: Chrome menu, then Install app.':'On iPhone: use Safari, then Share, then Add to Home Screen.'}</p>`}</div></div>`;
+  return `<div class="blk insthelp"><img src="icon-192.png" alt="Darts Auto Scoring app icon"><div><h3>Get the app</h3><p class="note">Add Darts Auto Scoring to your home screen so it opens full screen, like a normal app.</p>${INSTALL.ev?'<button class="go instgo" data-a="install">Install app</button>':`<ol>${steps}</ol><p class="note">${ios?'On Android: Chrome menu, then Install app.':'On iPhone: use Safari, then Share, then Add to Home Screen.'}</p>`}</div></div>`;
 }
 function viewAccount(){
   let body;
@@ -3604,7 +3651,7 @@ function viewAccount(){
     </div>
     <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="feedback">${ico('users')}<div><b>Send feedback</b><small>Tell us what works and what doesn’t</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="camsetup">${ico('target')}<div><b>Camera setup</b><small>Place the phone, check the light, line up, test three darts</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="settings">${ico('settings')}<div><b>Settings</b><small>Sound, caller, recording, camera</small></div>${ico('chev','chev')}</button></div>
     <div class="blk"><h3>Your plan</h3><p class="note">${planLabel()}.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="plan">See plan</button></div></div>
-    <div class="row"><button data-a="signout">Log out</button></div>`;
+    <div class="row"><button data-a="resetstats">Reset my stats</button><button data-a="signout">Log out</button></div>`;
   }else if(CLOUD.tab==='newpass'){
     body=`<div class="blk"><h3>Choose a new password</h3><div class="prow"><input id="apass" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"></div><button class="go" data-a="auth" data-v="newpass">Save password</button></div>`;
   }else{
@@ -3616,7 +3663,7 @@ function viewAccount(){
       ${reg?`<div class="a2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>`:''}
       <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
       ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8"></label>`}
-      ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their DAS username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
+      ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
       <button class="go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
     </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
   }
@@ -3703,7 +3750,7 @@ function saveVid(blob,name,title){
   if(!blob)return;
   const f=vidFile(blob,name);
   if(canShareVid(blob)){
-    navigator.share({files:[f],title:title||'DAS'}).then(()=>toast(IOS?'Saved. Find it in Photos':'Done')).catch(e=>{if(e&&e.name==='AbortError')return;downloadVid(blob,name);});
+    navigator.share({files:[f],title:title||'Darts Auto Scoring'}).then(()=>toast(IOS?'Saved. Find it in Photos':'Done')).catch(e=>{if(e&&e.name==='AbortError')return;downloadVid(blob,name);});
     return;
   }
   downloadVid(blob,name);
@@ -3733,6 +3780,8 @@ function cloudClipsHtml(){
 
 /* ---------- career stats ---------- */
 const HKEY='darts-history-v1';
+/* one-off stats reset for the soft launch: every device starts clean once */
+try{if(!localStorage.getItem('das-stats-reset-1')){localStorage.removeItem(HKEY);localStorage.setItem('das-stats-reset-1','1');}}catch(e){}
 const localHist=()=>store.get(HKEY)||[];
 /* reads include friends' games from the cloud (never written locally) */
 const history=()=>localHist().concat(CLOUD.friendEntries||[]);
@@ -3864,7 +3913,7 @@ function viewStats(){
       <div class="blk"><h3>Recent matches</h3><table><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Avg</th></tr></thead><tbody>${cur.slice(-10).reverse().map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td><td>${esc(x.opp)}${x.league?' <small class="lg2">league</small>':''}</td><td class="${x.won?'hl':''}">${x.won?'W':'L'} ${x.lf}–${x.la}</td><td>${c.avgOf(x).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
     }
   }
-  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${BETA?`<div class="betanote">${ico('stats')}<span><b>More stats are coming.</b> While DAS is in beta, your stats will be wiped for the full launch.</span></div>`:''}${body}</div>`;
+  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${BETA?`<div class="betanote">${ico('stats')}<span><b>More stats are coming.</b> While the app is in beta, your stats will be wiped for the full launch.</span></div>`:''}${body}</div>`;
 }
 function drawAvgChart(){
   const box=document.getElementById('avgc');if(!box||!DASH)return;
@@ -3958,7 +4007,7 @@ function viewLeague(){
     ${last?`<div class="blk"><h3>Round ${L.round} results</h3>${last.map(f=>`<div class="fx ${f.a===0||f.b===0?'me':''}"><span>${esc(L.players[f.a].name===L.you&&f.a===0?L.you:L.players[f.a].name)}</span><b class="num">${f.res[0]} – ${f.res[1]}</b><span>${esc(f.b===0?L.you:L.players[f.b].name)}</span></div>`).join('')}</div>`:''}
     <button class="ghost" data-a="lreset">Leave league and start again</button>`;
   }
-  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>League</small></div></div>${homeNav()}<div class="setup">${body}</div>`;
+  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>League</small></div></div>${homeNav()}<div class="setup">${body}</div>`;
 }
 const levelAvg=lv=>{const i=Math.max(0,Math.min(9,Math.floor(lv)-1)),j=Math.min(9,i+1),f=Math.max(0,Math.min(1,lv-Math.floor(lv)));return BOT_LEVELS[i].avg+(BOT_LEVELS[j].avg-BOT_LEVELS[i].avg)*f;};
 
@@ -4192,7 +4241,7 @@ function drawOutro(x,W,H){
   const ln=ease((t-.6)/.5);x.globalAlpha=Math.min(fadeIn,fadeOut);const lw=W*.5*ln;const gl=x.createLinearGradient(W/2-lw,0,W/2+lw,0);gl.addColorStop(0,'rgba(90,174,255,0)');gl.addColorStop(.5,'#fff');gl.addColorStop(1,'rgba(90,174,255,0)');x.fillStyle=gl;x.fillRect(W/2-lw,H*.665,lw*2,H*.006);
   x.globalAlpha=Math.min(fadeIn,fadeOut)*ease((t-.75)/.4);x.font=`800 ${H*.065}px "Saira Condensed","Arial Narrow",sans-serif`;x.fillStyle='#fff';x.fillText(o.who.toUpperCase(),W/2,H*.74);
   x.font=`600 ${H*.034}px "Nunito Sans","Segoe UI",sans-serif`;x.fillStyle='#BFD5F2';x.fillText(o.sub,W/2,H*.81);
-  x.globalAlpha=Math.min(fadeIn,fadeOut)*ease((t-1)/.4);x.font=`700 ${H*.03}px "Nunito Sans","Segoe UI",sans-serif`;x.fillStyle='#fff';x.fillText('DAS · DARTS AUTO SCORING',W/2,H*.92);
+  x.globalAlpha=Math.min(fadeIn,fadeOut)*ease((t-1)/.4);x.font=`700 ${H*.03}px "Nunito Sans","Segoe UI",sans-serif`;x.fillStyle='#fff';x.fillText('DARTS AUTO SCORING',W/2,H*.92);
   x.restore();
 }
 function startOutro(hl,v){
@@ -4257,7 +4306,7 @@ function finishRec(r){
     ()=>{if(r.kind==='man')REC.saved=false;toast('Couldn’t save the recording on this device',5000);render();});
   if(r.kind==='man')render();
 }
-function startRec(){const r=newRec('man',{title:S.g?scoreLine():'DAS',slug:'clip'},5e6);if(!r){setStatus('This browser can’t record video. Use Chrome or Edge.','err');return;}REC.man=r;REC.t0=r.t0;
+function startRec(){const r=newRec('man',{title:S.g?scoreLine():'Darts Auto Scoring',slug:'clip'},5e6);if(!r){setStatus('This browser can’t record video. Use Chrome or Edge.','err');return;}REC.man=r;REC.t0=r.t0;
   REC.timer=setInterval(()=>{const b=document.querySelector('[data-a=rec]');if(b)b.textContent=b.classList.contains('gi')?(recOn()?'●':'○'):recLabel();},500);}
 function stopRec(){if(REC.man){endRec(REC.man);REC.man=null;}clearInterval(REC.timer);render();}
 const recOn=()=>!!(REC.man||REC.full);
@@ -4383,7 +4432,7 @@ function bug(){
           <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''}"><i></i><b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
           <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
         </div>
-        <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="das-strip.png" alt="DAS – Darts Auto Scoring"></div>
+        <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="das-strip.png" alt="Darts Auto Scoring"></div>
       </div>
     </div>
   </div>`;
@@ -4440,11 +4489,11 @@ function camHelp(){
   const framed=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
   const inApp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok/i.test(navigator.userAgent);
   const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),e=CV.err;
-  if(e==='primer'&&!framed&&!inApp)return `<div class="camhelp primer"><span class="camicon">${ico('clips')}</span><b>Turn on the camera to score darts</b><p>DAS watches the board and scores every dart. The video stays on this ${ios?'phone':'device'} and is only saved when you record.</p><div class="row tight"><button class="go" data-a="camgo">Turn on camera</button></div><p class="small">Next, ${ios?'your iPhone':'your browser'} asks to use the camera. Tap <b>Allow</b>.</p></div>`;
+  if(e==='primer'&&!framed&&!inApp)return `<div class="camhelp primer"><span class="camicon">${ico('clips')}</span><b>Turn on the camera to score darts</b><p>The app watches the board and scores every dart. The video stays on this ${ios?'phone':'device'} and is only saved when you record.</p><div class="row tight"><button class="go" data-a="camgo">Turn on camera</button></div><p class="small">Next, ${ios?'your iPhone':'your browser'} asks to use the camera. Tap <b>Allow</b>.</p></div>`;
   let title,how;
   if(framed||inApp||e==='NoCamera'&&location.protocol!=='https:'){
     title='The camera can’t be used in this preview';
-    how=`Phones only let the real website use the camera. Open DAS in ${ios?'Safari':'Chrome'}, then tap Allow when it asks.`;
+    how=`Phones only let the real website use the camera. Open Darts Auto Scoring in ${ios?'Safari':'Chrome'}, then tap Allow when it asks.`;
   }else if(e==='NotAllowedError'||e==='SecurityError'){
     title='Camera access is switched off for DAS';
     how=ios?'In Safari, tap the <b>aA</b> button in the address bar, then <b>Website Settings → Camera → Allow</b>. Then tap Try again.'
@@ -4552,7 +4601,7 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)} · ${S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button><button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)} · ${S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button><button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
@@ -4603,7 +4652,7 @@ function mendStats(){
 }
 function reviewBlock(){
   if(!BETA)return '';const R=S.rv||(S.rv={rating:0,acc:0,sent:false});
-  if(R.sent)return `<div class="mcard rv"><h3>Thanks for the review 🎯</h3><p class="note">It goes straight to the DAS team and helps us make scoring better.</p></div>`;
+  if(R.sent)return `<div class="mcard rv"><h3>Thanks for the review 🎯</h3><p class="note">It goes straight to the Darts Auto Scoring team and helps us make scoring better.</p></div>`;
   const row=(k,val)=>`<div class="r10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-a="${k}" data-v="${n}" class="${val===n?'on':''}${val&&n<=val?' in':''}" aria-label="${n} out of 10">${n}</button>`).join('')}</div>`;
   return `<div class="mcard rv"><span class="betatag2">Beta</span><h3>How was that game?</h3>
     <p class="lab">Rate the game out of 10</p>${row('rvrate',R.rating)}
@@ -4629,7 +4678,7 @@ function matchEndView(head,sub,btns){
     <div class="mcard"><div class="mhh"><h3>Where the darts landed</h3>${np()>1?`<div class="seg sm">${S.g.names.map((nm,i)=>`<button data-a="mhp" data-v="${i}" class="${S.mhp===i?'on':''}">${esc(isBot(i)?plainName(nm).split(' ').pop():nm)}</button>`).join('')}</div>`:''}</div><div class="mheat">${matchHeat(S.mhp)}</div></div>
     <div class="mcard"><h3>Scoring</h3>${matchGraph()}</div>
     ${wrongDartsBlock()}
-    ${BETA?`<p class="note mfoot">More stats are coming. While DAS is in beta, stats will be wiped for the full launch.</p>`:''}
+    ${BETA?`<p class="note mfoot">More stats are coming. While the app is in beta, stats will be wiped for the full launch.</p>`:''}
   </div></div>`;
 }
 
@@ -4719,7 +4768,7 @@ function render(){
   try{renderInner();}
   catch(e){
     logErr('render',e);
-    try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="DAS – Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
+    try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
   }
 }
 function renderInner(){
@@ -4797,7 +4846,7 @@ app.addEventListener('click',e=>{
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
-    case 'refshare':{const u=location.origin+location.pathname+'?ref='+CLOUD.profile.username;if(navigator.share)navigator.share({title:'DAS – Darts Auto Scoring',text:'Play darts with your phone as the scorer. Join the DAS beta:',url:u}).catch(()=>{});else{navigator.clipboard?.writeText(u);toast('Link copied');}return;}
+    case 'refshare':{const u=location.origin+location.pathname+'?ref='+CLOUD.profile.username;if(navigator.share)navigator.share({title:'Darts Auto Scoring',text:'Play darts with your phone as the scorer. Join the beta:',url:u}).catch(()=>{});else{navigator.clipboard?.writeText(u);toast('Link copied');}return;}
     case 'admtab':ADM.tab=v;break;
     case 'admsort':ADM.dir=ADM.sort===v?-(ADM.dir||-1):-1;ADM.sort=v;break;
     case 'admuser':ADM.uopen=v;break;
@@ -4815,6 +4864,11 @@ app.addEventListener('click',e=>{
     case 'goreg':S.screen='account';CLOUD.tab='register';CLOUD.msg='';break;
     case 'trial':S.guest=true;S.screen=S.afterLogin&&S.afterLogin!=='landing'?S.afterLogin:'home';if(S.screen==='game'&&(!S.g||!S.legs.length))S.screen='home';break;
     case 'auth':doAuth(v);return;
+    case 'resetstats':{
+      if(!S.rsConfirm){S.rsConfirm=true;b.textContent='Tap again to wipe all my stats';return;}
+      S.rsConfirm=false;store.set(HKEY,[]);
+      if(CLOUD.sb&&CLOUD.user){try{CLOUD.sb.from('match_entries').delete().eq('user_id',CLOUD.user.id).then(()=>{});CLOUD.sb.from('profiles').update({stats:{},stats_at:null}).eq('id',CLOUD.user.id).then(()=>{});}catch(e){}}
+      CLOUD.friendEntries=[];toast&&toast('Stats reset');break;}
     case 'signout':S.guest=false;S.afterLogin='home';S.screen='landing';CLOUD.sb&&CLOUD.sb.auth.signOut();break;
     case 'facc':friendAct('accept',v);return;
     case 'frem':if(b.dataset.sure){friendAct('remove',v);return;}b.dataset.sure=1;b.textContent='Sure?';return;
@@ -4853,7 +4907,7 @@ app.addEventListener('click',e=>{
     case 'clipclose':S.clip=false;break;
     case 'calclear':CV.cal=null;store.set(CALKEY,null);buildMask();b.textContent='Calibration cleared';return;
     case 'lplayh':if(needPro('Leagues are part of Pro.'))break;playLeague();break;
-    case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'DAS',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
+    case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Darts Auto Scoring',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
     case 'clipcopy':{navigator.clipboard?.writeText(scoreLine()+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'sfx':SND.fx=!SND.fx;store.set(SKEY,SND);if(!SND.fx)stopWalkOn();else ac();break;
     case 'vtest':{const sv=SND.caller;SND.caller=true;say('Game on!');say('One hundred...',{rate:.72,pitch:.95});say('and...',{rate:.6,pitch:.95});say('eighty!',{rate:.34,pitch:.9});setTimeout(()=>{try{say('One hundred and eighty!',{rate:.7,pitch:.92});}catch(e){}},900);setTimeout(()=>cheer(2),1800);say('Brad... you require... '+numWords(121));SND.caller=sv;return;}
@@ -4904,7 +4958,7 @@ app.addEventListener('click',e=>{
       /* phones: the share sheet has "Save video", which puts it in the camera roll / gallery */
       saveVid(c.blob,c.name,c.title);return;}
     case 'clipdl':{const c=CLIPS.list.find(x=>x.id===+v);if(c){const a2=document.createElement('a');a2.href=c.url;a2.download=c.name;document.body.appendChild(a2);a2.click();a2.remove();}return;}
-    case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[vidFile(c.blob,c.name)],title:'DAS',text:c.title+' 🎯'}).catch(()=>{});return;}
+    case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[vidFile(c.blob,c.name)],title:'Darts Auto Scoring',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
     case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
@@ -4964,7 +5018,7 @@ app.addEventListener('click',e=>{
     case 'mfclose':S.mfix=null;break;
     case 'mfmult':S.fixMult=S.fixMult===+v?1:+v;break;
     case 'mfdart':case 'mfbull':case 'mfdel':{const x=S.mfix;if(x){const d=S.legs[x.li].visits[x.vi].darts[x.di];const ns=a==='mfdel'?null:a==='mfbull'?{s:25,m:2}:{s:+v,m:+v===0?0:S.fixMult};
-      try{logCorrection(d,ns);}catch(e){}d.rep=ns?label({...ns,v:ns.s*ns.m}):'not a dart';toast('Thanks, reported to the DAS team');}S.mfix=null;break;}
+      try{logCorrection(d,ns);}catch(e){}d.rep=ns?label({...ns,v:ns.s*ns.m}):'not a dart';toast('Thanks, reported to the Darts Auto Scoring team');}S.mfix=null;break;}
     case 'fix':S.fix=+v;S.fixMult=1;break;
     case 'fixclose':S.fix=null;break;
     case 'fixmult':S.fixMult=S.fixMult===+v?1:+v;break;
