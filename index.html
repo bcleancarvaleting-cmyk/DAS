@@ -1538,7 +1538,7 @@ body.pol #app .tile::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,
 .scard .sco.off{background:rgba(255,255,255,.16);color:#fff}
 
 /* ===== light / dark: pages are inverted; images, camera, board and branded panels keep their colours ===== */
-html[data-theme=dark] body:not([data-page=game]) #app{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app>*{filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app .lhero,html[data-theme=dark] body:not([data-page=game]) #app .hello,html[data-theme=dark] body:not([data-page=game]) #app .tile,html[data-theme=dark] body:not([data-page=game]) #app .dlbox,html[data-theme=dark] body:not([data-page=game]) #app .lfinal,html[data-theme=dark] body:not([data-page=game]) #app .lplan.plus,html[data-theme=dark] body:not([data-page=game]) #app .lstrip.pro>div,html[data-theme=dark] body:not([data-page=game]) #app .camwrap,html[data-theme=dark] body:not([data-page=game]) #app .csview,html[data-theme=dark] body:not([data-page=game]) #app .lsteps li>b{filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app img:not(.lhero img,.hello img,.tile img,.dlbox img,.lfinal img,.lplan.plus img,.lstrip.pro>div img,.camwrap img,.csview img,.lsteps li>b img){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app video:not(.lhero video,.hello video,.tile video,.dlbox video,.lfinal video,.lplan.plus video,.lstrip.pro>div video,.camwrap video,.csview video,.lsteps li>b video){filter:invert(1) hue-rotate(180deg)}
@@ -1593,7 +1593,7 @@ body.pol #app .landing :is(.lsec,h2.lsec){color:#fff!important}
 body.pol #app .landing .lfoot,body.pol #app .landing p.lfoot{color:#9FB4D4!important;margin:12px 14px 0}
 body.pol #app .landing .lfoot2 button{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important}
 body.pol #app .landing .lfeat .lf .lfart{opacity:.12}
-html[data-theme=dark] body:not([data-page=game]) #app .landing.landing{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app .landing.landing{filter:none}
 html[data-theme=dark] body:not([data-page=game]) #app .landing :is(.lhero,.dlbox,.lfinal,.lplan.plus,.lstrip.pro>div,.lsteps li>b){filter:none!important}
 html[data-theme=dark] body:not([data-page=game]) #app .landing :is(img,video,canvas){filter:none!important}
 
@@ -1603,7 +1603,7 @@ body.pol[data-page=landing] #app .landing .lhero .lhlogo{margin-top:4px}
 body.pol[data-page=landing] #app .landing{padding-top:10px!important}
 
 /* white header, black app */
-html[data-theme=dark] body:not([data-page=game]) #app .appbar{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app>.appbar{filter:none}
 html[data-theme=dark] body:not([data-page=game]) #app .appbar :is(img,video,canvas){filter:none!important}
 body #app .appbar .blogo,html[data-theme=dark] body #app .appbar .blogo,html[data-theme=dark] body.pol #app .appbar .blogo{content:url('das-header-icon.png')!important;height:40px!important;width:auto!important;max-width:none!important;object-fit:contain}
 
@@ -1672,6 +1672,30 @@ html body.pol #app .hp .lsec::before{display:none}
 html body.pol #app .hp .dlbox b{display:inline;font-size:inherit}
 html body.pol #app .landing.hp>*{margin-left:0;margin-right:0}
 html body.pol #app .hp-final{margin-left:16px;margin-right:16px}
+
+/* menu + faq */
+html body.pol #app .hp-mbtn{width:44px;padding:0;justify-content:center;margin-right:8px}
+html body.pol #app .hp-mbtn svg{width:22px;height:22px;stroke:currentColor}
+.hp-sec{scroll-margin-top:72px}
+.hp-menu{position:fixed;inset:0;z-index:80;background:#05080F;padding:14px 20px calc(24px + env(safe-area-inset-bottom));overflow:auto;display:flex;flex-direction:column}
+.hp-menu[hidden]{display:none}
+.hp-mtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.hp-mtop img{height:44px;filter:none!important}
+.hp-menu nav{display:grid;margin:8px 0 20px}
+html body.pol #app .hp-menu nav button{background:none!important;border:none!important;outline:0;box-shadow:inset 0 -1px 0 #1a2d57!important;color:#fff!important;text-align:left;font:800 26px var(--fd);text-transform:uppercase;letter-spacing:.01em;padding:15px 2px;min-height:0;border-radius:0;width:100%}
+html body.pol #app .hp-mtop button{background:#12203f!important;color:#fff!important;border:1px solid #2b5db0!important;border-radius:999px;width:44px;height:44px;font-size:18px}
+.hp-mcta{display:grid;gap:10px;margin-top:auto}
+html[data-theme=dark] body #app .hp-menu{filter:none!important}
+html[data-theme=dark] body #app .hp-menu :is(img){filter:none!important}
+.hp-faq{display:grid;gap:10px}
+.hp-faq details{border:1px solid #1D3A6B;border-radius:14px;background:#0A1120;padding:0 16px}
+.hp-faq summary{cursor:pointer;list-style:none;padding:16px 0;font:700 16px var(--fu);color:#fff;display:flex;justify-content:space-between;gap:12px}
+.hp-faq summary::-webkit-details-marker{display:none}.hp-faq summary::after{content:"+";color:#4DA3FF;font-size:22px;line-height:1}
+.hp-faq details[open] summary::after{content:"–"}.hp-faq p{margin:0 0 16px;color:#A9B8CE;font-size:14.5px;line-height:1.5}
+html[data-theme] body.pol #app .hp-menu nav button.hp-mi{border-width:0!important;border-style:none!important;border-color:transparent!important;background:none!important;box-shadow:inset 0 -1px 0 #1a2d57!important;filter:none}
+html body.pol #app .hp-mcta{margin-top:auto}
+html body.pol #app .aform .row{margin-top:12px}
+html[data-theme=dark] body:not([data-page=game]) #app>.lsticky{filter:none}
+html[data-theme=dark] body:not([data-page=game]) #app>.appbar{background:#fff!important;backdrop-filter:none!important}
 </style>
 
 <script>
@@ -2974,11 +2998,13 @@ const LART=(()=>{
 })();
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
+const HPFAQ=[['Is it really free?','Yes. The Free plan is always free and includes camera scoring, with no ads. Plus is optional and not available yet.'],['Where do I put my phone?','On a stand facing the board, straight on, so the whole board is in view. The app lines itself up, rings the board green and dings when it is ready.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['How accurate is the camera?','It reads most darts on its own and we are tuning it all through the beta. If it gets one wrong, tap that dart and pick the right segment in one tap.'],['What if a dart bounces out?','If a dart drops out, or is missing when you pull your darts, it shows as a bounce out and counts as thrown, so it cannot be retaken.'],['Can I play without the camera?','Yes. Every game can be scored by hand with the on-screen board and number pad.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
+const HPUPD=[['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
 const HPM={x01:'The classic. 501 or 301, double out, one to four players, with every dart scored by the camera.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
 function viewLanding(){
   const row=(i,t,d)=>`<div class="hp-row"><span class="hp-ic">${ico(i)}</span><div><b>${t}</b><span>${d}</span></div></div>`;
   const tick=t=>`<li>${ico('check')}<span>${t}</span></li>`;
-  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
+  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="hpmenu" class="achip hp-mbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing hp">
     <section class="hp-hero">
       <span class="hp-pill">● Beta now open</span>
@@ -2989,17 +3015,17 @@ function viewLanding(){
       <div class="hp-phone"><img src="hp-score.jpg" alt="Scoring a game in Darts Auto Scoring" loading="eager"></div>
     </section>
     <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>Every dart read</span></div><div>${ico('bot')}<b>5 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
-    <section class="hp-sec">
+    <section class="hp-sec" id="how">
       <div class="hp-eye">How it works</div><h2>Up and scoring in three steps</h2>
       <ol class="hp-steps"><li><i>1</i><div><b>Prop up your phone</b><span>Put it on a stand facing the board.</span></div></li><li><i>2</i><div><b>Let it line up</b><span>The app finds the board and rings it green.</span></div></li><li><i>3</i><div><b>Throw</b><span>Every dart is scored and called out. Or score it yourself.</span></div></li></ol>
     </section>
-    <section class="hp-sec hp-split">
+    <section class="hp-sec hp-split" id="modes">
       <div class="hp-eye">Game modes</div><h2>More than just 501</h2>
       <p id="hpmdesc">${HPM.cricket}</p>
       <div class="hp-chips">${[['x01','501 / 301'],['cricket','Cricket'],['atc','Around the Clock'],['one21','121'],['bobs','Bob’s 27'],['practice','Practice']].map(([k,l])=>`<button data-a="hpmode" data-v="${k}" class="${k==='cricket'?'on':''}">${l}</button>`).join('')}</div>
       <div class="hp-phone sm"><img id="hpmimg" src="hp-m-cricket.jpg" alt="Game mode preview" loading="lazy"></div>
     </section>
-    <section class="hp-sec">
+    <section class="hp-sec" id="features">
       <div class="hp-eye">Everything at your oche</div><h2>Built for the board in front of you</h2>
       ${row('target','Instant camera scoring','One phone on a stand watches the board. Every dart scores the moment it lands.')}
       ${row('guide','Calibrates itself','Point the phone at the board. It finds it, rings it green and dings when ready.')}
@@ -3010,19 +3036,54 @@ function viewLanding(){
       ${row('stats','Match stats','Averages, checkouts, a heatmap and a scoring graph.')}
       ${row('link','Online, leagues & tournaments','Real players and monthly tournaments. Coming soon.')}
     </section>
-    <section class="hp-sec">${dlSection()}</section>
-    <section class="hp-sec">
+    <section class="hp-sec" id="app-get">${dlSection()}</section>
+    <section class="hp-sec" id="plans">
       <div class="hp-eye">Plans</div><h2>Free to play. Plus when you want more</h2>
       <div class="hp-plans">
         <div class="hp-plan"><h3>Free</h3><div class="hp-pr">£0 <small>forever</small></div><ul>${tick('Unlimited auto scoring (X01)')}${tick('Unlimited friendlies and practice')}${tick('Cricket, 121 and more')}${tick('Manual scoring and basic stats')}</ul></div>
-        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3><div class="hp-pr">${PRICE} <small>a month</small></div><p class="hp-yr">or ${PRICE_Y} a year</p><ul>${tick('Unlimited solo, league and online games')}${tick('Advanced stats and full history')}${tick('Monthly tournaments with prizes')}</ul></div>
+        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3><div class="hp-pr">${PRICE} <small>a month</small></div><p class="hp-yr">or ${PRICE_Y} a year</p><ul>${tick('Unlimited solo, league and online games')}${tick('Advanced stats and full history')}${tick('Shanghai and more guided games')}${tick('Monthly tournaments with prizes')}</ul></div>
       </div>
       <p class="hp-fine">Free plan always. Plus is optional and not available yet.</p>
     </section>
+    <section class="hp-sec" id="faq">
+      <div class="hp-eye">FAQ</div><h2>Questions we get asked</h2>
+      <div class="hp-faq">${HPFAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
+    </section>
     <section class="hp-final"><h2>Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button></section>
-    <div class="lfoot2"><button data-a="legal" data-v="privacy">Privacy</button><button data-a="legal" data-v="terms">Terms</button></div>
+    <div class="lfoot2"><button data-a="nav" data-v="contact">Contact</button><button data-a="nav" data-v="updates">Updates</button><button data-a="legal" data-v="privacy">Privacy</button><button data-a="legal" data-v="terms">Terms</button></div>
   </div>
-  <div class="lsticky"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></div>`;
+  <div class="lsticky"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></div>
+  <div class="hp-menu" id="hpmenu" hidden><div class="hp-mtop"><img src="das-header-icon.png" alt=""><button data-a="hpmenu" aria-label="Close menu">✕</button></div>
+    <nav>${[['how','How it works'],['modes','Game modes'],['features','Features'],['plans','Plans'],['app-get','Get the app'],['faq','FAQ']].map(([id,l])=>`<button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="hpgo" data-v="${id}">${l}</button>`).join('')}
+      <button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="updates">Updates</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="contact">Contact</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="privacy">Privacy</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="terms">Terms</button></nav>
+    <div class="hp-mcta"><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div></div>`;
+}
+
+function viewContact(){
+  const C=S.ct||(S.ct={});
+  return `${topBar('Contact')}${homeNav()}<div class="setup home2 shell-page"><button class="link" data-a="nav" data-v="landing" style="margin:0 0 10px">← Home</button>
+    ${C.sent?`<div class="blk"><h3>Message sent</h3><p class="note">Thanks. We read every message and will reply to your email as soon as we can.</p></div>`:`<div class="blk"><h3>Get in touch</h3><p class="note">Questions, problems or ideas? Send us a message.</p>
+      <div class="aform"><label>Your name (optional)<input id="ctn" maxlength="80" autocomplete="name" value="${esc(C.n||'')}"></label>
+      <label>Email<input id="cte" type="email" maxlength="200" autocomplete="email" value="${esc(C.e||'')}"></label>
+      <label>Message<textarea id="ctm" rows="6" maxlength="2000">${esc(C.m||'')}</textarea></label></div>
+      <input id="cth" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      ${C.err?`<p class="note" style="color:#ff8a8a">${esc(C.err)}</p>`:''}
+      <div class="row"><button class="go" data-a="ctsend">Send message</button></div></div>`}</div>`;
+}
+function viewUpdates(){
+  return `${topBar('Updates')}${homeNav()}<div class="setup home2 shell-page"><button class="link" data-a="nav" data-v="landing" style="margin:0 0 10px">← Home</button>
+    ${HPUPD.map(([d,t,l])=>`<div class="blk"><small class="dim">${d}</small><h3>${t}</h3><ul class="lgl">${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`;
+}
+async function ctSend(){
+  const C=S.ct||(S.ct={});const g=id=>(document.getElementById(id)?.value||'').trim();
+  C.n=g('ctn');C.e=g('cte');C.m=g('ctm');C.err='';
+  if(g('cth'))return;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(C.e)){C.err='Please enter a valid email address.';render();return;}
+  if(C.m.length<3){C.err='Please write a message.';render();return;}
+  if(!CLOUD.sb){C.err='You look to be offline. Please try again when you are connected.';render();return;}
+  try{const{error}=await CLOUD.sb.rpc('das_send_contact',{p_name:C.n||null,p_email:C.e,p_message:C.m});if(error)throw error;C.sent=true;C.m='';}
+  catch(e){C.err=/too many/i.test(e.message||'')?'You have sent a few messages already. Please wait a bit and try again.':'Could not send just now. Please try again in a moment.';}
+  render();
 }
 function greet(){const h=new Date().getHours();return h<12?'Good morning':h<18?'Good afternoon':'Good evening';}
 function recentRows(list){
@@ -3322,6 +3383,7 @@ async function admLoad(){
     ADM.acc=(d&&d.data)||null;
     CLOUD.sb.rpc('das_admin_cover').then(r=>{ADM.cv=r.data||null;if(ADM.cv&&ADM.cv.code)try{localStorage.setItem('das-access',ADM.cv.code);}catch(e){}render();});
     CLOUD.sb.rpc('admin_feedback',{lim:150}).then(r=>{ADM.fb=r.data||[];render();});
+    CLOUD.sb.rpc('das_admin_contact').then(r=>{ADM.ct=r.data||[];render();});
     CLOUD.sb.rpc('admin_cal_log',{lim:150}).then(r=>{ADM.cl=r.data||[];ADM.clErr=r.error?r.error.message:'';render();});
     Promise.all([CLOUD.sb.rpc('das_admin_kpis'),CLOUD.sb.rpc('das_admin_users'),CLOUD.sb.rpc('das_admin_reviews',{lim:200})]).then(([k,u,r])=>{
       ADM.dasErr=k.error||u.error?((k.error||u.error).message||'missing'):'';ADM.k=k.data||null;ADM.du=u.data||null;ADM.rv=r.data||[];render();}).catch(e=>{ADM.dasErr=e.message||String(e);render();});
@@ -3417,6 +3479,8 @@ function viewAdmin(){
         <div class="row">${u.status==='lifetime'?`<button data-a="admplan" data-v="${u.user_id}|trialing|0">Remove Plus for life</button>`:`<button class="ok" data-a="admplan" data-v="${u.user_id}|lifetime|0">Give Plus for life</button><button data-a="admplan" data-v="${u.user_id}|trialing|30">+30 days Plus</button>`}</div><div class="row"><button data-a="admuserx">Close</button></div></div></div>`;})():''}`;
   if(T==='feedback')body=`<section class="blk"><div class="bhead"><h3>Beta reviews</h3><small class="dim">${rv.length} · avg ${rvAvg==null?'–':rvAvg.toFixed(1)}/10 · accuracy ${rvAccAvg==null?'–':rvAccAvg.toFixed(1)}/10</small></div>
       <div class="cllist">${rv.map(r=>`<div class="fbrow"><div class="clhead"><span class="rvs ${r.rating>=8?'good':r.rating>=5?'ok':'bad'}">${r.rating}/10</span>${r.accuracy?`<span class="cltag info">Accuracy ${r.accuracy}/10</span>`:''}<span class="cltag">${esc(r.mode||'')}${r.scoring==='cam'?' · camera':''}</span><small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div>${r.comment?`<p>${esc(r.comment)}</p>`:''}</div>`).join('')||`<p class="note">${ADM.dasErr?'Run the database update to collect reviews.':'No reviews yet. Players are asked at the end of every game.'}</p>`}</div></section>
+    <section class="blk"><div class="bhead"><h3>Contact messages</h3>${(ADM.ct||[]).length?`<small class="dim">${(ADM.ct||[]).filter(f=>!f.handled).length} new</small>`:''}</div>
+      <div class="cllist">${(ADM.ct||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag info">Website</span><small>${esc(f.name||'')} ${esc(f.email)} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admctdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No contact messages yet.</p>'}</div></section>
     <section class="blk"><div class="bhead"><h3>Feedback messages</h3>${(ADM.fb||[]).length?`<small class="dim">${(ADM.fb||[]).filter(f=>!f.handled).length} new</small>`:''}</div>
       <div class="cllist">${(ADM.fb||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag ${f.topic==='bug'?'bad':f.topic==='idea'?'good':'info'}">${esc({scoring:'Camera scoring',calibration:'Lining up',bug:'Bug',idea:'Idea',other:'Other'}[f.topic]||f.topic||'Other')}</span><small>@${esc(f.username||'?')} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admfbdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No feedback messages yet.</p>'}</div></section>`;
   if(T==='over'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
@@ -5385,9 +5449,9 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
-  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
+  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
   if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
   const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
@@ -5396,7 +5460,7 @@ function renderInner(){
   const scrTop=S._lastScreen!==S.screen;S._lastScreen=S.screen;
   app.innerHTML=(V[S.screen]||viewGame)();
   if(scrTop)try{window.scrollTo(0,0);}catch(e){}
-  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['landing','account','plan','guide'].includes(S.screen));document.body.dataset.page=S.screen;
+  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['landing','account','plan','guide','legal','contact','updates'].includes(S.screen));document.body.dataset.page=S.screen;
   Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
@@ -5490,6 +5554,10 @@ app.addEventListener('click',e=>{
     case 'trial':S.guest=true;S.screen=S.afterLogin&&S.afterLogin!=='landing'?S.afterLogin:'home';if(S.screen==='game'&&(!S.g||!S.legs.length))S.screen='home';break;
     case 'auth':doAuth(v);return;
     case 'hpmode':{document.querySelectorAll('.hp-chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const im=document.getElementById('hpmimg');if(im)im.src='hp-m-'+v+'.jpg';const d=document.getElementById('hpmdesc');if(d)d.textContent=HPM[v]||'';return;}
+    case 'hpmenu':{const m=document.getElementById('hpmenu');if(m)m.hidden=!m.hidden;return;}
+    case 'hpgo':{const m=document.getElementById('hpmenu');if(m)m.hidden=true;const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    case 'ctsend':ctSend();return;
+    case 'admctdone':{CLOUD.sb.rpc('das_admin_contact_done',{p_id:+v}).then(()=>admLoad());return;}
     case 'themetoggle':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');break;
     case 'themeset':setTheme(v);break;
     case 'favsave':{const n=+document.getElementById('favsel').value||20,cc=document.getElementById('ctrysel').value||'';store.set('das-fav',n);store.set('das-country',cc);if(CLOUD.profile){CLOUD.profile.fav_double=n;CLOUD.profile.country=cc||null;}if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n,country:cc||null}).eq('id',CLOUD.user.id).then(()=>{});toast('Saved');break;}
