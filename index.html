@@ -1619,6 +1619,58 @@ html body.pol #app .landing .lfeat .lf .lfi{grid-row:1/3;width:44px!important;he
 html body.pol #app .landing .lfeat .lf b{font-size:16px!important;align-self:end}
 html body.pol #app .landing .lfeat .lf>span:last-child{font-size:13.5px!important;line-height:1.45!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;grid-column:2}
 html body.pol #app .landing .lfeat .lf .lfart{width:110px;height:110px;right:-26px;bottom:-30px}
+
+/* ===== homepage v2 ===== */
+html body.pol #app .landing.hp{background:#05080F!important;padding:0 0 24px!important;margin:0!important;border-radius:0}
+html body.pol #app .hp :is(h1,h2,h3){color:#fff!important;-webkit-text-fill-color:#fff;background:none!important;font-family:var(--fd)!important;text-transform:uppercase;letter-spacing:.005em;margin:0}
+html body.pol #app .hp-hero{position:relative;text-align:center;padding:30px 20px 0;background:linear-gradient(180deg,rgba(5,8,15,.15),#05080F 92%),url(das-smoke.jpg) top center/cover no-repeat;overflow:hidden}
+html body.pol #app .hp-hero h1{font-size:clamp(46px,14vw,64px);line-height:.95;font-weight:800;margin:16px 0 14px}
+html body.pol #app .hp-hero h1 em{font-style:normal;color:#4DA3FF;-webkit-text-fill-color:#4DA3FF}
+html body.pol #app .hp-hero p{color:#D3DEEE;font-size:16px;line-height:1.5;max-width:330px;margin:0 auto 22px}
+.hp-pill{display:inline-block;font:800 12px var(--fu);letter-spacing:.16em;text-transform:uppercase;color:#CFE4FF;border:1px solid rgba(90,174,255,.6);background:rgba(30,123,255,.18);padding:7px 14px;border-radius:999px}
+.hp-cta{display:grid;gap:10px;max-width:360px;margin:0 auto}
+.hp-b1,.hp-b2{border-radius:14px;min-height:54px;font:800 16px var(--fu);letter-spacing:.04em;cursor:pointer;width:100%}
+html body.pol #app .hp-b1{background:#fff!important;color:#0B2352!important;border:0!important;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+html body.pol #app .hp-b2{background:rgba(5,8,15,.6)!important;color:#fff!important;border:1.5px solid rgba(90,174,255,.8)!important}
+.hp-note{display:block;margin-top:12px;color:#9FB4D4;font-size:13px}
+.hp-phone{margin:26px auto 0;width:min(250px,70%);border-radius:34px 34px 0 0;border:7px solid #1a2233;border-bottom:0;background:#000;overflow:hidden;box-shadow:0 -10px 60px rgba(30,123,255,.45),0 0 0 1px rgba(90,174,255,.35);height:380px}
+.hp-phone img{display:block;width:100%;height:auto}
+.hp-phone.sm{height:300px;border-radius:30px;border-bottom:7px solid #1a2233;width:min(220px,64%);margin-top:20px;box-shadow:0 14px 44px rgba(30,123,255,.35),0 0 0 1px rgba(90,174,255,.35)}
+.hp-strip{display:grid;grid-template-columns:repeat(3,1fr);margin:0;border-top:1px solid #1D3A6B;border-bottom:1px solid #1D3A6B;background:#080D18}
+.hp-strip>div{display:grid;justify-items:center;gap:3px;padding:16px 6px;text-align:center;border-right:1px solid #1D3A6B}
+.hp-strip>div:last-child{border-right:0}
+.hp-strip .ic{width:24px;height:24px;stroke:#5AAEFF}.hp-strip b{font:700 13px var(--fu);color:#fff}.hp-strip span{font-size:11.5px;color:#9FB4D4}
+.hp-sec{padding:34px 16px 4px}
+.hp-eye{font:800 12px var(--fu);letter-spacing:.2em;text-transform:uppercase;color:#4DA3FF;margin-bottom:6px}
+html body.pol #app .hp-sec h2{font-size:clamp(30px,9vw,40px);line-height:1;font-weight:800;margin:0 0 16px}
+.hp-sec>p{color:#B8C4D6;font-size:15px;line-height:1.5;margin:0 0 14px}
+.hp-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hp-steps li,.hp-row,.hp-plan{border:1px solid #1D3A6B;border-radius:16px;background:#0A1120}
+.hp-steps li{display:flex;gap:14px;align-items:center;padding:16px}
+.hp-steps i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 18px var(--fd);font-style:normal;color:#fff;background:linear-gradient(180deg,#3D95FF,#0B58C9)}
+.hp-row b,.hp-steps b{color:#fff;display:block;font-size:16px}.hp-steps span,.hp-row span{color:#A9B8CE;font-size:14px;line-height:1.45}
+.hp-chips{display:flex;flex-wrap:wrap;gap:8px}.hp-chips span{border:1px solid #2b5db0;background:rgba(30,123,255,.12);color:#DCEBFF;border-radius:999px;padding:8px 14px;font:700 13px var(--fu)}
+.hp-split{text-align:left}.hp-split .hp-phone.sm{margin-left:auto;margin-right:auto}
+.hp-row{display:flex;gap:14px;align-items:flex-start;padding:16px;margin-bottom:10px}
+.hp-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(30,123,255,.16);border:1px solid rgba(90,174,255,.4)}
+.hp-ic .ic{width:22px;height:22px;stroke:#6DB2FF}
+.hp-plans{display:grid;gap:12px}.hp-plan{padding:20px}
+.hp-plan.plus{border:1.5px solid #3D95FF;background:linear-gradient(160deg,#0d2a5e,#0A1120)}
+html body.pol #app .hp-plan h3{font-size:26px;font-weight:800}
+.hp-plan h3 em{font:800 10px var(--fu);letter-spacing:.1em;font-style:normal;background:#FFD54A;color:#3a2a00;border-radius:999px;padding:3px 9px;margin-left:8px;vertical-align:middle}
+.hp-pr{font:800 34px var(--fd);color:#fff;margin:6px 0 10px}.hp-pr small{font:600 14px var(--fu);color:#9FB4D4}.hp-yr{margin:-6px 0 10px;color:#BFD9FF;font-weight:700;font-size:14px}
+.hp-plan ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.hp-plan li{display:flex;gap:10px;color:#C9D6EA;font-size:14.5px}
+.hp-plan li .ic{flex:none;width:18px;height:18px;stroke:#4DA3FF;margin-top:2px}
+.hp-fine{color:#8da0bd;font-size:12.5px;margin:12px 2px 0!important}
+.hp-final{margin:34px 16px 0;padding:32px 20px;border-radius:20px;text-align:center;border:1px solid #1D3A6B;background:radial-gradient(70% 100% at 50% 0%,rgba(30,123,255,.4),transparent 70%),#080D18;display:grid;gap:12px;justify-items:center}
+.hp-final p{color:#C9D6EA;margin:0}.hp-final .hp-b1{max-width:340px}
+html body.pol #app .hp-final h2{font-size:34px;font-weight:800}
+html body.pol #app .hp .dlbox{margin:0}
+html body.pol #app .hp .lsec{font-size:clamp(30px,9vw,40px)!important;line-height:1;margin:6px 0 16px!important;padding:0!important}
+html body.pol #app .hp .lsec::before{display:none}
+html body.pol #app .hp .dlbox b{display:inline;font-size:inherit}
+html body.pol #app .landing.hp>*{margin-left:0;margin-right:0}
+html body.pol #app .hp-final{margin-left:16px;margin-right:16px}
 </style>
 
 <script>
@@ -2855,7 +2907,7 @@ function viewSetup(){
 
 
 /* ---------- app shell: icons, top bar, sidebar (laptop) and tab bar (phone) ---------- */
-const IC={
+const IC={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   play:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   stats:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -2921,38 +2973,51 @@ const LART=(()=>{
 })();
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
-function viewLanding(){_lfi=0;
-  const feat=(i,t,d,pro,c)=>`<div class="lf ${c}">${LART(_lfi++)}<span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
+function viewLanding(){
+  const row=(i,t,d)=>`<div class="hp-row"><span class="hp-ic">${ico(i)}</span><div><b>${t}</b><span>${d}</span></div></div>`;
+  const tick=t=>`<li>${ico('check')}<span>${t}</span></li>`;
   return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
-  <div class="landing">
-    <section class="lhero smoke">
-      <img class="lhlogo" src="das-hero-icon.png" alt="Darts Auto Scoring">
-      <span class="betapill">● Beta now open</span>
-      <h1 class="num">Your phone is the <em>scorer</em></h1>
-      <div class="lcta"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button><button data-a="nav" data-v="account">Login</button></div>
+  <div class="landing hp">
+    <section class="hp-hero">
+      <span class="hp-pill">● Beta now open</span>
+      <h1>Your phone<br>is the <em>scorer</em></h1>
+      <p>Point your phone at the board and every dart is scored for you. Free to play, no ads.</p>
+      <div class="hp-cta"><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div>
+      <small class="hp-note">No app store needed. Add it to your home screen.</small>
+      <div class="hp-phone"><img src="hp-score.jpg" alt="Scoring a game in Darts Auto Scoring" loading="eager"></div>
     </section>
-    <div class="lstrip pro">${[["target","Camera scoring","Every dart read"],["bot","Cricket, 121 and more","Plus 10 bot levels"],["stats","Free to play","Camera included, no ads"]].map(([i,t,d])=>`<div><span class="si">${ico(i)}</span><b>${t}</b><small>${d}</small></div>`).join('')}</div>
-    <p class="lfoot">*Free plan always. Plus is coming soon and optional, for a better experience and online games.</p>
-    <h2 class="lsec">How it works</h2>
-    <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>The app finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
-    <h2 class="lsec">Everything at your oche</h2>
-    <div class="lfeat">
-      ${feat('target','Instant camera scoring','One phone on a stand watches the board. Every dart scores the moment it lands, with a caller reading it out.',0,'r')}
-      ${feat('guide','Calibrates itself','Point the phone at the board. It finds the board, rings it green when it’s spot on and dings when you’re ready.',0,'g')}
-      ${feat('bot','Bots that throw like people','Watch their darts land on the board. From pub league to world class, ten levels.',0,'r')}
-      ${feat('users','Friendly at one board','Two players, one board, one phone. Pass the oche, the camera does the rest.',0,'g')}
-      ${feat('play','Practice','Solo 501 and checkout practice with every dart counted.',0,'r')}
-      ${feat('clips','Highlight reels','180s, ton-plus finishes and nine-darters cut into clips with an animated finish, ready for socials.',0,'g')}
-      ${feat('stats','Match stats','Averages, checkouts, a heatmap of every dart and a scoring graph after every game.',0,'r')}
-      ${feat('link','Online, leagues & tournaments','Head-to-head against real players, monthly tournaments with prizes. Coming soon.',0,'g')}
-    </div>
-    ${dlSection()}
-    <h2 class="lsec">Plans</h2>
-    <div class="lplans">
-      <div class="lplan"><h3>Free</h3><span class="pr">£0 <small style="font:500 14px var(--fu)">free forever</small></span><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul></div>
-      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><p class="yr">or ${PRICE_Y} per year</p><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and full match history</li><li>One free entry into the monthly main tournament</li><li>Monthly tournaments with cash and darts kit prizes</li></ul><p style="margin:6px 0 0;font-size:13px">Coming soon. Not available yet.</p></div>
-    </div>
-    <section class="lfinal"><h2 class="num">Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></section>
+    <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>Every dart read</span></div><div>${ico('bot')}<b>5 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
+    <section class="hp-sec">
+      <div class="hp-eye">How it works</div><h2>Up and scoring in three steps</h2>
+      <ol class="hp-steps"><li><i>1</i><div><b>Prop up your phone</b><span>Put it on a stand facing the board.</span></div></li><li><i>2</i><div><b>Let it line up</b><span>The app finds the board and rings it green.</span></div></li><li><i>3</i><div><b>Throw</b><span>Every dart is scored and called out. Or score it yourself.</span></div></li></ol>
+    </section>
+    <section class="hp-sec hp-split">
+      <div class="hp-eye">Game modes</div><h2>More than just 501</h2>
+      <p>X01, Cricket, Around the Clock, 121 and Bob’s 27, for one player or up to four. Play friends at one board or take on a bot.</p>
+      <div class="hp-chips"><span>501 / 301</span><span>Cricket</span><span>Around the Clock</span><span>121</span><span>Bob’s 27</span><span>Practice</span></div>
+      <div class="hp-phone sm"><img src="hp-cricket.jpg" alt="A game of Cricket" loading="lazy"></div>
+    </section>
+    <section class="hp-sec">
+      <div class="hp-eye">Everything at your oche</div><h2>Built for the board in front of you</h2>
+      ${row('target','Instant camera scoring','One phone on a stand watches the board. Every dart scores the moment it lands.')}
+      ${row('guide','Calibrates itself','Point the phone at the board. It finds it, rings it green and dings when ready.')}
+      ${row('bot','Bots that throw like people','Ten levels, from pub league to world class.')}
+      ${row('users','Friendly at one board','Two players, one board, one phone. Pass the oche.')}
+      ${row('play','Practice','Solo 501 and checkout practice with every dart counted.')}
+      ${row('clips','Highlight reels','180s and big finishes cut into clips, ready for socials.')}
+      ${row('stats','Match stats','Averages, checkouts, a heatmap and a scoring graph.')}
+      ${row('link','Online, leagues & tournaments','Real players and monthly tournaments. Coming soon.')}
+    </section>
+    <section class="hp-sec">${dlSection()}</section>
+    <section class="hp-sec">
+      <div class="hp-eye">Plans</div><h2>Free to play. Plus when you want more</h2>
+      <div class="hp-plans">
+        <div class="hp-plan"><h3>Free</h3><div class="hp-pr">£0 <small>forever</small></div><ul>${tick('Unlimited auto scoring (X01)')}${tick('Unlimited friendlies and practice')}${tick('Cricket, 121 and more')}${tick('Manual scoring and basic stats')}</ul></div>
+        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3><div class="hp-pr">${PRICE} <small>a month</small></div><p class="hp-yr">or ${PRICE_Y} a year</p><ul>${tick('Unlimited solo, league and online games')}${tick('Advanced stats and full history')}${tick('Monthly tournaments with prizes')}</ul></div>
+      </div>
+      <p class="hp-fine">Free plan always. Plus is optional and not available yet.</p>
+    </section>
+    <section class="hp-final"><h2>Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button></section>
     <div class="lfoot2"><button data-a="legal" data-v="privacy">Privacy</button><button data-a="legal" data-v="terms">Terms</button></div>
   </div>
   <div class="lsticky"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></div>`;
