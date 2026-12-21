@@ -31,7 +31,7 @@
 <meta name="claude:search" content="A darts scoring app with camera autoscoring for X01 games such as 501, played against friends and family on one phone. A phone camera watches the board, detects each dart and scores it, or players tap each dart or type the visit total; it handles busts, double-out, checkout suggestions, averages and 180s. Black broadcast-style design with a TV scoreboard bar at the bottom, like a Sky Sports darts graphic or an autoscorer such as Dartsmind.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Saira+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
-<script>(function(){try{var t=localStorage.getItem('das-theme'),m=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:(m?'dark':'light');document.documentElement.dataset.pref=(t==='light'||t==='dark')?t:'auto';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+<script>document.documentElement.dataset.theme='dark';document.documentElement.dataset.pref='dark';</script>
 <style>
 :root{color-scheme:dark;--fd:"Saira Condensed","Arial Narrow",sans-serif;--fu:"Nunito Sans","Segoe UI",system-ui,sans-serif;--fn:"Nunito Sans","Segoe UI",system-ui,sans-serif;--bg:#16191b;--panel:#202427;--panel2:#2a2f33;--line:#33393e;--ink:#f3f5f8;--dim:#8b95a5;--red:#ff2e4d;--blue:#2f8cff;--cyan:#19d3c5;--yellow:#ffd23f;--violet:#8b5cf6;--green:#2fd27a}
 *{box-sizing:border-box;min-width:0}
@@ -2873,9 +2873,9 @@ const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=90
 const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
-function themePref(){try{const t=localStorage.getItem('das-theme');return t==='light'||t==='dark'?t:'auto';}catch(e){return 'auto';}}
-function setTheme(v){try{if(v==='auto')localStorage.removeItem('das-theme');else localStorage.setItem('das-theme',v);}catch(e){}document.documentElement.dataset.pref=v;document.documentElement.dataset.theme=v==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;}
-const themeBtn=()=>`<button data-a="themetoggle" class="iconbtn" aria-label="Switch light or dark">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>`;
+function themePref(){return 'dark';}
+function setTheme(v){document.documentElement.dataset.pref='dark';document.documentElement.dataset.theme='dark';}
+const themeBtn=()=>'';
 function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function dlSection(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -4007,7 +4007,7 @@ function installHelp(){
   return `<div class="blk insthelp"><img src="icon-192.png" alt="Darts Auto Scoring app icon"><div><h3>Get the app</h3><p class="note">Add Darts Auto Scoring to your home screen so it opens full screen, like a normal app.</p>${INSTALL.ev?'<button class="go instgo" data-a="install">Install app</button>':`<ol>${steps}</ol><p class="note">${ios?'On Android: Chrome menu, then Install app.':'On iPhone: use Safari, then Share, then Add to Home Screen.'}</p>`}</div></div>`;
 }
 const favOpts=sel=>[...Array(20)].map((_,i)=>i+1).concat([25]).map(n=>`<option value="${n}" ${n===sel?'selected':''}>${n===25?'Bull':'D'+n}</option>`).join('');
-function appearance(){const t=themePref();return `<div class="blk"><h3>Appearance</h3><div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-a="themeset" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div></div>`;}
+function appearance(){return '';}
 function viewAccount(){
   let body;
   if(!CLOUD.sb&&!CLOUD.online)body=`<div class="blk"><p class="note">Can’t reach the account service right now. You can keep playing; your games are saved on this device.</p><div class="row" style="margin-top:8px"><button class="go" data-a="cloudretry">Try again</button></div></div>`;
