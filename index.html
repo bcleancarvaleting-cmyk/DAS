@@ -1368,6 +1368,16 @@ body.pol #app .lsticky .go{pointer-events:auto;width:100%;max-width:560px}
 .insthelp img{width:64px;height:64px;border-radius:14px;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .insthelp h3{margin:0 0 4px}.insthelp ol{margin:6px 0;padding-left:20px;display:grid;gap:3px;font-size:14px}
 .insthelp .instgo{margin-top:8px;padding:0 22px}
+
+body.pol #app .lfoot{margin:6px 2px 0;font-size:12px;color:#5b6778;text-align:center}
+body.pol #app .landing{background:linear-gradient(180deg,#dfeaff 0%,#c9dcff 18%,#e9f0fb 40%,#cfdcf2 70%,#b9c9e4 100%);border-radius:22px;padding:14px 12px 20px;margin:8px 8px 0}
+body.pol #app .landing>.lhero{margin-top:0}
+body.pol #app .lsec{position:relative;padding-left:14px}
+body.pol #app .lsec::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:5px;border-radius:3px;background:linear-gradient(180deg,#3D95FF,#04070D)}
+body.pol #app .lfeat{padding:14px;border-radius:20px;background:linear-gradient(160deg,#071026 0%,#0e2a5c 55%,#04070D 100%);box-shadow:0 12px 30px rgba(4,7,13,.35)}
+body.pol #app .lfeat .lf{background:rgba(255,255,255,.94)}
+body.pol #app .lsteps{padding:12px;border-radius:20px;background:linear-gradient(160deg,#04070D 0%,#0b2352 60%,#1b4fa8 120%)}
+body.pol #app .lplans{padding:12px;border-radius:20px;background:linear-gradient(160deg,#0b2352,#04070D)}
 </style>
 
 <script>
@@ -2626,9 +2636,10 @@ function viewLanding(){
       <h1 class="num">Pick up your phone.<br>Play darts.</h1>
       <p>Point your phone at the board and every dart is scored and called out instantly. Play mates at the same board, take on bots from pub player to world class, or practise on your own.</p>
       <div class="lcta"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button><button data-a="nav" data-v="account">Already signed up? Log in</button></div>
-      <p class="lprice">${BETA?'Everyone in beta gets DAS Free. No card needed.':`DAS Free forever. DAS Plus ${PRICE} a month.`}</p>
+      <p class="lprice">${BETA?'Free plan always. DAS Plus (optional) adds a better experience and online games.':`DAS Free forever. DAS Plus ${PRICE} a month.`}</p>
     </section>
-    <div class="lstrip"><div><b>10</b><span>bot levels</span></div><div><b>501</b><span>301 · 101</span></div><div><b>£0</b><span>in beta</span></div></div>
+    <div class="lstrip"><div><b>10</b><span>bot levels</span></div><div><b>501</b><span>301 · 101</span></div><div><b>FREE</b><span>always*</span></div></div>
+    <p class="lfoot">*Free plan always. DAS Plus is optional, for a better experience and online games.</p>
     <h2 class="lsec">How it works</h2>
     <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>DAS finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
     <h2 class="lsec">Everything at your oche</h2>
@@ -3262,15 +3273,15 @@ function viewCamSetup(){
     const cal=C.cal||{},judged=C.hist.concat(C.darts).filter(d=>d.ok!=null),right=judged.filter(d=>d.ok).length;
     const slot=(d,i)=>d?`<div class="csdart ${d.ok===true?'ok':d.ok===false?'bad':''}"><small>Dart ${i+1}</small><b class="num">${d.ok===false?esc(d.fixed):label(d)}</b>${d.ok==null?`<div class="row tight"><button class="ok sm" data-a="csok" data-v="${i}">Right</button><button class="sm" data-a="csfix" data-v="${i}">Wrong</button></div>`:`<span>${d.ok?'Right':'Camera read '+label(d)}</span>`}</div>`:`<div class="csdart empty"><small>Dart ${i+1}</small><b>Throw</b></div>`;
     const allJ=C.darts.length===3&&C.darts.every(d=>d.ok!=null);
-    body=`<div class="blk"><h3>${C.pre?'Test darts before you play':'Test three darts'}</h3>
+    body=`<div class="blk"><h3>${C.pre?'Test six darts before you play':'Test three darts'}</h3>
       ${cal.ok?`<p class="note">Board lined up to within about ${Math.max(.5,cal.rms||0).toFixed(1)} mm.</p>`:cal.fail?`<p class="note warn">Auto-align didn’t work (${esc(cal.fail)}), so your taps are being used. If darts read wrong, line up again.</p>`:''}
       ${cal.small?`<p class="note warn">${esc(cal.small)}</p>`:''}
-      <p class="note">Throw a dart anywhere, wait for it to show, then say if it’s right. After three, pull them out and throw three more if you like.${C.pre?' Pull the test darts out before you start.':''}</p>
+      <p class="note">Throw a dart anywhere, wait for it to show, then say if it’s right. After three, pull them out and throw three more.${C.pre?' Six darts check the camera is reading accurately. If it misses, line the board up again before you play. Pull the test darts out before you start.':''}</p>
       <div class="csview">${CV.src?camView(false):`<div class="camempty">${CV.err?camHelp():'<button class="go" data-a="cscam">Turn on camera</button>'}</div>`}</div>
       <div class="csdarts">${[0,1,2].map(i=>slot(C.darts[i],i)).join('')}</div>
-      ${judged.length?`<p class="csres ${right===judged.length?'good':right/judged.length>=.8?'ok':'bad'}"><b class="num">${right} of ${judged.length}</b> read right${allJ?(right===judged.length?'. Pull the darts out to test more, or you’re ready to play.':'. Pull the darts out and try again, or line up the board again.'):''}</p>`:''}
+      ${judged.length?`<p class="csres ${right===judged.length?'good':right/judged.length>=.8?'ok':'bad'}"><b class="num">${right} of ${judged.length}</b> read right${C.pre&&judged.length<6?` · ${6-judged.length} more to check${allJ?'. Pull the darts out and throw the next three.':''}`:allJ?(right===judged.length?'. Pull the darts out to test more, or you’re ready to play.':'. Pull the darts out and try again, or line up the board again.'):''}${C.pre&&judged.length>=6?(right/judged.length<.8?' · Accuracy is low. Tap Line up again before you play.':' · Accuracy looks good, you’re ready to play.'):''}</p>`:''}
       ${allJ&&C.darts.some(d=>!d.ok)?'<p class="note">Tip: most misreads come from the line-up. Check the cyan lines sit exactly on the wires, especially round the treble and double.</p>':''}
-      ${C.pre?`<div class="row"><button data-a="csrecal">Line up again</button><button data-a="csstart">Skip test</button><button class="go" data-a="csstart" ${judged.length?'':'disabled'}>${C.back?'Back to the game':'Start game'}</button></div>`
+      ${C.pre?`<div class="row"><button data-a="csrecal">Line up again</button><button data-a="csstart">Skip test</button><button class="go" data-a="csstart" ${judged.length>=6?'':'disabled'}>${C.back?'Back to the game':'Start game'}</button></div>`
         :`<div class="row"><button data-a="csrecal">Line up again</button><button class="go" data-a="csdone" ${judged.length?'':'disabled'}>Done, let’s play</button></div>`}</div>`;
   }
   return `${topBar(C.pre?'Test darts':'Camera setup')}${homeNav()}<div class="setup home2 shell-page">${bar}${body}</div>${C.fix!=null?`<div class="ov"><div class="card"><h2>What was dart ${C.fix+1}?</h2><p class="note">Camera read <b style="color:var(--yellow)">${label(C.darts[C.fix])}</b>. Tap what it really was.</p>${dartPad('cs',S.fixMult||1)}<div class="row"><button data-a="csfixclose">Cancel</button></div></div></div>`:''}`;
