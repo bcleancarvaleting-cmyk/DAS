@@ -1453,6 +1453,10 @@ body.pol #app .lstrip.pro .si{display:grid;place-items:center;width:30px;height:
 body.pol #app .lstrip.pro .si .ic{width:17px;height:17px;stroke:#7DBBFF}
 body.pol #app .lstrip.pro b{font:700 13px var(--fu);color:#fff;letter-spacing:.01em;line-height:1.15}
 body.pol #app .lstrip.pro small{font:500 11px var(--fu);color:#9FB4D4;line-height:1.2}
+
+/* blue and black haze over the tile photos */
+body.pol #app .tile::before{filter:saturate(.55) contrast(1.1) brightness(.85)!important}
+body.pol #app .tile::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,149,255,.55),transparent 62%),radial-gradient(80% 60% at 100% 35%,rgba(30,123,255,.38),transparent 65%),linear-gradient(180deg,rgba(11,45,110,.5) 0%,rgba(6,22,60,.62) 45%,rgba(4,7,13,.95) 100%)!important}
 </style>
 
 <script>
