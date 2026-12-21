@@ -1457,6 +1457,21 @@ body.pol #app .lstrip.pro small{font:500 11px var(--fu);color:#9FB4D4;line-heigh
 /* blue and black haze over the tile photos */
 body.pol #app .tile::before{filter:saturate(.55) contrast(1.1) brightness(.85)!important}
 body.pol #app .tile::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,149,255,.55),transparent 62%),radial-gradient(80% 60% at 100% 35%,rgba(30,123,255,.38),transparent 65%),linear-gradient(180deg,rgba(11,45,110,.5) 0%,rgba(6,22,60,.62) 45%,rgba(4,7,13,.95) 100%)!important}
+
+/* TV / stream scoreboard: blue-black for you, red-black for your opponent */
+.sk-head{background:linear-gradient(100deg,#1E7BFF 0,#0B2352 18%,#04070D 40%,#04070D 62%,#4a0a14 82%,#ff2e4d 100%)!important}
+.sk-names{background:#04070D!important;color:#fff!important}
+.sk-n{background:linear-gradient(100deg,rgba(30,123,255,.55),rgba(4,7,13,.9) 70%),url(das-smoke.jpg) center/cover #04070D;border-bottom:1px solid #0B2352!important}
+.sk-n.opp{background:linear-gradient(100deg,rgba(255,46,77,.5),rgba(4,7,13,.9) 70%),url(das-smoke.jpg) center/cover #1a0508}
+.sk-n b,.sk-n small{color:#fff!important}
+.sk-n.on i{border-left-color:#fff!important}
+.sk-nums{background:#04070D!important}
+.sk-r{background:linear-gradient(260deg,rgba(30,123,255,.35),rgba(4,7,13,.95) 70%);border-bottom-color:#0B2352!important}
+.sk-r.opp{background:linear-gradient(260deg,rgba(255,46,77,.35),rgba(4,7,13,.95) 70%)}
+.sk-r b{color:#fff!important}
+.sk-main,.sk-foot{background:#04070D!important;border-color:#0B2352!important}
+.sk-tab{background:rgba(4,7,13,.92)!important;border-color:#1E7BFF!important}
+.sk-tab.on{background:linear-gradient(90deg,#0B4FB8,#04070D)!important}
 </style>
 
 <script>
@@ -4197,7 +4212,7 @@ function drawBugCanvas(x,W,H){
   const X=W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
   x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=20*k;rr(x,X,Y,w,boxH,7*k);x.fillStyle='#12151b';x.fill();x.restore();
   x.save();rr(x,X,Y,w,boxH,7*k);x.clip();
-  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#B3121A');g.addColorStop(.22,'rgba(120,14,20,.85)');g.addColorStop(.45,'#0E1217');g.addColorStop(.62,'#0E1217');g.addColorStop(.86,'rgba(20,110,50,.9)');g.addColorStop(1,'#1A9E48');
+  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#1E7BFF');g.addColorStop(.2,'#0B2352');g.addColorStop(.42,'#04070D');g.addColorStop(.62,'#04070D');g.addColorStop(.82,'#4a0a14');g.addColorStop(1,'#ff2e4d');
   x.fillStyle=g;x.fillRect(X,Y,w,headH);
   const lg=S.g.league&&L?L:null,head=`${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
   x.fillStyle='#f0f3f8';x.font=`500 ${14*k}px ${F}`;x.textBaseline='middle';x.textAlign='left';x.fillText(head,X+10*k,Y+headH/2);
@@ -4205,19 +4220,19 @@ function drawBugCanvas(x,W,H){
   if(sets)x.fillText('Sets',X+w-numW+colW/2,Y+headH/2);
   x.fillText('Legs',X+w-numW+(sets?colW:0)+colW/2,Y+headH/2);
   S.g.names.forEach((nm,i)=>{
-    const ry=Y+headH+i*rowH,lgr=x.createLinearGradient(0,ry,0,ry+rowH);lgr.addColorStop(0,'#f4f6fa');lgr.addColorStop(1,'#dde3ec');
-    x.fillStyle=lgr;x.fillRect(X,ry,w-numW,rowH);x.fillStyle='#1b1f27';x.fillRect(X+w-numW,ry,numW,rowH);
-    if(i){x.fillStyle='#b9c1cd';x.fillRect(X,ry,w-numW,1);x.fillStyle='#2e3540';x.fillRect(X+w-numW,ry,numW,1);}
-    if(i===p){x.fillStyle='#8b2ff7';x.beginPath();x.moveTo(X+6*k,ry+rowH/2-6*k);x.lineTo(X+14*k,ry+rowH/2);x.lineTo(X+6*k,ry+rowH/2+6*k);x.fill();}
+    const ry=Y+headH+i*rowH,opp=isBot(i)||(S.g.online&&i>0),lgr=x.createLinearGradient(X,0,X+w-numW,0);lgr.addColorStop(0,opp?'#8f1226':'#1556b8');lgr.addColorStop(.6,'#0a0f1a');lgr.addColorStop(1,'#04070D');
+    x.fillStyle=lgr;x.fillRect(X,ry,w-numW,rowH);x.fillStyle='#04070D';x.fillRect(X+w-numW,ry,numW,rowH);
+    if(i){x.fillStyle='#0B2352';x.fillRect(X,ry,w,1);}
+    if(i===p){x.fillStyle='#fff';x.beginPath();x.moveTo(X+6*k,ry+rowH/2-6*k);x.lineTo(X+14*k,ry+rowH/2);x.lineTo(X+6*k,ry+rowH/2+6*k);x.fill();}
     const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm;
-    x.fillStyle='#111';x.textAlign='left';x.font=`800 ${19*k}px ${F}`;x.fillText(show,X+19*k,ry+rowH/2+1);
+    x.fillStyle='#fff';x.textAlign='left';x.font=`800 ${19*k}px ${F}`;x.fillText(show,X+19*k,ry+rowH/2+1);
     x.fillStyle=PCOL[i];x.fillRect(X+w-numW-30*k,ry+rowH/2-6*k,20*k,12*k);
     const rem=i===p?remOf(i)-curSum():remOf(i);x.textAlign='center';x.fillStyle='#fff';x.font=`600 ${20*k}px ${F}`;
     if(sets)x.fillText(String(setsWon(i)),X+w-numW+colW/2,ry+rowH/2+1);
     x.fillText(String(sets?setLegs(i):legsWon(i)),X+w-numW+(sets?colW:0)+colW/2,ry+rowH/2+1);
-    x.fillStyle='#7fe3ee';x.font=`800 ${23*k}px ${F}`;x.fillText(String(rem),X+w-remW/2-2*k,ry+rowH/2+1);
+    x.fillStyle='#fff';x.font=`800 ${23*k}px ${F}`;x.fillText(String(rem),X+w-remW/2-2*k,ry+rowH/2+1);
   });
-  x.fillStyle='#12151b';x.fillRect(X,Y+headH+rowH*n,w,footH);
+  x.fillStyle='#04070D';x.fillRect(X,Y+headH+rowH*n,w,footH);
   const foot=lg?`${DIVS[L.div].name} · Season ${L.season}`:`${S.g.start} · ${S.g.dbl?'double out':'straight out'}${sets?` · Set ${curSet()+1}`:''}`;
   x.fillStyle='#e6ebf2';x.textAlign='left';x.font=`500 ${11.5*k}px ${F}`;x.fillText(foot,X+10*k,Y+headH+rowH*n+footH/2);
   {const im=BRAND_IMG.strip;if(im&&im.complete&&im.naturalWidth){const ih=footH-6*k,iw=ih*im.naturalWidth/im.naturalHeight;x.drawImage(im,X+w-iw-6*k,Y+headH+rowH*n+3*k,iw,ih);}}
@@ -4444,8 +4459,8 @@ function bug(){
         <div class="sk-head"><span>${esc(head)}</span>${sets?'<span class="sk-lbl">Sets</span>':''}<span class="sk-lbl">Legs</span><span class="sk-lbl"></span></div>
         <div class="sk-body">
           <div class="sk-tabs2">${S.g.names.map((_,i)=>{const r=routeFor(i);return `<div class="sk-tab ${r?'':'off'} ${i===p?'on':''}">${r?esc(r):''}</div>`;}).join('')}</div>
-          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''}"><i></i><b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
-          <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
+          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}"><i></i><b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
+          <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r ${isBot(i)||(S.g.online&&i>0)?'opp':''}">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
         </div>
         <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="das-strip.png" alt="Darts Auto Scoring"></div>
       </div>
