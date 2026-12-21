@@ -1814,6 +1814,8 @@ html body .hp-menu nav button.hp-mi{display:flex!important;align-items:baseline;
 html body .hp-menu nav button.hp-mi small{font:700 10px var(--fu);color:#4c8dff;width:20px;flex:none}
 html body .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
 html body .hp-mtop button{background:#12203f!important;color:#fff!important;border:1px solid #2b5db0!important;border-radius:999px;width:44px;height:44px;font-size:18px}
+html body.pol #app .keepnote{display:grid;gap:4px;padding:14px 16px;border-radius:14px;background:rgba(255,184,0,.12);border:1px solid rgba(255,184,0,.55);color:#ffe3a3;font:500 13px/1.45 var(--fu)}
+html body.pol #app .keepnote b{font:800 15px var(--fu);color:#ffd45e}
 </style>
 
 <script>
@@ -4471,12 +4473,13 @@ function viewRecs(){
     `${hl.length?`<h2 class="sec">Highlights</h2><div class="clips">${hl.map(item).join('')}</div>`:''}
      ${full.length?`<h2 class="sec">Full matches</h2><div class="clips">${full.map(item).join('')}</div>`:''}
      ${other.length?`<h2 class="sec">Your clips</h2><div class="clips">${other.map(item).join('')}</div>`:''}`;
-  return `${topBar('My highlights')}${homeNav()}<div class="setup home2 dash">${body}
+  const used=CLIPS.list.length,keepNote=`<div class="keepnote dk"><b>Only your last ${CLIP_KEEP} recordings are kept.</b><span>Older ones are deleted automatically and we can’t get them back. Save anything you want to keep to your camera roll.${CLIPS.loaded?` You have ${used} of ${CLIP_KEEP}.`:''}</span></div>`;
+  return `${topBar('My highlights')}${homeNav()}<div class="setup home2 dash">${keepNote}${body}
     ${signedIn()?cloudClipsHtml():'<p class="note">Recordings are kept in the app on this device. <button class="ghost inl" data-a="nav" data-v="account">Log in</button> to back them up to your account and watch them on any device.</p>'}</div>`;
 }
 function cloudClipsHtml(){
   const local=new Set(CLIPS.list.map(c=>c.id)),rest=(CLOUD.cloudClips||[]).filter(r=>!local.has(+r.id));
-  return `<h3 class="sec">In your account</h3>${!(CLOUD.cloudClips||[]).length?'<p class="note">New recordings upload to your account automatically.</p>':
+  return `<h3 class="sec">In your account</h3>${!(CLOUD.cloudClips||[]).length?'<p class="note">New recordings upload to your account automatically. The same 30-recording limit applies here.</p>':
     `<p class="note">${CLOUD.cloudClips.length} recording${CLOUD.cloudClips.length>1?'s':''} backed up.${rest.length?' These ones are from your other devices:':''}</p>`}
   ${rest.length?`<div class="clips">${rest.map(r=>`<div class="clip">${CLOUD.urls&&CLOUD.urls[r.id]?`<video src="${CLOUD.urls[r.id]}" controls playsinline preload="metadata"></video>`:`<button data-a="cclipload" data-v="${r.id}">Load video</button>`}
     <div class="cm"><b>${esc(r.title||'Darts')}</b><small>${new Date(+r.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${((r.size||0)/1048576).toFixed(1)} MB</small></div>
@@ -4633,7 +4636,7 @@ function viewStats(){
       <div class="blk"><h3>Recent matches</h3><table><thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Avg</th></tr></thead><tbody>${cur.slice(-10).reverse().map(x=>`<tr><td>${new Date(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td><td>${esc(x.opp)}${x.league?' <small class="lg2">league</small>':''}</td><td class="${x.won?'hl':''}">${x.won?'W':'L'} ${x.lf}–${x.la}</td><td>${c.avgOf(x).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
     }
   }
-  return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Dashboard</small></div></div>${homeNav()}<div class="setup dash">${BETA?`<div class="betanote">${ico('stats')}<span><b>More stats are coming.</b> Your stats carry over from the beta.</span></div>`:''}${body}</div>`;
+  return `${topBar('Dashboard')}${homeNav()}<div class="setup dash">${BETA?`<div class="betanote">${ico('stats')}<span><b>More stats are coming.</b> Your stats carry over from the beta.</span></div>`:''}${body}</div>`;
 }
 function drawAvgChart(){
   const box=document.getElementById('avgc');if(!box||!DASH)return;
@@ -5111,10 +5114,12 @@ function autoRec(){
   }
   if(!REC.hl&&!over)REC.hl=newRec('hl',{},4e6);
 }
+const CLIP_KEEP=30;
 async function trimAutoClips(){
   try{const db=await clipsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});
-    const del=[...all.filter(c=>c.kind==='full').sort((a,b)=>b.id-a.id).slice(10),...all.filter(c=>c.kind==='hl').sort((a,b)=>b.id-a.id).slice(100),...all.filter(c=>c.auto&&!c.kind).sort((a,b)=>b.id-a.id).slice(20)];
-    for(const c of del)await clipDel(c.id);}catch(e){}
+    const del=all.sort((a,b)=>b.id-a.id).slice(CLIP_KEEP);
+    for(const c of del)await clipDel(c.id);
+    const cc=(CLOUD.cloudClips||[]).slice().sort((a,b)=>+b.id-+a.id).slice(CLIP_KEEP);for(const r of cc)await cloudDelClip(r);}catch(e){}
 }
 function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `das-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${REC.mime.includes('mp4')?'mp4':'webm'}`;}
 function clipView(){
