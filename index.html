@@ -1363,6 +1363,11 @@ body.pol #app .lfinal .go{width:100%;max-width:360px}
 body.pol #app .lsticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(4,7,13,.92) 35%);display:flex;justify-content:center;pointer-events:none}
 body.pol #app .lsticky .go{pointer-events:auto;width:100%;max-width:560px}
 @media(min-width:900px){body.pol #app .lsteps{grid-template-columns:repeat(3,1fr)}}
+
+.insthelp{display:flex;gap:14px;align-items:flex-start;border:1px solid rgba(90,174,255,.45)!important;background:rgba(30,123,255,.08)!important}
+.insthelp img{width:64px;height:64px;border-radius:14px;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.insthelp h3{margin:0 0 4px}.insthelp ol{margin:6px 0;padding-left:20px;display:grid;gap:3px;font-size:14px}
+.insthelp .instgo{margin-top:8px;padding:0 22px}
 </style>
 
 <script>
@@ -3518,13 +3523,20 @@ async function friendAct(kind,id){
   }catch(e){}
   await cloudLoadFriends();CLOUD.search=CLOUD.search.filter(x=>x.id!==id);render();
 }
+function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+function installHelp(){
+  if(isStandalone())return '';
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const steps=ios?'<li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>':'<li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b> (top right).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>';
+  return `<div class="blk insthelp"><img src="icon-192.png" alt="DAS app icon"><div><h3>Get the DAS app</h3><p class="note">Add DAS to your home screen so it opens full screen, like a normal app.</p>${INSTALL.ev?'<button class="go instgo" data-a="install">Install app</button>':`<ol>${steps}</ol><p class="note">${ios?'On Android: Chrome menu, then Install app.':'On iPhone: use Safari, then Share, then Add to Home Screen.'}</p>`}</div></div>`;
+}
 function viewAccount(){
   let body;
   if(!CLOUD.sb&&!CLOUD.online)body=`<div class="blk"><p class="note">Accounts need an internet connection. You can keep playing; your games are saved on this device.</p></div>`;
   else if(signedIn()){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
     const needP='first_name' in p&&(!p.first_name||!p.last_name||!p.location);
-    body=`${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
+    body=`${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
     <div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div>
     <div class="blk"><h3>Friends</h3>
       ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
@@ -3541,6 +3553,7 @@ function viewAccount(){
   }else{
     const reg=CLOUD.tab==='register',rs=CLOUD.tab==='reset';
     body=`<div class="welcome"><div><small>${reg?'Create your account':rs?'Forgotten password':'Welcome back'}</small><h2>${reg?'Register':rs?'Reset':'Log in'}</h2><p>Save your stats, league and recordings, and add friends.</p></div>${boardSvg}</div>
+    ${installHelp()}
     <div class="seg"><button data-a="atab" data-v="login" class="${!reg&&!rs?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>
     <div class="blk"><form id="aform" class="aform">
       ${reg?`<div class="a2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>`:''}
