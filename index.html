@@ -4015,7 +4015,7 @@ let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices();}catch(e){}}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=()=>{const n=voices.length;loadVoices();if(!n&&voices.length&&S&&S.screen==='setup')render();};}
 /* best caller voices first: natural British male voices sound most like a darts caller */
-const VOICE_PREF=[/Ryan.*Natural/i,/Thomas.*Natural/i,/Alfie.*Natural/i,/Elliot.*Natural/i,/Google UK English Male/i,/Daniel/i,/Arthur/i,/Oliver/i,/George/i,/Ryan/i];
+const VOICE_PREF=[/Ryan.*(Online|Natural)/i,/Thomas.*(Online|Natural)/i,/Daniel.*(Premium|Enhanced)/i,/Oliver.*(Premium|Enhanced)/i,/Arthur.*(Premium|Enhanced)/i,/Ryan.*Natural/i,/Thomas.*Natural/i,/Alfie.*Natural/i,/Elliot.*Natural/i,/Google UK English Male/i,/Daniel/i,/Arthur/i,/Oliver/i,/George/i,/Ryan/i];
 const englishVoices=()=>voices.filter(v=>/^en/i.test(v.lang));
 function callerVoice(){
   /* one caller: the best British English male voice on the device */
@@ -4028,7 +4028,7 @@ function say(text,o){
     const u=new SpeechSynthesisUtterance(text),v=callerVoice();
     if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-GB';
     /* darts calling: slow, deep, drawn out */
-    u.rate=((o&&o.rate)||.86)*(SND.rate||1);u.pitch=(o&&o.pitch)||.78;
+    u.rate=((o&&o.rate)||.93)*(SND.rate||1);u.pitch=(o&&o.pitch)||1;u.volume=1;
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -4060,9 +4060,9 @@ function callVisit_(p,total,bust,checkout){
     return;
   }
   if(bust)say('No score!',{rate:1});
-  else if(total===180){say('One hundred',{rate:.8,pitch:.8});say('and',{rate:.75,pitch:.8});say('eighty!',{rate:.4,pitch:.72});cheer(2);celebrate('180','One hundred and eighty!');}
+  else if(total===180){say('One hundred...',{rate:.72,pitch:.95});say('and...',{rate:.6,pitch:.95});say('eighty!',{rate:.34,pitch:.9});setTimeout(()=>{try{say('One hundred and eighty!',{rate:.7,pitch:.92});}catch(e){}},900);setTimeout(()=>cheer(2),1800);cheer(2);celebrate('180','One hundred and eighty!');}
   else if(total===0)say('No score!',{rate:1});
-  else{say(numWords(total)+(total>=100?'!':''),{rate:total>=100?.95:1.08,pitch:total>=100?.82:.78});if(total>=140)cheer(1);}
+  else{say(numWords(total)+(total>=100?'!':'.'),{rate:total>=100?.85:.98,pitch:total>=100?.97:1});if(total>=140)cheer(1);}
   const n=curP(),rem=remOf(n);
   if(S.g.dbl&&rem<=170&&best(rem,3)&&!leg().winner)say(proOK()?`${spoken(S.g.names[n])}... you require ${numWords(rem)}`:`You require ${numWords(rem)}`,{rate:1.05});
 }
@@ -4072,8 +4072,8 @@ function pickBotName(lv){const pool=BOT_NAMES[Math.max(0,Math.min(3,Math.floor((
 function startWalk(step){
   S.walk={step};
   const bi=Object.keys(S.g.bots).map(Number)[0],nm=step===0?S.g.names[bi]:S.g.names[0];
-  if(step===0){playWalkOn(nm);const nk=nickOf(nm);setTimeout(()=>say(`Ladies and gentlemen! Walking on now... ${nk?plainName(nm).split(' ')[0]+'... '+nk+'... '+plainName(nm).split(' ').slice(1).join(' '):spoken(nm)}!`,{rate:.88,pitch:.8}),900);}
-  else{playWalkOn(nm+'#me',SND.myStyle);setTimeout(()=>say(`And the challenger... ${spoken(nm)}!`,{rate:.88,pitch:.8}),900);}
+  if(step===0){playWalkOn(nm);const nk=nickOf(nm);setTimeout(()=>say(`Ladies and gentlemen! Walking on now... ${nk?plainName(nm).split(' ')[0]+'... '+nk+'... '+plainName(nm).split(' ').slice(1).join(' '):spoken(nm)}!`,{rate:.88,pitch:.95}),900);}
+  else{playWalkOn(nm+'#me',SND.myStyle);setTimeout(()=>say(`And the challenger... ${spoken(nm)}!`,{rate:.88,pitch:.95}),900);}
 }
 function walkView(){
   const bi=Object.keys(S.g.bots).map(Number)[0],me=S.walk.step===1,nm=me?S.g.names[0]:S.g.names[bi];
@@ -4824,7 +4824,7 @@ app.addEventListener('click',e=>{
     case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'DAS',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
     case 'clipcopy':{navigator.clipboard?.writeText(scoreLine()+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'sfx':SND.fx=!SND.fx;store.set(SKEY,SND);if(!SND.fx)stopWalkOn();else ac();break;
-    case 'vtest':{const sv=SND.caller;SND.caller=true;say('Game on!');say('One hundred',{rate:.8,pitch:.8});say('and',{rate:.75,pitch:.8});say('eighty!',{rate:.4,pitch:.72});say('Brad... you require... '+numWords(121));SND.caller=sv;return;}
+    case 'vtest':{const sv=SND.caller;SND.caller=true;say('Game on!');say('One hundred...',{rate:.72,pitch:.95});say('and...',{rate:.6,pitch:.95});say('eighty!',{rate:.34,pitch:.9});setTimeout(()=>{try{say('One hundred and eighty!',{rate:.7,pitch:.92});}catch(e){}},900);setTimeout(()=>cheer(2),1800);say('Brad... you require... '+numWords(121));SND.caller=sv;return;}
     case 'caller':SND.caller=!SND.caller;store.set(SKEY,SND);if(!SND.caller)try{speechSynthesis.cancel()}catch(e){}else say('Caller on');break;
     case 'walkme':startWalk(1);break;
     case 'mystyle':SND.myStyle=+v;store.set(SKEY,SND);startWalk(1);break;
