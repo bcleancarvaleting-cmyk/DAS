@@ -2909,7 +2909,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t
 let _lfi=0;
 function viewLanding(){_lfi=0;
   const feat=(i,t,d,pro,c)=>`<div class="lf ${c}">${LART(_lfi++)}<span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
-  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div>${themeBtn()}<button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
+  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
     <section class="lhero smoke">
       <img class="lhlogo" src="das-hero-logo.png" alt="D.A.S Darts Auto Scoring">
