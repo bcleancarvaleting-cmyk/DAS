@@ -48,6 +48,13 @@ footer{position:relative;padding:18px 22px calc(env(safe-area-inset-bottom) + 22
 footer a{color:#8fa0b8}
 .hp{position:absolute;left:-9999px;opacity:0;height:0;width:0}
 @media(max-width:420px){.how{grid-template-columns:1fr}}
+#am{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(2,5,12,.82);backdrop-filter:blur(6px)}
+#am[hidden]{display:none}
+#af{width:100%;max-width:340px;display:grid;gap:10px;padding:22px;border-radius:20px;background:#0a1224;border:1px solid rgba(90,174,255,.35);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#af h3{margin:0;color:#fff;font-size:20px}#af p{margin:0 0 4px;color:#9FB4D4;font-size:13px}
+#af input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#11192e;color:#fff;font-size:16px}
+#af button{padding:13px;border-radius:12px;border:0;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(180deg,#3D95FF,#0B58C9)}
+#af button.x{background:transparent;color:#9FB4D4;font-weight:600}
 </style>
 </head>
 <body>
@@ -75,7 +82,10 @@ footer a{color:#8fa0b8}
   </div>
   <p class="app"><b>Get the app:</b> there’s no app store. When the beta opens you’ll open one link on your iPhone or Android and add it to your home screen in a few taps.</p>
 </main>
-<footer>© Darts Auto Scoring</footer>
+<footer>© Darts Auto Scoring · <a href="#" id="adm">Administration</a></footer>
+<div id="am" hidden><form id="af" autocomplete="on"><h3>Administration</h3><p>Admin sign in only.</p>
+<input id="ae" type="email" placeholder="Email" autocomplete="username" required><input id="ap" type="password" placeholder="Password" autocomplete="current-password" required>
+<div id="amsg" class="msg" role="alert"></div><button id="ab" type="submit">Sign in</button><button type="button" id="ac" class="x">Cancel</button></form></div>
 <script>
 const URL_='https://ofndlkoqyhthvakkqelk.supabase.co',KEY='sb_publishable_AEYWkjrYMQlW2zPrR176oA_gHnxDTeI';
 const f=document.getElementById('f'),m=document.getElementById('m'),b=document.getElementById('b');
@@ -91,6 +101,20 @@ f.addEventListener('submit',async ev=>{
     if(!r.ok){let t='';try{t=(await r.json()).message||''}catch(e){}throw new Error(t||'Something went wrong');}
     f.style.display='none';document.getElementById('d').style.display='block';
   }catch(e){m.className='msg err';m.textContent=/valid email/i.test(e.message)?'Please enter a valid email address.':'Couldn’t add you just now. Please try again in a moment.';b.disabled=false;b.textContent='Notify me';}
+});
+const am=document.getElementById('am'),amsg=document.getElementById('amsg'),ab=document.getElementById('ab');
+document.getElementById('adm').addEventListener('click',e=>{e.preventDefault();am.hidden=false;document.getElementById('ae').focus();});
+document.getElementById('ac').addEventListener('click',()=>{am.hidden=true;amsg.textContent='';});
+document.getElementById('af').addEventListener('submit',async ev=>{
+  ev.preventDefault();amsg.className='msg';amsg.textContent='';ab.disabled=true;ab.textContent='Signing in…';
+  try{
+    const r=await fetch(URL_+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({email:document.getElementById('ae').value.trim(),password:document.getElementById('ap').value})});
+    const j=await r.json();if(!r.ok||!j.access_token)throw new Error('login');
+    const c=await fetch(URL_+'/rest/v1/rpc/das_admin_cover',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+j.access_token},body:'{}'});
+    const cv=await c.json();if(!c.ok||!cv||!cv.code)throw new Error('admin');
+    try{localStorage.setItem('das-access',cv.code);}catch(e){}
+    location.href='./';
+  }catch(e){amsg.className='msg err';amsg.textContent=e.message==='admin'?'That account is not an administrator.':'Email or password is wrong.';ab.disabled=false;ab.textContent='Sign in';}
 });
 </script>
 </body>
