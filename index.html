@@ -19,6 +19,7 @@
 <meta name="claude:search" content="A darts scoring app with camera autoscoring for X01 games such as 501, played against friends and family on one phone. A phone camera watches the board, detects each dart and scores it, or players tap each dart or type the visit total; it handles busts, double-out, checkout suggestions, averages and 180s. Black broadcast-style design with a TV scoreboard bar at the bottom, like a Sky Sports darts graphic or an autoscorer such as Dartsmind.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Saira+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('das-theme'),m=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:(m?'dark':'light');}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <style>
 :root{color-scheme:dark;--fd:"Saira Condensed","Arial Narrow",sans-serif;--fu:"Nunito Sans","Segoe UI",system-ui,sans-serif;--fn:"Nunito Sans","Segoe UI",system-ui,sans-serif;--bg:#16191b;--panel:#202427;--panel2:#2a2f33;--line:#33393e;--ink:#f3f5f8;--dim:#8b95a5;--red:#ff2e4d;--blue:#2f8cff;--cyan:#19d3c5;--yellow:#ffd23f;--violet:#8b5cf6;--green:#2fd27a}
 *{box-sizing:border-box;min-width:0}
@@ -1474,6 +1475,21 @@ body.pol #app .tile::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,
 .sk-tab.on{background:linear-gradient(90deg,#0B4FB8,#04070D)!important}
 
 .scard .sco.off{background:rgba(255,255,255,.16);color:#fff}
+
+/* ===== light / dark: pages are inverted; images, camera, board and branded panels keep their colours ===== */
+html[data-theme=dark] body:not([data-page=game]) #app{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app .lhero,html[data-theme=dark] body:not([data-page=game]) #app .hello,html[data-theme=dark] body:not([data-page=game]) #app .tile,html[data-theme=dark] body:not([data-page=game]) #app .dlbox,html[data-theme=dark] body:not([data-page=game]) #app .lfinal,html[data-theme=dark] body:not([data-page=game]) #app .lplan.plus,html[data-theme=dark] body:not([data-page=game]) #app .lstrip.pro>div,html[data-theme=dark] body:not([data-page=game]) #app .camwrap,html[data-theme=dark] body:not([data-page=game]) #app .csview,html[data-theme=dark] body:not([data-page=game]) #app .lsteps li>b{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app img:not(.lhero img,.hello img,.tile img,.dlbox img,.lfinal img,.lplan.plus img,.lstrip.pro>div img,.camwrap img,.csview img,.lsteps li>b img){filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app video:not(.lhero video,.hello video,.tile video,.dlbox video,.lfinal video,.lplan.plus video,.lstrip.pro>div video,.camwrap video,.csview video,.lsteps li>b video){filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]) #app canvas:not(.lhero canvas,.hello canvas,.tile canvas,.dlbox canvas,.lfinal canvas,.lplan.plus canvas,.lstrip.pro>div canvas,.camwrap canvas,.csview canvas,.lsteps li>b canvas){filter:invert(1) hue-rotate(180deg)}
+html[data-theme=light] body[data-page=game] #app{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=light] body[data-page=game] #app .scard,html[data-theme=light] body[data-page=game] #app .pan,html[data-theme=light] body[data-page=game] #app .bug,html[data-theme=light] body[data-page=game] #app .stage,html[data-theme=light] body[data-page=game] #app .mstage,html[data-theme=light] body[data-page=game] #app .camwrap,html[data-theme=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
+html[data-theme=light] body[data-page=game] #app img:not(.scard img,.pan img,.bug img,.stage img,.mstage img,.camwrap img,.celeb img){filter:invert(1) hue-rotate(180deg)}
+html[data-theme=light] body[data-page=game] #app video:not(.scard video,.pan video,.bug video,.stage video,.mstage video,.camwrap video,.celeb video){filter:invert(1) hue-rotate(180deg)}
+html[data-theme=light] body[data-page=game] #app canvas:not(.scard canvas,.pan canvas,.bug canvas,.stage canvas,.mstage canvas,.camwrap canvas,.celeb canvas){filter:invert(1) hue-rotate(180deg)}
+html[data-theme=dark] body:not([data-page=game]){background:#000}
+html[data-theme=light] body{background:#dfe6f2}
+html[data-theme=light] body[data-page=game]{background:#fff}
 </style>
 
 <script>
@@ -2738,7 +2754,10 @@ const UNS=id=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=90
 const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('1517127766989-c19048cd61e1'),'t-dash':UNS('1697727194477-93f7c10b06f0'),
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
-function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function themePref(){try{const t=localStorage.getItem('das-theme');return t==='light'||t==='dark'?t:'auto';}catch(e){return 'auto';}}
+function setTheme(v){try{if(v==='auto')localStorage.removeItem('das-theme');else localStorage.setItem('das-theme',v);}catch(e){}document.documentElement.dataset.theme=v==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;}
+const themeBtn=()=>`<button data-a="themetoggle" class="iconbtn" aria-label="Switch light or dark">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>`;
+function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function dlSection(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const t=S.dl||(ios?'ios':'and');
@@ -2770,7 +2789,7 @@ const LART=(()=>{
 let _lfi=0;
 function viewLanding(){_lfi=0;
   const feat=(i,t,d,pro,c)=>`<div class="lf ${c}">${LART(_lfi++)}<span class="lfi">${ico(i)}</span><b>${t}${pro?proTag():''}</b><span>${d}</span></div>`;
-  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
+  return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div>${themeBtn()}<button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing">
     <section class="lhero smoke">
       <img class="lhlogo" src="das-logo.png" alt="Darts Auto Scoring">
@@ -3686,13 +3705,14 @@ function installHelp(){
   return `<div class="blk insthelp"><img src="icon-192.png" alt="Darts Auto Scoring app icon"><div><h3>Get the app</h3><p class="note">Add Darts Auto Scoring to your home screen so it opens full screen, like a normal app.</p>${INSTALL.ev?'<button class="go instgo" data-a="install">Install app</button>':`<ol>${steps}</ol><p class="note">${ios?'On Android: Chrome menu, then Install app.':'On iPhone: use Safari, then Share, then Add to Home Screen.'}</p>`}</div></div>`;
 }
 const favOpts=sel=>[...Array(20)].map((_,i)=>i+1).concat([25]).map(n=>`<option value="${n}" ${n===sel?'selected':''}>${n===25?'Bull':'D'+n}</option>`).join('');
+function appearance(){const t=themePref();return `<div class="blk"><h3>Appearance</h3><div class="seg">${[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-a="themeset" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div></div>`;}
 function viewAccount(){
   let body;
   if(!CLOUD.sb&&!CLOUD.online)body=`<div class="blk"><p class="note">Accounts need an internet connection. You can keep playing; your games are saved on this device.</p></div>`;
   else if(signedIn()){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
     const needP='first_name' in p&&(!p.first_name||!p.last_name||!p.location);
-    body=`${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
+    body=`${appearance()}${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
     <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select><button data-a="favsave">Save</button></div></div>
     <div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div>
     <div class="blk"><h3>Friends</h3>
@@ -3710,7 +3730,7 @@ function viewAccount(){
   }else{
     const reg=CLOUD.tab==='register',rs=CLOUD.tab==='reset';
     body=`<div class="welcome"><div><small>${reg?'Create your account':rs?'Forgotten password':'Welcome back'}</small><h2>${reg?'Register':rs?'Reset':'Log in'}</h2><p>Save your stats, league and recordings, and add friends.</p></div>${boardSvg}</div>
-    ${installHelp()}
+    ${appearance()}${installHelp()}
     <div class="seg"><button data-a="atab" data-v="login" class="${!reg&&!rs?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>
     <div class="blk"><form id="aform" class="aform">
       ${reg?`<div class="a2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>`:''}
@@ -4931,6 +4951,8 @@ app.addEventListener('click',e=>{
       S.rsConfirm=false;store.set(HKEY,[]);
       if(CLOUD.sb&&CLOUD.user){try{CLOUD.sb.from('match_entries').delete().eq('user_id',CLOUD.user.id).then(()=>{});CLOUD.sb.from('profiles').update({stats:{},stats_at:null}).eq('id',CLOUD.user.id).then(()=>{});}catch(e){}}
       CLOUD.friendEntries=[];toast&&toast('Stats reset');break;}
+    case 'themetoggle':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');break;
+    case 'themeset':setTheme(v);break;
     case 'favsave':{const n=+document.getElementById('favsel').value||20;store.set('das-fav',n);if(CLOUD.profile)CLOUD.profile.fav_double=n;if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n}).eq('id',CLOUD.user.id).then(()=>{});toast('Favourite double saved');break;}
     case 'signout':S.guest=false;S.afterLogin='home';S.screen='landing';CLOUD.sb&&CLOUD.sb.auth.signOut();break;
     case 'facc':friendAct('accept',v);return;
