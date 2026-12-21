@@ -1724,6 +1724,79 @@ html[data-theme=dark] body.pol{background:#05080F!important}
 html[data-theme=dark] body.pol #app .backrow,html[data-theme=dark] body.pol #app .homenav{background:none!important;border:0!important;box-shadow:none!important}
 html body.pol #app .loginback{padding:6px 16px 0}
 html body.pol #app .loginback button{background:none!important;border:0!important;box-shadow:none!important;color:#9db6e8!important;font:700 15px var(--fu);padding:8px 0;min-height:0;width:auto}
+
+/* account redesign */
+.dk{filter:invert(1) hue-rotate(180deg)}
+html body.pol #app .dk img,html body.pol #app .dk video{filter:none}
+.au{display:grid;gap:14px}
+.au-hero{border-radius:20px;padding:22px 20px;text-align:center;background:linear-gradient(180deg,rgba(5,8,15,.2),#05080F 96%),url(das-smoke.jpg) top center/cover #05080F;border:1px solid #17306a;color:#fff}
+.au-hero img{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto 6px}
+.au-hero small{display:block;font:800 11px var(--fu);letter-spacing:.16em;text-transform:uppercase;color:#6fa3ff}
+.au-hero h2{margin:4px 0 6px;font:800 34px/1.05 var(--fu);color:#fff;letter-spacing:-.02em;text-transform:none;font-style:normal}
+.au-hero p{margin:0 auto;max-width:300px;color:#b9c8e8;font:500 14px/1.45 var(--fu)}
+.au-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:14px;background:#0A1226;border:1px solid #17306a}
+.au-tabs button{min-height:44px;border-radius:10px;border:0;background:none;color:#9db6e8;font:800 15px var(--fu)}
+.au-tabs button.on{background:#fff;color:#0B2352}
+.au-form{display:grid;gap:12px;padding:18px;border-radius:18px;background:#0A1226;border:1px solid #17306a;color:#fff}
+.au-form label{display:grid;gap:6px;font:700 13px var(--fu);color:#9db6e8}
+.au-form input,.au-form select{width:100%;min-height:50px;border-radius:12px;border:1px solid #223a6e;background:#060B18;color:#fff;padding:0 14px;font:500 16px var(--fu)}
+.au-form input:focus,.au-form select:focus{outline:0;border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.25)}
+.au-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.au-sec{font:800 11px var(--fu);letter-spacing:.14em;text-transform:uppercase;color:#6fa3ff;margin-top:4px}
+.au-go{min-height:54px;border-radius:14px;border:0;background:#fff;color:#0B2352;font:900 15px var(--fu);letter-spacing:.04em;text-transform:uppercase;margin-top:4px;box-shadow:0 10px 28px rgba(47,123,255,.25)}
+.au-go:disabled{opacity:.6}
+.au-note{margin:0;font:500 12px/1.5 var(--fu);color:#8da2cc;text-align:center}
+.au-note button,.au-link{background:none;border:0;color:#6fa3ff;font:700 inherit;text-decoration:underline;padding:0;min-height:0;display:inline}
+.au-link{font:700 14px var(--fu);text-align:center;width:100%;padding:6px}
+.au-perks{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px;color:#b9c8e8;font:600 14px var(--fu)}
+.au-perks li:before{content:"✓";color:#4c8dff;font-weight:900;margin-right:10px}
+.au .ctryprev{color:#fff}
+.acc-head{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:linear-gradient(180deg,rgba(5,8,15,.35),#05080F 100%),url(das-smoke.jpg) top center/cover #05080F;border:1px solid #17306a;color:#fff}
+.acc-av{width:56px;height:56px;border-radius:50%;background:#1E7BFF;display:grid;place-items:center;font:800 24px var(--fu);overflow:hidden;flex:none}
+.acc-av img{width:100%;height:100%;object-fit:cover}
+.acc-head h2{margin:0;font:800 22px var(--fu);color:#fff;text-transform:none;font-style:normal;letter-spacing:-.01em}
+.acc-head small{color:#9db6e8;font:600 13px var(--fu)}
+.acc-plan{margin-left:auto;background:#fff;color:#0B2352;border-radius:999px;padding:4px 10px;font:800 11px var(--fu);letter-spacing:.06em;text-transform:uppercase}
+.acc-stats{display:grid;grid-template-columns:repeat(4,1fr);border-radius:16px;background:#0A1226;border:1px solid #17306a;overflow:hidden;color:#fff;margin-top:-4px}
+.acc-stats div{padding:12px 4px;text-align:center;border-left:1px solid #17306a}.acc-stats div:first-child{border-left:0}
+.acc-stats b{display:block;font:800 22px var(--fu)}.acc-stats small{color:#8da2cc;font:600 11px var(--fu)}
+html body.pol #app details.acc-d{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+html body.pol #app details.acc-d>summary{list-style:none;cursor:pointer;padding:16px;font:800 16px var(--fu);display:flex;flex-direction:column;gap:2px;position:relative}
+html body.pol #app details.acc-d>summary::-webkit-details-marker{display:none}
+html body.pol #app details.acc-d>summary:after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:22px;opacity:.6}
+html body.pol #app details.acc-d[open]>summary:after{transform:translateY(-50%) rotate(-90deg)}
+html body.pol #app details.acc-d>summary small{font:500 13px var(--fu);opacity:.65}
+html body.pol #app details.acc-d>.blk{margin:0;border-radius:0;border:0;border-top:1px solid rgba(255,255,255,.08)}
+html body.pol #app .loginback+.setup{padding-top:6px}
+
+html body.pol #app .au{gap:10px}
+html body.pol #app .au-hero{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px}
+html body.pol #app .au-hero img{width:52px;height:52px;margin:0;flex:none}
+html body.pol #app .au-hero h2{font-size:26px!important;margin:2px 0 2px!important;color:#fff!important}
+html body.pol #app .au-hero small{color:#6fa3ff!important}
+html body.pol #app .au-hero p{color:#b9c8e8!important;font-size:13px!important;margin:0!important;max-width:none}
+html body.pol #app .au-tabs{padding:4px}
+html body.pol #app .au-tabs button{min-height:42px;background:transparent!important;color:#9db6e8!important;border:0!important;box-shadow:none!important}
+html body.pol #app .au-tabs button.on{background:#fff!important;color:#0B2352!important}
+html body.pol #app .au-form{gap:10px;padding:16px}
+html body.pol #app .au-form input:not([type=range]):not([type=file]),html body.pol #app .au-form select{background:#060B18!important;color:#fff!important;border:1px solid #223a6e!important;min-height:48px;box-shadow:none}
+html body.pol #app .au-form input::placeholder{color:#5f77a8}
+html body.pol #app .au-form label{color:#9db6e8!important}
+html body.pol #app .au-go{background:#fff!important;color:#0B2352!important;border:0!important;min-height:52px;width:100%}
+html body.pol #app .au-note button,html body.pol #app .au-link{background:transparent!important;border:0!important;box-shadow:none!important;color:#6fa3ff!important;width:auto;min-height:0}
+html body.pol #app .au-link{width:100%}
+html body.pol #app .au-app{border-radius:16px;background:#0A1226;border:1px solid #17306a;color:#fff;overflow:hidden}
+html body.pol #app .au-app summary{list-style:none;display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;position:relative}
+html body.pol #app .au-app summary::-webkit-details-marker{display:none}
+html body.pol #app .au-app summary:after{content:"›";position:absolute;right:16px;font-size:22px;color:#6fa3ff;transform:rotate(90deg)}
+html body.pol #app .au-app[open] summary:after{transform:rotate(-90deg)}
+html body.pol #app .au-app img{width:40px;height:40px;border-radius:10px;flex:none}
+html body.pol #app .au-app b{display:block;font:800 15px var(--fu);color:#fff}
+html body.pol #app .au-app small{display:block;font:500 12px var(--fu);color:#8da2cc}
+html body.pol #app .au-app>div{padding:0 16px 14px;color:#b9c8e8;font:500 13px/1.5 var(--fu)}
+html body.pol #app .au-app ol{margin:0;padding-left:18px}
+html body.pol #app .loginback button,html body.pol #app .au-link{border:0!important;background:transparent!important;box-shadow:none!important}
+html body.pol #app .loginback{padding:2px 16px 0}
 </style>
 
 <script>
@@ -4229,6 +4302,12 @@ async function friendAct(kind,id){
   await cloudLoadFriends();CLOUD.search=CLOUD.search.filter(x=>x.id!==id);render();
 }
 function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
+function installBar(){
+  if(isStandalone())return '';
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const steps=ios?'<li>Open this page in <b>Safari</b>.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>':'<li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>⋮ menu</b>, then <b>Install app</b>.</li>';
+  return `<details class="au-app"><summary><img src="icon-192.png" alt=""><span><b>Get the app</b><small>Add it to your home screen</small></span></summary><div>${INSTALL.ev?'<button type="button" class="au-go" data-a="install">Install app</button>':`<ol>${steps}</ol>`}</div></details>`;
+}
 function installHelp(){
   if(isStandalone())return '';
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -4243,16 +4322,16 @@ function viewAccount(){
   else if(signedIn()){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
     const needP='first_name' in p&&(!p.first_name||!p.last_name||!p.location);
-    body=`${appearance()}${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
-    <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select></div><h3 style="margin-top:10px">Nationality</h3><p class="note">Shown next to your name on the scoreboard and in highlight clips.</p><div class="ctryprev" id="ctrysprev">${ctryPrev(myCountry()||'ENG')}</div><div class="row"><select id="ctrysel" aria-label="Nationality">${countryOpts(myCountry()||'ENG')}</select><button data-a="favsave">Save</button></div></div>
-    <div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div>
-    <div class="blk"><h3>Friends</h3>
+    body=`${appearance()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
+    <details class="acc-d"><summary>Player settings<small>Favourite double and nationality</small></summary><div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select></div><h3 style="margin-top:10px">Nationality</h3><p class="note">Shown next to your name on the scoreboard and in highlight clips.</p><div class="ctryprev" id="ctrysprev">${ctryPrev(myCountry()||'ENG')}</div><div class="row"><select id="ctrysel" aria-label="Nationality">${countryOpts(myCountry()||'ENG')}</select><button data-a="favsave">Save</button></div></div></details>
+    <details class="acc-d"><summary>Invite mates<small>Share your link</small></summary><div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div></details>
+    <details class="acc-d"><summary>Friends<small>${CLOUD.friends.length} friend${CLOUD.friends.length===1?'':'s'}${inc.length?` · ${inc.length} request${inc.length===1?'':'s'}`:''}</small></summary><div class="blk"><h3>Friends</h3>
       ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
       ${CLOUD.friends.length?CLOUD.friends.map(f=>{const c=statSet(CLOUD.friendEntries.filter(x=>x.name===f.display_name));return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}${c.avg?` · avg ${c.avg.toFixed(1)}`:''}</small><button data-a="openprof" data-v="${f.id}">Profile</button><button data-a="frem" data-v="${f.id}">Remove</button></div>`;}).join(''):'<p class="note">No friends yet. Search for their username below.</p>'}
       ${out.length?`<p class="note">Waiting for: ${out.map(f=>esc(f.display_name)).join(', ')}</p>`:''}
       <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>
       ${CLOUD.search.map(f=>{const st=CLOUD.friends.some(x=>x.id===f.id)?'Friends':CLOUD.requests.some(x=>x.id===f.id)?'Requested':'';return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button data-a="openprof" data-v="${f.id}">Profile</button>${st?`<span class="note">${st}</span>`:`<button class="ok" data-a="fadd" data-v="${f.id}">Add friend</button>`}</div>`;}).join('')}
-    </div>
+    </div></details>
     <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="feedback">${ico('users')}<div><b>Send feedback</b><small>Tell us what works and what doesn’t</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="camsetup">${ico('target')}<div><b>Camera setup</b><small>Place the phone, check the light, line up, test three darts</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="settings">${ico('settings')}<div><b>Settings</b><small>Sound, caller, recording, camera</small></div>${ico('chev','chev')}</button></div>
     <div class="blk"><h3>Your plan</h3><p class="note">${planLabel()}.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="plan">See plan</button></div></div>
     <div class="row"><button data-a="signout">Log out</button></div>
@@ -4261,17 +4340,22 @@ function viewAccount(){
     body=`<div class="blk"><h3>Choose a new password</h3><div class="prow"><input id="apass" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"></div><button class="go" data-a="auth" data-v="newpass">Save password</button></div>`;
   }else{
     const reg=CLOUD.tab==='register',rs=CLOUD.tab==='reset';
-    body=`<div class="welcome"><div><small>${reg?'Create your account':rs?'Forgotten password':'Welcome back'}</small><h2>${reg?'Register':rs?'Reset':'Log in'}</h2><p>Save your stats, league and recordings, and add friends.</p></div>${boardSvg}</div>
-    ${appearance()}${installHelp()}
-    <div class="seg"><button data-a="atab" data-v="login" class="${!reg&&!rs?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>
-    <div class="blk"><form id="aform" class="aform">
-      ${reg?`<div class="a2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>`:''}
-      ${reg?`${(()=>{const d=(c=>c==='GB'?'ENG':c)(((navigator.language||'en-GB').split('-')[1]||'GB').toUpperCase());return `<label>Nationality<select id="actry">${countryOpts(d)}</select></label><div class="ctryprev" id="actryprev">${ctryPrev(d)}</div>`;})()}<label>Favourite double<select id="afav">${favOpts(20)}</select></label>`:''}
+    const T=reg?['Create your account','Register','Free to play. Your stats, highlights and friends, saved to every device.']:rs?['Forgotten password','Reset password','Enter your email and we will send you a link to choose a new password.']:['Welcome back','Log in','Pick up your stats, league games and recordings where you left off.'];
+    body=`<div class="au dk">
+    <div class="au-hero"><img src="das-cover-logo.png" alt=""><div><small>${T[0]}</small><h2>${T[1]}</h2><p>${T[2]}</p></div></div>
+    ${installBar()}
+    ${rs?'':`<div class="au-tabs"><button data-a="atab" data-v="login" class="${!reg?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>`}
+    <form id="aform" class="au-form">
+      ${reg?`<div class="au-sec">Your details</div><div class="au-2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>
+      ${(()=>{const d=(c=>c==='GB'?'ENG':c)(((navigator.language||'en-GB').split('-')[1]||'GB').toUpperCase());return `<label>Nationality<select id="actry">${countryOpts(d)}</select></label><div class="ctryprev" id="actryprev">${ctryPrev(d)}</div>`;})()}<label>Favourite double<select id="afav">${favOpts(20)}</select></label><div class="au-sec">Sign in details</div>`:''}
       <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
-      ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8"></label>`}
+      ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8" ${reg?'placeholder="8 or more characters"':''}></label>`}
       ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
-      ${reg?'<p class="note" style="margin:0">By creating an account you agree to the <button type="button" class="ghost inl" data-a="legal" data-v="terms">Terms</button> and <button type="button" class="ghost inl" data-a="legal" data-v="privacy">Privacy policy</button>.</p>':''}<button class="go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
-    </form>${!reg&&!rs?'<button class="ghost" data-a="atab" data-v="reset" style="margin-top:8px">Forgotten your password?</button>':''}</div>`;
+      <button class="au-go" type="submit" ${CLOUD.busy?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
+      ${reg?'<p class="au-note">By creating an account you agree to the <button type="button" data-a="legal" data-v="terms">Terms</button> and <button type="button" data-a="legal" data-v="privacy">Privacy policy</button>.</p>':''}
+    </form>
+    ${!reg&&!rs?'<button class="au-link" data-a="atab" data-v="reset">Forgotten your password?</button>':''}${rs?'<button class="au-link" data-a="atab" data-v="login">Back to log in</button>':''}
+    </div>`;
   }
   return `${topBar('Account')}${signedIn()?homeNav():'<div class="loginback"><button data-a="nav" data-v="landing">← Back</button></div>'}<div class="setup home2">${CLOUD.msg?`<div class="amsg">${esc(CLOUD.msg)}</div>`:''}${body}</div>`;
 }
