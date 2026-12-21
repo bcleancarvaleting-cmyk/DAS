@@ -19,7 +19,7 @@
 <meta name="claude:search" content="A darts scoring app with camera autoscoring for X01 games such as 501, played against friends and family on one phone. A phone camera watches the board, detects each dart and scores it, or players tap each dart or type the visit total; it handles busts, double-out, checkout suggestions, averages and 180s. Black broadcast-style design with a TV scoreboard bar at the bottom, like a Sky Sports darts graphic or an autoscorer such as Dartsmind.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Saira+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
-<script>(function(){try{var t=localStorage.getItem('das-theme'),m=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:(m?'dark':'light');}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+<script>(function(){try{var t=localStorage.getItem('das-theme'),m=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:(m?'dark':'light');document.documentElement.dataset.pref=(t==='light'||t==='dark')?t:'auto';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <style>
 :root{color-scheme:dark;--fd:"Saira Condensed","Arial Narrow",sans-serif;--fu:"Nunito Sans","Segoe UI",system-ui,sans-serif;--fn:"Nunito Sans","Segoe UI",system-ui,sans-serif;--bg:#16191b;--panel:#202427;--panel2:#2a2f33;--line:#33393e;--ink:#f3f5f8;--dim:#8b95a5;--red:#ff2e4d;--blue:#2f8cff;--cyan:#19d3c5;--yellow:#ffd23f;--violet:#8b5cf6;--green:#2fd27a}
 *{box-sizing:border-box;min-width:0}
@@ -1460,7 +1460,9 @@ body.pol #app .tile::before{filter:saturate(.55) contrast(1.1) brightness(.85)!i
 body.pol #app .tile::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,149,255,.55),transparent 62%),radial-gradient(80% 60% at 100% 35%,rgba(30,123,255,.38),transparent 65%),linear-gradient(180deg,rgba(11,45,110,.5) 0%,rgba(6,22,60,.62) 45%,rgba(4,7,13,.95) 100%)!important}
 
 /* TV / stream scoreboard: blue-black for you, red-black for your opponent */
-.sk-head{background:linear-gradient(100deg,#1E7BFF 0,#0B2352 18%,#04070D 40%,#04070D 62%,#4a0a14 82%,#ff2e4d 100%)!important}
+.sk-head{background:linear-gradient(100deg,#1E7BFF 0,#0B2352 25%,#04070D 55%,#0B2352 85%,#1E7BFF 100%),url(das-smoke.jpg) center/cover!important;background-blend-mode:screen;font-weight:700!important;text-shadow:0 1px 3px #000}
+.sk-flag{font-size:22px;line-height:1}
+.sk-n b,.sk-r b,.sk-r span,.sk-foot{text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .sk-names{background:#04070D!important;color:#fff!important}
 .sk-n{background:linear-gradient(100deg,rgba(30,123,255,.55),rgba(4,7,13,.9) 70%),url(das-smoke.jpg) center/cover #04070D;border-bottom:1px solid #0B2352!important}
 .sk-n.opp{background:linear-gradient(100deg,rgba(255,46,77,.5),rgba(4,7,13,.9) 70%),url(das-smoke.jpg) center/cover #1a0508}
@@ -1482,11 +1484,11 @@ html[data-theme=dark] body:not([data-page=game]) #app .lhero,html[data-theme=dar
 html[data-theme=dark] body:not([data-page=game]) #app img:not(.lhero img,.hello img,.tile img,.dlbox img,.lfinal img,.lplan.plus img,.lstrip.pro>div img,.camwrap img,.csview img,.lsteps li>b img){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app video:not(.lhero video,.hello video,.tile video,.dlbox video,.lfinal video,.lplan.plus video,.lstrip.pro>div video,.camwrap video,.csview video,.lsteps li>b video){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app canvas:not(.lhero canvas,.hello canvas,.tile canvas,.dlbox canvas,.lfinal canvas,.lplan.plus canvas,.lstrip.pro>div canvas,.camwrap canvas,.csview canvas,.lsteps li>b canvas){filter:invert(1) hue-rotate(180deg)}
-html[data-theme=light] body[data-page=game] #app{filter:invert(1) hue-rotate(180deg)}
-html[data-theme=light] body[data-page=game] #app .scard,html[data-theme=light] body[data-page=game] #app .pan,html[data-theme=light] body[data-page=game] #app .bug,html[data-theme=light] body[data-page=game] #app .stage,html[data-theme=light] body[data-page=game] #app .mstage,html[data-theme=light] body[data-page=game] #app .camwrap,html[data-theme=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
-html[data-theme=light] body[data-page=game] #app img:not(.scard img,.pan img,.bug img,.stage img,.mstage img,.camwrap img,.celeb img){filter:invert(1) hue-rotate(180deg)}
-html[data-theme=light] body[data-page=game] #app video:not(.scard video,.pan video,.bug video,.stage video,.mstage video,.camwrap video,.celeb video){filter:invert(1) hue-rotate(180deg)}
-html[data-theme=light] body[data-page=game] #app canvas:not(.scard canvas,.pan canvas,.bug canvas,.stage canvas,.mstage canvas,.camwrap canvas,.celeb canvas){filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app{filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app .scard,html[data-pref=light] body[data-page=game] #app .pan,html[data-pref=light] body[data-page=game] #app .bug,html[data-pref=light] body[data-page=game] #app .stage,html[data-pref=light] body[data-page=game] #app .mstage,html[data-pref=light] body[data-page=game] #app .camwrap,html[data-pref=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app img:not(.scard img,.pan img,.bug img,.stage img,.mstage img,.camwrap img,.celeb img){filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app video:not(.scard video,.pan video,.bug video,.stage video,.mstage video,.camwrap video,.celeb video){filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app canvas:not(.scard canvas,.pan canvas,.bug canvas,.stage canvas,.mstage canvas,.camwrap canvas,.celeb canvas){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]){background:#000}
 html[data-theme=light] body{background:#dfe6f2}
 html[data-theme=light] body[data-page=game]{background:#fff}
@@ -2683,9 +2685,9 @@ function homeNav(){
   const dl=planDaysLeft();
   const gl=gamesLeft();const tb=!BETA&&gl<=3&&CLOUD.user?`<div class="trialbar"><span>${gl?`<b>${gl} free game${gl===1?'':'s'}</b> left this month.`:'You’ve used this month’s free games.'} Pro is unlimited for ${PRICE} a month.</span><button class="sm" data-a="nav" data-v="plan">See plans</button></div>`:'';
   SHELL=true;const g=NAVGROUP[S.screen]||'';
-  const tabs=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Clips'],['account','me','Profile']];
+  const tabs=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','My highlights'],['account','me','Profile']];
   const grp=k=>k==='recs'?'recs':k==='account'?'me':k;
-  const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','Recordings'+proMini()],null,['league','league','League'+proMini()],['rr','rr','Round robin'+proMini()],['link','link','Link devices'+proMini()],['camsetup','guide','Camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].filter(x=>!x||!v1Hide(x[0])).concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
+  const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','My highlights'+proMini()],null,['league','league','League'+proMini()],['rr','rr','Round robin'+proMini()],['link','link','Link devices'+proMini()],['camsetup','guide','Camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].filter(x=>!x||!v1Hide(x[0])).concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
   const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"></div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
   <nav class="tabbar" aria-label="Main">${tabs.map(([k,i,t])=>`<button class="${g===grp(k)?'on':''}" data-a="nav" data-v="${k}" aria-current="${g===grp(k)?'page':'false'}">${ico(i)}<span>${t}</span></button>`).join('')}</nav>`;
   return nav+tb;
@@ -2755,7 +2757,7 @@ const TILE_IMG={'t-solo':UNS('1565073624497-7144969d0a07'),'t-friend':UNS('15171
   't-recs':UNS('1768506605752-18b9790d0320'),'t-set':UNS('1772447255946-026684a6de68'),'t-league':UNS('1768506598897-a63576128bf9'),'t-off':UNS('1559077722-5f542dd079e9')};
 const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function themePref(){try{const t=localStorage.getItem('das-theme');return t==='light'||t==='dark'?t:'auto';}catch(e){return 'auto';}}
-function setTheme(v){try{if(v==='auto')localStorage.removeItem('das-theme');else localStorage.setItem('das-theme',v);}catch(e){}document.documentElement.dataset.theme=v==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;}
+function setTheme(v){try{if(v==='auto')localStorage.removeItem('das-theme');else localStorage.setItem('das-theme',v);}catch(e){}document.documentElement.dataset.pref=v;document.documentElement.dataset.theme=v==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;}
 const themeBtn=()=>`<button data-a="themetoggle" class="iconbtn" aria-label="Switch light or dark">${document.documentElement.dataset.theme==='dark'?'☀':'☾'}</button>`;
 function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" class="iconbtn" aria-label="${document.fullscreenElement?'Exit full screen':'Full screen'}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'}"/></svg></button>`:''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function dlSection(){
@@ -3369,7 +3371,7 @@ async function onSignedIn(){
   setTimeout(flushCalLog,1500);
   try{await CLOUD.resetP;}catch(e){}
   const sb=CLOUD.sb,uid=CLOUD.user.id;
-  for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data){CLOUD.profile=data;const lf=+store.get('das-fav');if(!data.fav_double&&lf){data.fav_double=lf;sb.from('profiles').update({fav_double:lf}).eq('id',uid).then(()=>{});}else if(data.fav_double)store.set('das-fav',data.fav_double);}else await new Promise(r=>setTimeout(r,600));}
+  for(let i=0;i<5&&!CLOUD.profile;i++){const{data}=await sb.from('profiles').select('*').eq('id',uid).maybeSingle();if(data){CLOUD.profile=data;const lf=+store.get('das-fav'),lc=store.get('das-country');if(!data.fav_double&&lf){data.fav_double=lf;sb.from('profiles').update({fav_double:lf}).eq('id',uid).then(()=>{});}else if(data.fav_double)store.set('das-fav',data.fav_double);if(!data.country&&lc){data.country=lc;sb.from('profiles').update({country:lc}).eq('id',uid).then(()=>{});}else if(data.country)store.set('das-country',data.country);}else await new Promise(r=>setTimeout(r,600));}
   if(!CLOUD.profile){CLOUD.msg='Signed in, but your profile could not be loaded. Try again shortly.';render();return;}
   try{const md=(CLOUD.user.user_metadata)||{},P=CLOUD.profile,up={};
     ['first_name','last_name','location','referred_by'].forEach(k=>{if(md[k]&&P[k]==null&&k in P)up[k]=md[k];});
@@ -3671,9 +3673,9 @@ async function doAuth(kind){
       if(!/^[A-Za-z0-9_]{3,20}$/.test(u))throw new Error('Username: 3–20 letters, numbers or _');
       if(!loc)throw new Error('Please add your location (town or city).');
       if(ref&&!/^[A-Za-z0-9_]{3,20}$/.test(ref))throw new Error('Referred by: that doesn’t look like a username.');
-      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d,first_name:fn,last_name:ln,location:loc,referred_by:ref||null,fav_double:+(document.getElementById('afav')||{}).value||20},emailRedirectTo:location.origin+location.pathname}});
+      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d,first_name:fn,last_name:ln,location:loc,referred_by:ref||null,fav_double:+(document.getElementById('afav')||{}).value||20,country:(document.getElementById('actry')||{}).value||null},emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
-      store.set('das-fav',+(document.getElementById('afav')||{}).value||20);
+      store.set('das-fav',+(document.getElementById('afav')||{}).value||20);store.set('das-country',(document.getElementById('actry')||{}).value||'');
       if(!data.session){
         const r2=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});
         if(r2.error){CLOUD.tab='login';CLOUD.msg='Account created. Check your email (and junk folder) for a confirmation link, then log in.';}
@@ -3713,7 +3715,7 @@ function viewAccount(){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
     const needP='first_name' in p&&(!p.first_name||!p.last_name||!p.location);
     body=`${appearance()}${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
-    <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select><button data-a="favsave">Save</button></div></div>
+    <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select></div><h3 style="margin-top:10px">Country / flag</h3><p class="note">Shown next to your name on the scoreboard and in highlight clips.</p><div class="row"><select id="ctrysel" aria-label="Country">${countryOpts(myCountry()||'GB')}</select><button data-a="favsave">Save</button></div></div>
     <div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div>
     <div class="blk"><h3>Friends</h3>
       ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
@@ -3734,7 +3736,7 @@ function viewAccount(){
     <div class="seg"><button data-a="atab" data-v="login" class="${!reg&&!rs?'on':''}">Log in</button><button data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>
     <div class="blk"><form id="aform" class="aform">
       ${reg?`<div class="a2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>`:''}
-      ${reg?`<label>Favourite double<select id="afav">${favOpts(20)}</select></label>`:''}
+      ${reg?`<label>Country / flag<select id="actry">${countryOpts(((navigator.language||'en-GB').split('-')[1]||'GB').toUpperCase())}</select></label><label>Favourite double<select id="afav">${favOpts(20)}</select></label>`:''}
       <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
       ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8"></label>`}
       ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
@@ -3840,7 +3842,7 @@ function viewRecs(){
     `${hl.length?`<h2 class="sec">Highlights</h2><div class="clips">${hl.map(item).join('')}</div>`:''}
      ${full.length?`<h2 class="sec">Full matches</h2><div class="clips">${full.map(item).join('')}</div>`:''}
      ${other.length?`<h2 class="sec">Your clips</h2><div class="clips">${other.map(item).join('')}</div>`:''}`;
-  return `${topBar('Recordings')}${homeNav()}<div class="setup home2 dash">${body}
+  return `${topBar('My highlights')}${homeNav()}<div class="setup home2 dash">${body}
     ${signedIn()?cloudClipsHtml():'<p class="note">Recordings are kept in the app on this device. <button class="ghost inl" data-a="nav" data-v="account">Log in</button> to back them up to your account and watch them on any device.</p>'}</div>`;
 }
 function cloudClipsHtml(){
@@ -4252,41 +4254,49 @@ function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','vide
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
 function drawBugCanvas(x,W,H){
   if(!S.g||!S.legs.length)return;
-  const k=H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",sans-serif',sets=!!S.g.sets;
-  const rowH=38*k,headH=26*k,footH=22*k,colW=38*k,remW=70*k,numW=(sets?2:1)*colW+remW,w=Math.min(W*.4,(sets?430:400)*k);
+  const k=H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',sets=!!S.g.sets;
+  const rowH=46*k,headH=32*k,footH=28*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=Math.min(W*.46,(sets?500:460)*k);
   const X=W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
-  x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=20*k;rr(x,X,Y,w,boxH,7*k);x.fillStyle='#12151b';x.fill();x.restore();
-  x.save();rr(x,X,Y,w,boxH,7*k);x.clip();
-  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#1E7BFF');g.addColorStop(.2,'#0B2352');g.addColorStop(.42,'#04070D');g.addColorStop(.62,'#04070D');g.addColorStop(.82,'#4a0a14');g.addColorStop(1,'#ff2e4d');
-  x.fillStyle=g;x.fillRect(X,Y,w,headH);
+  const sm=BRAND_IMG.smoke,smoke=(bx,by,bw,bh,a)=>{if(sm&&sm.complete&&sm.naturalWidth){x.save();x.globalAlpha=a;x.drawImage(sm,bx,by,bw,bh);x.restore();}};
+  const shadow=(c,b)=>{x.shadowColor=c||'rgba(0,0,0,.75)';x.shadowBlur=b||4*k;x.shadowOffsetY=1.5*k;};
+  x.save();x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=24*k;rr(x,X,Y,w,boxH,10*k);x.fillStyle='#04070D';x.fill();x.restore();
+  x.save();rr(x,X,Y,w,boxH,10*k);x.clip();
+  /* header: blue and black smoke */
+  const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#1E7BFF');g.addColorStop(.25,'#0B2352');g.addColorStop(.55,'#04070D');g.addColorStop(.85,'#0B2352');g.addColorStop(1,'#1E7BFF');
+  x.fillStyle=g;x.fillRect(X,Y,w,headH);smoke(X,Y,w,headH,.5);
   const lg=S.g.league&&L?L:null,head=`${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
-  x.fillStyle='#f0f3f8';x.font=`500 ${14*k}px ${F}`;x.textBaseline='middle';x.textAlign='left';x.fillText(head,X+10*k,Y+headH/2);
-  x.textAlign='center';x.font=`500 ${12*k}px ${F}`;
-  if(sets)x.fillText('Sets',X+w-numW+colW/2,Y+headH/2);
-  x.fillText('Legs',X+w-numW+(sets?colW:0)+colW/2,Y+headH/2);
+  x.save();shadow();x.fillStyle='#fff';x.font=`700 ${16*k}px ${F}`;x.textBaseline='middle';x.textAlign='left';x.fillText(head,X+14*k,Y+headH/2+1);
+  x.textAlign='center';x.font=`700 ${13*k}px ${F}`;
+  if(sets)x.fillText('SETS',X+w-numW+colW/2,Y+headH/2+1);
+  x.fillText('LEGS',X+w-numW+(sets?colW:0)+colW/2,Y+headH/2+1);x.restore();
   S.g.names.forEach((nm,i)=>{
-    const ry=Y+headH+i*rowH,opp=isBot(i)||(S.g.online&&i>0),lgr=x.createLinearGradient(X,0,X+w-numW,0);lgr.addColorStop(0,opp?'#8f1226':'#1556b8');lgr.addColorStop(.6,'#0a0f1a');lgr.addColorStop(1,'#04070D');
-    x.fillStyle=lgr;x.fillRect(X,ry,w-numW,rowH);x.fillStyle='#04070D';x.fillRect(X+w-numW,ry,numW,rowH);
-    if(i){x.fillStyle='#0B2352';x.fillRect(X,ry,w,1);}
-    if(i===p){x.fillStyle='#fff';x.beginPath();x.moveTo(X+6*k,ry+rowH/2-6*k);x.lineTo(X+14*k,ry+rowH/2);x.lineTo(X+6*k,ry+rowH/2+6*k);x.fill();}
-    const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm;
-    x.fillStyle='#fff';x.textAlign='left';x.font=`800 ${19*k}px ${F}`;x.fillText(show,X+19*k,ry+rowH/2+1);
-    x.fillStyle=PCOL[i];x.fillRect(X+w-numW-30*k,ry+rowH/2-6*k,20*k,12*k);
-    const rem=i===p?remOf(i)-curSum():remOf(i);x.textAlign='center';x.fillStyle='#fff';x.font=`600 ${20*k}px ${F}`;
+    const ry=Y+headH+i*rowH,opp=isBot(i)||(S.g.online&&i>0);
+    const lgr=x.createLinearGradient(X,0,X+w-numW,0);lgr.addColorStop(0,opp?'#b5122b':'#1556b8');lgr.addColorStop(.55,'#0a0f1a');lgr.addColorStop(1,'#04070D');
+    x.fillStyle=lgr;x.fillRect(X,ry,w-numW,rowH);smoke(X,ry,w-numW,rowH,.35);
+    x.fillStyle='#04070D';x.fillRect(X+w-numW,ry,numW,rowH);
+    const rg=x.createLinearGradient(X+w,0,X+w-numW,0);rg.addColorStop(0,opp?'rgba(255,46,77,.38)':'rgba(30,123,255,.38)');rg.addColorStop(1,'rgba(4,7,13,0)');x.fillStyle=rg;x.fillRect(X+w-numW,ry,numW,rowH);
+    if(i){x.fillStyle='rgba(120,170,255,.28)';x.fillRect(X,ry,w,1);}
+    if(i===p){x.fillStyle='#fff';x.beginPath();x.moveTo(X+8*k,ry+rowH/2-7*k);x.lineTo(X+17*k,ry+rowH/2);x.lineTo(X+8*k,ry+rowH/2+7*k);x.fill();}
+    const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm,fl=flagOf(i);
+    x.save();shadow();x.textAlign='left';x.fillStyle='#fff';let nx=X+26*k;
+    if(fl){x.font=`${22*k}px ${F}`;x.fillText(fl,nx,ry+rowH/2+1);nx+=32*k;}
+    x.font=`800 ${23*k}px ${F}`;x.fillText(show,nx,ry+rowH/2+1);x.restore();
+    const rem=i===p?remOf(i)-curSum():remOf(i);
+    x.save();shadow();x.textAlign='center';x.fillStyle='#fff';x.font=`700 ${24*k}px ${F}`;
     if(sets)x.fillText(String(setsWon(i)),X+w-numW+colW/2,ry+rowH/2+1);
     x.fillText(String(sets?setLegs(i):legsWon(i)),X+w-numW+(sets?colW:0)+colW/2,ry+rowH/2+1);
-    x.fillStyle='#fff';x.font=`800 ${23*k}px ${F}`;x.fillText(String(rem),X+w-remW/2-2*k,ry+rowH/2+1);
+    x.font=`900 ${32*k}px ${F}`;x.fillText(String(rem),X+w-remW/2-2*k,ry+rowH/2+1);x.restore();
   });
-  x.fillStyle='#04070D';x.fillRect(X,Y+headH+rowH*n,w,footH);
+  const fy=Y+headH+rowH*n;x.fillStyle='#04070D';x.fillRect(X,fy,w,footH);smoke(X,fy,w,footH,.3);
   const foot=lg?`${DIVS[L.div].name} · Season ${L.season}`:`${S.g.start} · ${S.g.dbl?'double out':'straight out'}${sets?` · Set ${curSet()+1}`:''}`;
-  x.fillStyle='#e6ebf2';x.textAlign='left';x.font=`500 ${11.5*k}px ${F}`;x.fillText(foot,X+10*k,Y+headH+rowH*n+footH/2);
-  {const im=BRAND_IMG.strip;if(im&&im.complete&&im.naturalWidth){const ih=footH-6*k,iw=ih*im.naturalWidth/im.naturalHeight;x.drawImage(im,X+w-iw-6*k,Y+headH+rowH*n+3*k,iw,ih);}}
+  x.save();shadow();x.fillStyle='#fff';x.textAlign='left';x.textBaseline='middle';x.font=`600 ${14*k}px ${F}`;x.fillText(foot,X+14*k,fy+footH/2+1);x.restore();
+  {const im=BRAND_IMG.strip;if(im&&im.complete&&im.naturalWidth){const ih=footH-8*k,iw=ih*im.naturalWidth/im.naturalHeight;x.drawImage(im,X+w-iw-10*k,fy+4*k,iw,ih);}}
   x.restore();
-  S.g.names.forEach((_,i)=>{const r=routeFor(i);if(!r)return;const ry=Y+headH+i*rowH;x.font=`700 ${14*k}px ${F}`;const tw=x.measureText(r).width+16*k;
-    rr(x,X-tw,ry,tw+8*k,rowH,6*k);x.fillStyle=i===p?'#262c38':'#1b1f27';x.fill();x.fillStyle=i===p?'#ffd23f':'#fff';x.textAlign='center';x.font=`800 ${15*k}px ${F}`;x.fillText(r,X-tw/2,ry+rowH/2+1);});
+  S.g.names.forEach((_,i)=>{const r=routeFor(i);if(!r)return;const ry=Y+headH+i*rowH;x.font=`800 ${16*k}px ${F}`;const tw=x.measureText(r).width+22*k;
+    rr(x,X-tw,ry+3*k,tw+8*k,rowH-6*k,8*k);x.fillStyle=i===p?'#0B4FB8':'rgba(4,7,13,.92)';x.fill();x.strokeStyle='rgba(120,170,255,.6)';x.lineWidth=1.5*k;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(r,X-tw/2,ry+rowH/2+1);});
   const cap=captionText();
-  if(cap){x.font=`italic 900 ${17*k}px ${F}`;const tw=x.measureText(cap.toUpperCase()).width+28*k,cy=Y-36*k;
-    rr(x,X+w-tw,cy,tw,30*k,4*k);x.fillStyle='#ffd23f';x.fill();x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(cap.toUpperCase(),X+w-tw/2,cy+15*k);}
+  if(cap){x.font=`italic 900 ${18*k}px ${F}`;const tw=x.measureText(cap.toUpperCase()).width+30*k,cy=Y-40*k;
+    rr(x,X+w-tw,cy,tw,32*k,6*k);x.fillStyle='#ffd23f';x.fill();x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(cap.toUpperCase(),X+w-tw/2,cy+16*k);}
 }
 /* ---------- highlight outro: plays over the end of a 180, big finish or nine-darter clip ---------- */
 const OUTRO_MS=3200;
@@ -4470,6 +4480,16 @@ function checkoutText(){
   if(visitRem<=170&&!best(visitRem,3))return `<em>${visitRem}</em>No checkout`;
   return `<em>Throwing</em>${esc(S.g.names[p])}`;
 }
+const COUNTRIES=[['GB','United Kingdom'],['IE','Ireland'],['NL','Netherlands'],['DE','Germany'],['BE','Belgium'],['AU','Australia'],['NZ','New Zealand'],['US','United States'],['CA','Canada'],['FR','France'],['ES','Spain'],['IT','Italy'],['PT','Portugal'],['SE','Sweden'],['NO','Norway'],['DK','Denmark'],['FI','Finland'],['PL','Poland'],['AT','Austria'],['CH','Switzerland'],['CZ','Czechia'],['HU','Hungary'],['LT','Lithuania'],['LV','Latvia'],['ZA','South Africa'],['PH','Philippines'],['JP','Japan'],['SG','Singapore'],['HK','Hong Kong'],['AE','UAE'],['IN','India'],['BR','Brazil'],['MX','Mexico'],['AR','Argentina']];
+const flagEmoji=c=>c&&/^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';
+const countryOpts=sel=>COUNTRIES.map(([c,n])=>`<option value="${c}" ${c===sel?'selected':''}>${flagEmoji(c)} ${n}</option>`).join('');
+const myCountry=()=>(CLOUD.profile&&CLOUD.profile.country)||store.get('das-country')||'';
+function flagOf(i){
+  if(isBot(i))return '';
+  const nm=(S.g.names[i]||'').trim().toLowerCase();
+  const me=CLOUD.profile&&nm===(CLOUD.profile.display_name||'').toLowerCase()||(!CLOUD.profile&&i===0);
+  return me?flagEmoji(myCountry()):'';
+}
 const favRaw=()=>{const v=(CLOUD.profile&&CLOUD.profile.fav_double)||store.get('das-fav');return +v||20;};
 function favOf(i){
   const nm=(S.g.names[i]||'').trim().toLowerCase();
@@ -4511,7 +4531,7 @@ function bug(){
         <div class="sk-head"><span>${esc(head)}</span>${sets?'<span class="sk-lbl">Sets</span>':''}<span class="sk-lbl">Legs</span><span class="sk-lbl"></span></div>
         <div class="sk-body">
           <div class="sk-tabs2">${S.g.names.map((_,i)=>{const r=routeFor(i);return `<div class="sk-tab ${r?'':'off'} ${i===p?'on':''}">${r?esc(r):''}</div>`;}).join('')}</div>
-          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}"><i></i><b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
+          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}"><i></i>${flagOf(i)?`<span class="sk-flag">${flagOf(i)}</span>`:''}<b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
           <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r ${isBot(i)||(S.g.online&&i>0)?'opp':''}">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
         </div>
         <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="das-strip.png" alt="Darts Auto Scoring"></div>
@@ -4953,7 +4973,7 @@ app.addEventListener('click',e=>{
       CLOUD.friendEntries=[];toast&&toast('Stats reset');break;}
     case 'themetoggle':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');break;
     case 'themeset':setTheme(v);break;
-    case 'favsave':{const n=+document.getElementById('favsel').value||20;store.set('das-fav',n);if(CLOUD.profile)CLOUD.profile.fav_double=n;if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n}).eq('id',CLOUD.user.id).then(()=>{});toast('Favourite double saved');break;}
+    case 'favsave':{const n=+document.getElementById('favsel').value||20,cc=document.getElementById('ctrysel').value||'';store.set('das-fav',n);store.set('das-country',cc);if(CLOUD.profile){CLOUD.profile.fav_double=n;CLOUD.profile.country=cc||null;}if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n,country:cc||null}).eq('id',CLOUD.user.id).then(()=>{});toast('Saved');break;}
     case 'signout':S.guest=false;S.afterLogin='home';S.screen='landing';CLOUD.sb&&CLOUD.sb.auth.signOut();break;
     case 'facc':friendAct('accept',v);return;
     case 'frem':if(b.dataset.sure){friendAct('remove',v);return;}b.dataset.sure=1;b.textContent='Sure?';return;
