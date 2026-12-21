@@ -1623,7 +1623,7 @@ html body.pol #app .landing .lfeat .lf .lfart{width:110px;height:110px;right:-26
 /* ===== homepage v2 ===== */
 html body.pol #app .landing.hp{background:#05080F!important;padding:0 0 24px!important;margin:0!important;border-radius:0}
 html body.pol #app .hp :is(h1,h2,h3){color:#fff!important;-webkit-text-fill-color:#fff;background:none!important;font-family:var(--fd)!important;text-transform:uppercase;letter-spacing:.005em;margin:0}
-html body.pol #app .hp-hero{position:relative;text-align:center;padding:30px 20px 0;background:linear-gradient(180deg,rgba(5,8,15,.15),#05080F 92%),url(das-smoke.jpg) top center/cover no-repeat;overflow:hidden}
+html body.pol #app .hp-hero{position:relative;text-align:center;padding:30px 20px 0;background:linear-gradient(180deg,rgba(5,8,15,.78) 0%,rgba(5,8,15,.86) 50%,#05080F 96%),url(hp-board.jpg) center top/cover no-repeat,#05080F;overflow:hidden}
 html body.pol #app .hp-hero h1{font-size:clamp(46px,14vw,64px);line-height:.95;font-weight:800;margin:16px 0 14px}
 html body.pol #app .hp-hero h1 em{font-style:normal;color:#4DA3FF;-webkit-text-fill-color:#4DA3FF}
 html body.pol #app .hp-hero p{color:#D3DEEE;font-size:16px;line-height:1.5;max-width:330px;margin:0 auto 22px}
@@ -1635,7 +1635,7 @@ html body.pol #app .hp-b2{background:rgba(5,8,15,.6)!important;color:#fff!import
 .hp-note{display:block;margin-top:12px;color:#9FB4D4;font-size:13px}
 .hp-phone{margin:26px auto 0;width:min(250px,70%);border-radius:34px 34px 0 0;border:7px solid #1a2233;border-bottom:0;background:#000;overflow:hidden;box-shadow:0 -10px 60px rgba(30,123,255,.45),0 0 0 1px rgba(90,174,255,.35);height:380px}
 .hp-phone img{display:block;width:100%;height:auto}
-.hp-phone.sm{height:300px;border-radius:30px;border-bottom:7px solid #1a2233;width:min(220px,64%);margin-top:20px;box-shadow:0 14px 44px rgba(30,123,255,.35),0 0 0 1px rgba(90,174,255,.35)}
+.hp-phone.sm{height:340px;border-radius:30px;border-bottom:7px solid #1a2233;width:min(220px,64%);margin-top:20px;box-shadow:0 14px 44px rgba(30,123,255,.35),0 0 0 1px rgba(90,174,255,.35)}
 .hp-strip{display:grid;grid-template-columns:repeat(3,1fr);margin:0;border-top:1px solid #1D3A6B;border-bottom:1px solid #1D3A6B;background:#080D18}
 .hp-strip>div{display:grid;justify-items:center;gap:3px;padding:16px 6px;text-align:center;border-right:1px solid #1D3A6B}
 .hp-strip>div:last-child{border-right:0}
@@ -1649,7 +1649,8 @@ html body.pol #app .hp-sec h2{font-size:clamp(30px,9vw,40px);line-height:1;font-
 .hp-steps li{display:flex;gap:14px;align-items:center;padding:16px}
 .hp-steps i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:900 18px var(--fd);font-style:normal;color:#fff;background:linear-gradient(180deg,#3D95FF,#0B58C9)}
 .hp-row b,.hp-steps b{color:#fff;display:block;font-size:16px}.hp-steps span,.hp-row span{color:#A9B8CE;font-size:14px;line-height:1.45}
-.hp-chips{display:flex;flex-wrap:wrap;gap:8px}.hp-chips span{border:1px solid #2b5db0;background:rgba(30,123,255,.12);color:#DCEBFF;border-radius:999px;padding:8px 14px;font:700 13px var(--fu)}
+.hp-chips{display:flex;flex-wrap:wrap;gap:8px}html body.pol #app .hp-chips button{border:1px solid #2b5db0!important;background:rgba(30,123,255,.12)!important;color:#DCEBFF!important;border-radius:999px;padding:9px 15px;font:700 13px var(--fu);cursor:pointer;min-height:0;width:auto;box-shadow:none}
+html body.pol #app .hp-chips button.on{background:#fff!important;color:#0B2352!important;border-color:#fff!important}
 .hp-split{text-align:left}.hp-split .hp-phone.sm{margin-left:auto;margin-right:auto}
 .hp-row{display:flex;gap:14px;align-items:flex-start;padding:16px;margin-bottom:10px}
 .hp-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(30,123,255,.16);border:1px solid rgba(90,174,255,.4)}
@@ -2973,6 +2974,7 @@ const LART=(()=>{
 })();
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
+const HPM={x01:'The classic. 501 or 301, double out, one to four players, with every dart scored by the camera.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
 function viewLanding(){
   const row=(i,t,d)=>`<div class="hp-row"><span class="hp-ic">${ico(i)}</span><div><b>${t}</b><span>${d}</span></div></div>`;
   const tick=t=>`<li>${ico('check')}<span>${t}</span></li>`;
@@ -2993,9 +2995,9 @@ function viewLanding(){
     </section>
     <section class="hp-sec hp-split">
       <div class="hp-eye">Game modes</div><h2>More than just 501</h2>
-      <p>X01, Cricket, Around the Clock, 121 and Bob’s 27, for one player or up to four. Play friends at one board or take on a bot.</p>
-      <div class="hp-chips"><span>501 / 301</span><span>Cricket</span><span>Around the Clock</span><span>121</span><span>Bob’s 27</span><span>Practice</span></div>
-      <div class="hp-phone sm"><img src="hp-cricket.jpg" alt="A game of Cricket" loading="lazy"></div>
+      <p id="hpmdesc">${HPM.cricket}</p>
+      <div class="hp-chips">${[['x01','501 / 301'],['cricket','Cricket'],['atc','Around the Clock'],['one21','121'],['bobs','Bob’s 27'],['practice','Practice']].map(([k,l])=>`<button data-a="hpmode" data-v="${k}" class="${k==='cricket'?'on':''}">${l}</button>`).join('')}</div>
+      <div class="hp-phone sm"><img id="hpmimg" src="hp-m-cricket.jpg" alt="Game mode preview" loading="lazy"></div>
     </section>
     <section class="hp-sec">
       <div class="hp-eye">Everything at your oche</div><h2>Built for the board in front of you</h2>
@@ -5487,6 +5489,7 @@ app.addEventListener('click',e=>{
     case 'goreg':S.screen='account';CLOUD.tab='register';CLOUD.msg='';break;
     case 'trial':S.guest=true;S.screen=S.afterLogin&&S.afterLogin!=='landing'?S.afterLogin:'home';if(S.screen==='game'&&(!S.g||!S.legs.length))S.screen='home';break;
     case 'auth':doAuth(v);return;
+    case 'hpmode':{document.querySelectorAll('.hp-chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const im=document.getElementById('hpmimg');if(im)im.src='hp-m-'+v+'.jpg';const d=document.getElementById('hpmdesc');if(d)d.textContent=HPM[v]||'';return;}
     case 'themetoggle':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');break;
     case 'themeset':setTheme(v);break;
     case 'favsave':{const n=+document.getElementById('favsel').value||20,cc=document.getElementById('ctrysel').value||'';store.set('das-fav',n);store.set('das-country',cc);if(CLOUD.profile){CLOUD.profile.fav_double=n;CLOUD.profile.country=cc||null;}if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n,country:cc||null}).eq('id',CLOUD.user.id).then(()=>{});toast('Saved');break;}
