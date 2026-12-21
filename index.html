@@ -1596,6 +1596,15 @@ body.pol #app .landing .lfeat .lf .lfart{opacity:.12}
 html[data-theme=dark] body:not([data-page=game]) #app .landing.landing{filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app .landing :is(.lhero,.dlbox,.lfinal,.lplan.plus,.lstrip.pro>div,.lsteps li>b){filter:none!important}
 html[data-theme=dark] body:not([data-page=game]) #app .landing :is(img,video,canvas){filter:none!important}
+
+/* landing header + page edges: dark in both themes */
+html:has(body[data-page=landing]),body[data-page=landing]{background:#04070D!important}
+html:not([data-theme=dark]) body[data-page=landing] #app .landbar{background:#04070D!important;border-bottom:1px solid rgba(90,174,255,.22)!important;box-shadow:none!important}
+html:not([data-theme=dark]) body[data-page=landing] #app .landbar .blogo{content:url('das-strip.png')}
+html:not([data-theme=dark]) body[data-page=landing] #app .landbar button{background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important}
+html:not([data-theme=dark]) body[data-page=landing] #app .landbar button svg{stroke:#fff}
+body.pol[data-page=landing] #app .landing .lhero .lhlogo{margin-top:4px}
+body.pol[data-page=landing] #app .landing{padding-top:10px!important}
 </style>
 
 <script>
