@@ -1696,6 +1696,14 @@ html body.pol #app .hp-mcta{margin-top:auto}
 html body.pol #app .aform .row{margin-top:12px}
 html[data-theme=dark] body:not([data-page=game]) #app>.lsticky{filter:none}
 html[data-theme=dark] body:not([data-page=game]) #app>.appbar{background:#fff!important;backdrop-filter:none!important}
+
+/* killer */
+.bigboard .aim{fill:rgba(255,210,63,.42);stroke:#ffd23f;stroke-width:3;paint-order:stroke;animation:aimp 1.2s ease-in-out infinite}
+.bigboard .aim.kill{fill:rgba(255,70,90,.45);stroke:#ff4a5e}
+@keyframes aimp{0%,100%{opacity:.55}50%{opacity:1}}
+.kaim{margin:8px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.5);color:#ffe9a6;font:700 14px/1.35 var(--fu)}
+.kaim.kill{background:rgba(255,70,90,.12);border-color:rgba(255,74,94,.55);color:#ffc1c9}
+.kbadge{background:#ff4a5e;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;letter-spacing:.06em}
 </style>
 
 <script>
@@ -2999,8 +3007,8 @@ const LART=(()=>{
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
 const HPFAQ=[['Is it really free?','Yes. The Free plan is always free and includes camera scoring, with no ads. Plus is optional and not available yet.'],['Where do I put my phone?','On a stand facing the board, straight on, so the whole board is in view. The app lines itself up, rings the board green and dings when it is ready.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['How accurate is the camera?','It reads most darts on its own and we are tuning it all through the beta. If it gets one wrong, tap that dart and pick the right segment in one tap.'],['What if a dart bounces out?','If a dart drops out, or is missing when you pull your darts, it shows as a bounce out and counts as thrown, so it cannot be retaken.'],['Can I play without the camera?','Yes. Every game can be scored by hand with the on-screen board and number pad.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
-const HPUPD=[['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
-const HPM={x01:'The classic. 501 or 301, double out, one to four players, with every dart scored by the camera.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
+const HPUPD=[['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to four, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
+const HPM={x01:'The classic. 501 or 301, double out, one to four players, with every dart scored by the camera.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',killer:'Claim a number, hit your own double to become a Killer, then take other players’ lives by hitting their doubles. The board shows you where to aim. Last one standing wins.',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
 function viewLanding(){
   const row=(i,t,d)=>`<div class="hp-row"><span class="hp-ic">${ico(i)}</span><div><b>${t}</b><span>${d}</span></div></div>`;
   const tick=t=>`<li>${ico('check')}<span>${t}</span></li>`;
@@ -3014,7 +3022,7 @@ function viewLanding(){
       <small class="hp-note">No app store needed. Add it to your home screen.</small>
       <div class="hp-phone"><img src="hp-score.jpg" alt="Scoring a game in Darts Auto Scoring" loading="eager"></div>
     </section>
-    <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>Every dart read</span></div><div>${ico('bot')}<b>5 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
+    <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>Every dart read</span></div><div>${ico('bot')}<b>6 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
     <section class="hp-sec" id="how">
       <div class="hp-eye">How it works</div><h2>Up and scoring in three steps</h2>
       <ol class="hp-steps"><li><i>1</i><div><b>Prop up your phone</b><span>Put it on a stand facing the board.</span></div></li><li><i>2</i><div><b>Let it line up</b><span>The app finds the board and rings it green.</span></div></li><li><i>3</i><div><b>Throw</b><span>Every dart is scored and called out. Or score it yourself.</span></div></li></ol>
@@ -3022,7 +3030,7 @@ function viewLanding(){
     <section class="hp-sec hp-split" id="modes">
       <div class="hp-eye">Game modes</div><h2>More than just 501</h2>
       <p id="hpmdesc">${HPM.cricket}</p>
-      <div class="hp-chips">${[['x01','501 / 301'],['cricket','Cricket'],['atc','Around the Clock'],['one21','121'],['bobs','Bob’s 27'],['practice','Practice']].map(([k,l])=>`<button data-a="hpmode" data-v="${k}" class="${k==='cricket'?'on':''}">${l}</button>`).join('')}</div>
+      <div class="hp-chips">${[['x01','501 / 301'],['cricket','Cricket'],['atc','Around the Clock'],['one21','121'],['killer','Killer'],['bobs','Bob’s 27'],['practice','Practice']].map(([k,l])=>`<button data-a="hpmode" data-v="${k}" class="${k==='cricket'?'on':''}">${l}</button>`).join('')}</div>
       <div class="hp-phone sm"><img id="hpmimg" src="hp-m-cricket.jpg" alt="Game mode preview" loading="lazy"></div>
     </section>
     <section class="hp-sec" id="features">
@@ -3130,6 +3138,7 @@ function viewPlay(){
       ${row('pgpick','cricket','target','Cricket','Close 20 to 15 and the bull. Solo or up to four players')}
       ${row('pgpick','atc','play','Around the clock','1 to 20, then the bull. Race your mates')}
       ${row('pgpick','one21','target','121','Check out 121 in nine darts. Three lives')}
+      ${row('pgpick','killer','users','Killer','Claim a number, become a Killer, take their lives')}
       ${row('pgpick','bobs','play','Bob’s 27','Doubles practice, 21 rounds')}
     </div></section>
     <section class="blk"><h3>Practice</h3><div class="lrows">
@@ -3528,6 +3537,7 @@ const PGDEF={
   cricket:{name:'Cricket',min:1,max:4,blurb:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it too.'},
   atc:{name:'Around the clock',min:1,max:4,blurb:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.'},
   one21:{name:'121',min:1,max:1,blurb:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?'},
+  killer:{name:'Killer',min:2,max:4,blurb:'Claim a number, hit your own double to become a Killer, then hit other players’ doubles to take their three lives. Last one standing wins.'},
   bobs:{name:'Bob’s 27',min:1,max:1,blurb:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.'}
 };
 const cl=o=>JSON.parse(JSON.stringify(o));
@@ -3565,6 +3575,24 @@ const PGM={
       return st;},
     winner:st=>st.win
   },
+  killer:{
+    init:n=>({phase:'claim',num:[...Array(n)].map(()=>0),lives:[...Array(n)].map(()=>3),k:[...Array(n)].map(()=>false),kills:[...Array(n)].map(()=>0),win:-1,stop:false}),
+    apply(st,p,ds){st=cl(st);st.stop=false;
+      for(const d of ds){if(st.win>=0)break;
+        if(st.phase==='claim'){
+          if(st.num[p]===0&&d.m>0&&d.s>=1&&d.s<=20&&!st.num.includes(d.s)){st.num[p]=d.s;st.stop=true;if(st.num.every(x=>x>0))st.phase='play';break;}
+          continue;}
+        if(st.lives[p]<=0||d.m!==2||d.s<1||d.s>20)continue;
+        if(d.s===st.num[p]){st.k[p]=true;continue;}
+        if(!st.k[p])continue;
+        const q=st.num.indexOf(d.s);
+        if(q>=0&&q!==p&&st.lives[q]>0){st.lives[q]--;st.kills[p]++;if(st.lives[q]===0)st.k[q]=false;
+          const alive=st.lives.map((l,i)=>l>0?i:-1).filter(i=>i>=0);
+          if(alive.length===1){st.win=alive[0];st.stop=true;}}}
+      return st;},
+    skip:(st,p)=>st.phase==='claim'?st.num[p]>0:st.lives[p]<=0,
+    winner:st=>st.win
+  },
   bobs:{
     init:()=>({sc:27,r:0,thr:0,hits:0,win:-1,stop:false,over:false,done:false,log:[]}),
     apply(st,p,ds){st=cl(st);st.stop=false;
@@ -3576,6 +3604,22 @@ const PGM={
     winner:st=>st.win
   }
 };
+function aimWedge(n,ring){
+  const i=ORDER.indexOf(n);if(i<0)return '';
+  const k=92/170,pt=(r,deg)=>{const t=deg*Math.PI/180;return[(r*k*Math.sin(t)).toFixed(2),(-r*k*Math.cos(t)).toFixed(2)];};
+  const a0=i*18-9,a1=a0+18,r0=ring==='D'?RING.di:RING.ob,r1=ring==='D'?RING.do:RING.di;
+  const[p0,p1]=[pt(r0,a0),pt(r1,a0)],[p2,p3]=[pt(r1,a1),pt(r0,a1)];
+  return `M${p0}L${p1}A${(r1*k).toFixed(2)} ${(r1*k).toFixed(2)} 0 0 1 ${p2}L${p3}A${(r0*k).toFixed(2)} ${(r0*k).toFixed(2)} 0 0 0 ${p0}Z`;
+}
+function killerAim(){
+  const st=pgFold(true),p=curP(),ns=S.g.names;
+  if(st.win>=0)return {text:'',hl:[]};
+  if(st.phase==='claim')return {text:st.num[p]>0?'Waiting for the others to claim a number.':'Claim your number. Hit any number nobody has yet and it is yours.',hl:[]};
+  const n=st.num[p];
+  if(!st.k[p])return {text:`Hit double ${n} to become a Killer.`,hl:[{n,cls:'self'}]};
+  const foes=ns.map((nm,i)=>i).filter(i=>i!==p&&st.lives[i]>0);
+  return {text:'You are a Killer. Hit a double to take a life: '+foes.map(i=>`D${st.num[i]} ${firstName(ns[i])}`).join(', ')+'.',hl:foes.map(i=>({n:st.num[i],cls:'kill'}))};
+}
 function pgFold(withCur){
   const M=PGM[S.g.pg];let st=M.init(np());
   for(const l of S.legs)for(const v of l.visits)st=M.apply(st,v.p,v.darts||[]);
@@ -3599,10 +3643,20 @@ function pgCommit(){
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
   const st=pgFold(false),w=PGM[S.g.pg].winner(st);
+  if(S.g.pg==='killer'){
+    const b=pgFoldBefore(),nm=firstName(S.g.names[p]);
+    if(!b.num[p]&&st.num[p]){showFlash('NUMBER '+st.num[p],1);say(nm+', your number is '+st.num[p]);}
+    if(!b.k[p]&&st.k[p]){showFlash('KILLER',1);say(nm+' is a killer');}
+    st.lives.forEach((l,i)=>{if(l<b.lives[i]){showFlash(l>0?'LIFE LOST':'OUT',0);say(l>0?firstName(S.g.names[i])+' loses a life':firstName(S.g.names[i])+' is out');}});
+    if(w<0){let g=0;while(g++<8){const s2=pgFold(false);if(!PGM.killer.skip(s2,curP()))break;leg().visits.push({p:curP(),n:0,darts:[],total:0,from:0,bust:false,checkout:false,pg:1,skip:1});}}
+  }
   if(S.g.pg==='one21'&&st.stop&&!st.over){const lastOk=st.best&&st.tgt-1===st.best&&st.used===0&&st.rem===st.tgt;if(lastOk){showFlash('Checked out '+st.best,1);say('Game shot!');cheer(1);}}
+  if(w>=0&&S.g.pg==='killer'){say(firstName(S.g.names[w])+' wins!',{rate:.9});}
   if(w>=0){leg().winner=w;cheer(2);if(S.g.pg==='cricket'||S.g.pg==='atc'){say('Game shot, and the match!',{rate:.9});say(firstName(S.g.names[w])+'!',{rate:.9});}celebrate(S.g.pg==='cricket'||S.g.pg==='atc'?'Game shot':'Done','','#2fd27a');}
 }
+function pgFoldBefore(){const M=PGM[S.g.pg];let st=M.init(np());const vs=leg().visits.slice(0,-1);for(const l of S.legs)for(const v of (l===leg()?vs:l.visits))st=M.apply(st,v.p,v.darts||[]);return st;}
 function pgUndo(){
+  if(!S.cur.length){const vs=leg().visits;while(vs.length&&vs[vs.length-1].skip)vs.pop();}
   if(S.cur.length){S.cur.pop();S.await=S.cur.length?pgStop():false;return;}
   if(leg().visits.length){leg().visits.pop();leg().winner=null;}
 }
@@ -3626,6 +3680,10 @@ function pgCards(){
   const g=S.g.pg,st=pgFold(true),p=curP(),n=np(),ns=S.g.names;
   if(g==='cricket')return crkHtml(st,p);
   const card=(i,srem,tail,sm)=>{const on=i===p;return `<div class="scard ${on?'on':''} c${i%4}"><div class="sn"><span class="sav">${esc((ns[i].trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)}${esc(ns[i])}</b></div><div class="sr"><span class="srem num">${srem}</span><span class="slegs">${tail||''}</span></div><div class="sm">${sm}</div></div>`;};
+  if(g==='killer'){const a=killerAim();
+    return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const hearts=[0,1,2].map(k=>`<i class="${k<st.lives[i]?'':'x'}">♥</i>`).join('');
+      const sub=st.lives[i]<=0?'<span>Out</span>':st.phase==='claim'?`<span>${st.num[i]?'Number claimed':'Needs a number'}</span>`:`<span>${st.k[i]?'<b class="kbadge">KILLER</b>':'Hit your double'} · <span class="hrt">${hearts}</span></span>`;
+      return card(i,st.num[i]?'D'+st.num[i]:'?',st.lives[i]>0&&st.phase==='play'?'':'',sub);}).join('')}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}</div>`:''}`;}
   if(g==='atc')return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const t=st.t[i];const dots=[...Array(21)].map((_,k)=>`<i class="${k+1<t?'h':k+1===t?'c':''}"></i>`).join('');
     return card(i,t>21?'✓':t===21?'Bull':t,'',`<span>${st.d[i]} darts · ${st.h[i]} hit</span><span class="atcd">${dots}</span>`);}).join('')}</div>`;
   if(g==='one21'){const left=Math.max(0,9-st.used),hearts=[0,1,2].map(k=>`<i class="${k<st.lives?'':'x'}">♥</i>`).join('');
@@ -3640,6 +3698,7 @@ function pgEndStats(){
     return `<div class="mcard"><h3>Game stats</h3><div class="mstats">${ns.map((nm,i)=>{const d=pgDarts(i),r=Math.max(1,Math.ceil(d/3));
       const items=g==='cricket'?[box(d,'Darts'),box(st.m[i].reduce((a,x)=>a+x,0),'Marks'),box((st.m[i].reduce((a,x)=>a+x,0)/r).toFixed(1),'Marks a round'),box(st.pts[i],'Points')]:[box(d,'Darts'),box(st.h[i],'Hits'),box(d?Math.round(st.h[i]/d*100)+'%':'–','Hit rate'),box(st.t[i]>21?'Done':st.t[i]===21?'Bull':st.t[i],'Reached')];
       return `<div class="mst"><b>${esc(nm)}</b><div class="mgrid">${items.join('')}</div></div>`;}).join('')}</div></div>`;}
+  if(g==='killer')return `<div class="mcard"><h3>Game stats</h3><div class="mstats">${ns.map((nm,i)=>`<div class="mst"><b>${esc(nm)}</b><div class="mgrid">${box(st.num[i]?'D'+st.num[i]:'–','Number')}${box(st.kills[i],'Lives taken')}${box(Math.max(0,st.lives[i]),'Lives left')}${box(pgDarts(i),'Darts')}</div></div>`).join('')}</div></div>`;
   if(g==='one21')return `<div class="mcard"><h3>Game stats</h3><div class="mstats"><div class="mst"><b>${esc(ns[0])}</b><div class="mgrid">${box(st.best||'–','Highest checkout')}${box(st.tries,'Tries failed')}${box(pgDarts(0),'Darts')}</div></div></div></div>`;
   const hit=st.log.filter(x=>x.hits>0).length;
   return `<div class="mcard"><h3>Game stats</h3><div class="mstats"><div class="mst"><b>${esc(ns[0])}</b><div class="mgrid">${box(st.sc,'Final score')}${box(st.log.length,'Rounds played')}${box(hit,'Doubles hit')}${box(st.log.length?Math.round(hit/st.log.length*100)+'%':'–','Round hit rate')}</div></div></div></div>`;
@@ -3648,6 +3707,7 @@ function pgEnd(l){
   const g=S.g.pg,st=pgFold(false),w=l.winner,ns=S.g.names,solo=np()===1;
   let head,sub;
   if(g==='cricket'){head=solo?'All numbers closed':`${esc(ns[w])} wins`;sub=solo?`In ${pgDarts(0)} darts`:`${st.pts.join(' – ')} points`;}
+  else if(g==='killer'){head=`${esc(ns[w])} wins`;sub='Last one standing';}
   else if(g==='atc'){head=solo?'Round the clock':`${esc(ns[w])} wins`;sub=`${pgDarts(w)} darts to get round`;}
   else if(g==='one21'){head=st.best?`You got to ${st.best}`:'Not this time';sub='Three lives used. Go again and beat it.';}
   else{head=st.done?`Finished on ${st.sc}`:`Out in round ${st.r}`;sub=st.done?'All twenty-one doubles played.':'Your score ran out. Doubles are worth the practice.';}
@@ -3656,7 +3716,7 @@ function pgEnd(l){
 }
 function viewPGSetup(){
   const g=S.pgPick||'cricket',D=PGDEF[g],c=S.cfg,solo=D.max===1;
-  const list=solo?[c.friends[0]]:c.friends.slice(0,D.max);
+  const list=solo?[c.friends[0]]:c.friends.slice(0,D.max);while(!solo&&list.length<D.min)list.push('Player '+(list.length+1));
   const sc=c.scoring||(CV.cal?'cam':'manual');
   return `${topBar(D.name)}${homeNav()}<div class="setup home2 shell-page">
     <div class="hero"><div><h2>${D.name}</h2><p>${D.blurb}</p></div>${boardSvg}</div>
@@ -3670,14 +3730,14 @@ function viewPGSetup(){
 
 function viewPlan(){
   const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime';
-  const F=[['Camera auto scoring (X01) and manual scoring',1,1],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Advanced stats and match history',0,1],['League games',0,1],['Online games','Limited','Unlimited'],['Monthly main tournament entry',0,'1 free entry'],['Extra tournament entries',0,'Paid']];
+  const F=[['Camera auto scoring (X01) and manual scoring',1,1],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Advanced stats and match history',0,1],['League games',0,1],['Guided games (Shanghai and more)',0,1],['Killer, Cricket, 121 and more',1,1],['Online games','Limited','Unlimited'],['Monthly main tournament entry',0,'1 free entry'],['Extra tournament entries',0,'Paid']];
   const cell=v=>v===1?'<span class="yes" aria-label="Included">✓</span>':v===0?'<span class="no" aria-label="Not included">–</span>':`<span class="txt">${v}</span>`;
   return `${topBar('Plans')}${homeNav()}<div class="setup home2 shell-page">
     ${S.planWhy?`<div class="amsg">${esc(S.planWhy)}</div>`:''}
     ${BETA?`<div class="betanote">${ico('stats')}<span><b>Everyone in beta is on the Free plan.</b> Everything you need to play is unlocked.</span></div>`:''}
     <section class="lplans">
       <div class="lplan ${!pro?'cur':''}"><h3>Free</h3><span class="pr">£0</span><p class="note" style="margin:0">Free forever.</p><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul>${!pro?'<span class="curtag" style="justify-self:start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">Your plan</span>':''}</div>
-      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><p class="yr">or ${PRICE_Y} per year</p><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>One free entry into the monthly main tournament</li></ul>
+      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><p class="yr">or ${PRICE_Y} per year</p><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>Shanghai and more guided games, where the board shows you where to aim</li><li>One free entry into the monthly main tournament</li></ul>
         <hr class="glowline"><b>Tournaments</b><ul><li>Monthly competitive tournaments</li><li>Head-to-head against real players</li><li>Automatic results and leaderboards</li><li>Extra paid entries, cash and darts kit prizes</li></ul>
         ${s.status==='lifetime'?'<b>Plus for life</b>':s.status==='active'?'<b>Your plan</b>':''}
         ${pro?'':`<button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'} style="margin-top:8px">${PAY_ON?'Get Plus':'Coming soon'}</button>`}</div>
@@ -5220,9 +5280,10 @@ function dartPin(q,i,fresh){
   const k=92/170,x=q[0]*k,y=-q[1]*k;
   return `<g class="pin${fresh?' land':''}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="pinr"><line x1="0" y1="0" x2="15" y2="-15" stroke="#E9EEF6" stroke-width="2.2" stroke-linecap="round"/><path d="M13 -13 L24 -16 L19 -19 L16 -24 L13 -13Z" fill="#1E7BFF" stroke="#fff" stroke-width=".6"/><circle r="2.6" fill="#fff" stroke="#04070D" stroke-width="1"/><text x="-6" y="12" font-size="9" font-weight="800" fill="#fff" stroke="#04070D" stroke-width="2.2" paint-order="stroke" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,sans-serif">${i+1}</text></g></g>`;
 }
-function bigBoard(list){
+function bigBoard(list,hl){
   const n=list.length,fresh=n>LASTDARTS&&n>0;LASTDARTS=n;
-  return `<svg class="bigboard" viewBox="-108 -108 216 216" aria-label="Dartboard">${BOARD_BASE}${list.map((q,i)=>q?dartPin(q,i,fresh&&i===n-1):'').join('')}</svg>`;
+  const aim=(hl||[]).map(h=>`<path class="aim ${h.cls}" d="${aimWedge(h.n,'D')}"/>`).join('');
+  return `<svg class="bigboard" viewBox="-108 -108 216 216" aria-label="Dartboard">${BOARD_BASE}${aim}${list.map((q,i)=>q?dartPin(q,i,fresh&&i===n-1):'').join('')}</svg>`;
 }
 function scoreCards(){
   const p=curP(),n=np(),ns=S.g.names;
@@ -5247,7 +5308,7 @@ function dartRow(){
 function viewGamePhone(top,pad,tabs){
   const p=curP(),cam=S.mode==='cam',bot=isBot(p);
   const pic=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':'';
-  const stage=pic||(cam&&!bot?camView(true):`<div class="bstage2">${bigBoard(S.cur.map(dartPos))}${bot?`<div class="bthrow"><b>${esc(plainName(S.g.names[p]))}</b> is throwing…</div>`:''}</div>`);
+  const stage=pic||(cam&&!bot?camView(true):`<div class="bstage2">${bigBoard(S.cur.map(dartPos),S.g.pg==='killer'?killerAim().hl:null)}${bot?`<div class="bthrow"><b>${esc(plainName(S.g.names[p]))}</b> is throwing…</div>`:''}</div>`);
   const ctl=cam&&!bot?`<div class="gbar">
       <button class="gi" data-a="calib" aria-label="Calibrate">${ico('target')}</button>
       <button class="gi" data-a="undo" aria-label="Undo">↶</button>
@@ -5545,7 +5606,7 @@ app.addEventListener('click',e=>{
       (async()=>{try{const r=await CLOUD.sb.rpc('das_delete_me');if(r.error)throw r.error;try{store.set(LKEY,null);}catch(e){}await CLOUD.sb.auth.signOut();S.guest=false;S.screen='landing';CLOUD.msg='Your account has been deleted.';}catch(e){CLOUD.msg='Could not delete the account: '+(e.message||e);}render();})();break;}
     case 'legal':S.legalTab=v;S.screen='legal';break;
     case 'pgpick':S.pgPick=v;S.screen='pgsetup';break;
-    case 'pgstart':{const D=PGDEF[S.pgPick||'cricket'],fr=D.max===1?[S.cfg.friends[0]]:S.cfg.friends.slice(0,D.max);
+    case 'pgstart':{const D=PGDEF[S.pgPick||'cricket'],fr=D.max===1?[S.cfg.friends[0]]:S.cfg.friends.slice(0,D.max);while(fr.length<D.min)fr.push('Player '+(fr.length+1));
       const names=fr.map((n,i)=>(n||'').trim()||(D.max===1?'You':'Player '+(i+1)));
       preGame(()=>startMatch({names,bots:{},start:0,dbl:true,first:1,sets:0,training:'pg',pg:S.pgPick||'cricket'}));break;}
     case 'legaltab':S.legalTab=v;break;
