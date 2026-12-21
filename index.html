@@ -1920,7 +1920,7 @@ const TRIALKEY='darts-trial-v1',TRIAL_MAX=5;
 const trialUsed=()=>store.get(TRIALKEY)||0,trialLeft=()=>Math.max(0,TRIAL_MAX-trialUsed());
 const isGuest=()=>!CLOUD.user&&CLOUD.online!==false;
 const PAY_ON=false;   /* switch on once Stripe is connected: then Pro sign-up goes live */
-const PRICE='£12.99',PRICE_Y='£116.91';  /* DAS Plus */
+const PRICE='£4.99',PRICE_Y='£39.99';  /* DAS Plus */
 /* Free tier: play fully for free. Pro: the extras. While PAY_ON is false (Stripe not connected yet) nobody is limited. */
 const isPro=()=>{const s=CLOUD.sub;if(!s)return true;if(s.status==='active'||s.status==='lifetime')return true;return s.status==='trialing'&&new Date(s.trial_ends_at)>Date.now();};
 const BETA=true;

@@ -12,7 +12,7 @@ Pick up your phone and play darts. DAS is a phone web app (PWA): the phone camer
 - **End of every game**: match stats, a heatmap of every dart, a scoring graph, a beta review (rating out of 10, accuracy out of 10, comments) and wrong-dart reports with a picture.
 - **Highlight reels**: 180s, 100+ finishes and nine-darters are clipped with an animated DAS outro, ready to share.
 - **Admin** (admins only): downloads, darts thrown, revenue, accuracy, registrations, a one-line user list (name, username, location, email, average, highest checkout, referrals), beta reviews and accuracy reports.
-- Everyone in beta is on **DAS Free**. **DAS Plus** (£12.99 a month) is shown as coming after beta.
+- Everyone in beta is on **DAS Free**. **DAS Plus** (£4.99 a month or £39.99 a year) is shown as coming soon.
 
 ## Files
 

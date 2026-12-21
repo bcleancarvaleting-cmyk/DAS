@@ -73,7 +73,7 @@ begin
     'cam_fixed',  (select coalesce(sum(cam_f),0) from m),
     'accuracy',   (select case when sum(cam_d) > 0 then round((1 - sum(cam_f) / sum(cam_d)) * 1000) / 10 end from m),
     'paying',     (select count(*) from public.subscriptions where status = 'active'),
-    'mrr',        (select count(*) * 12.99 from public.subscriptions where status = 'active'),
+    'mrr',        (select count(*) * 4.99 from public.subscriptions where status = 'active'),
     'users',      (select count(*) from public.profiles),
     'new_7d',     (select count(*) from public.profiles where created_at > now() - interval '7 days'),
     'new_1d',     (select count(*) from public.profiles where created_at > now() - interval '1 day'),
