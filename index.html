@@ -1498,6 +1498,16 @@ html[data-theme=light] body[data-page=game]{background:#fff}
 .scard.opp.on,.pan.opp.on{background:linear-gradient(150deg,var(--oc1,#ff2e4d),color-mix(in srgb,var(--oc2,#4a0a14) 70%,var(--oc1,#b5122b)) 55%,var(--oc2,#4a0a14)),url(das-smoke.jpg) center/cover!important;background-blend-mode:multiply!important}
 .sk-n.opp{background:linear-gradient(100deg,color-mix(in srgb,var(--oc1,#ff2e4d) 70%,transparent),rgba(4,7,13,.9) 70%),url(das-smoke.jpg) center/cover #1a0508!important}
 .sk-r.opp{background:linear-gradient(260deg,color-mix(in srgb,var(--oc1,#ff2e4d) 40%,transparent),rgba(4,7,13,.95) 70%)!important}
+
+/* active tiles vivid blue, coming-soon tiles grey */
+body.pol #app .tile:not(:disabled)::before{filter:saturate(.8) contrast(1.1) brightness(.95)!important}
+body.pol #app .tile:not(:disabled)::after{background:radial-gradient(90% 70% at 15% 0%,rgba(61,149,255,.8),transparent 62%),radial-gradient(80% 60% at 100% 35%,rgba(30,123,255,.6),transparent 65%),linear-gradient(180deg,rgba(20,90,230,.5) 0%,rgba(8,40,120,.62) 45%,rgba(4,7,13,.95) 100%)!important}
+body.pol #app .tile:disabled{opacity:1!important}
+body.pol #app .tile:disabled::before{filter:grayscale(1) contrast(1) brightness(.6)!important}
+body.pol #app .tile:disabled::after{background:linear-gradient(180deg,rgba(90,96,106,.35) 0%,rgba(45,49,56,.65) 50%,rgba(14,16,20,.95) 100%)!important}
+body.pol #app .tile:disabled .tt,body.pol #app .tile:disabled .ts{color:#aeb4bd!important}
+body.pol #app .tile:disabled .soon{background:#4a5059!important;color:#e4e7eb!important}
+body.pol #app .tabbar button span{white-space:nowrap;font-size:11px}
 </style>
 
 <script>
