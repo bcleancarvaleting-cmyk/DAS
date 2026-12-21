@@ -102,6 +102,25 @@ button:disabled{opacity:.3}
 #app .ap{align-self:start}#app .aa{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}#app .aa button{padding:6px 10px;font-size:12px;width:auto}
 #app .pl{font-size:12px;padding:4px 9px;border-radius:999px;white-space:nowrap;border:1px solid}
 #app .pl.trial{color:#7cc4ff;border-color:#7cc4ff55}#app .pl.life{color:#2fd27a;border-color:#2fd27a55}#app .pl.paid{color:#ffd23f;border-color:#ffd23f55}#app .pl.ended{color:#ff8a9a;border-color:#ff8a9a55}
+
+#app .crk{display:grid;gap:0;margin:10px 12px 6px;padding:6px;border-radius:18px;background:linear-gradient(160deg,#061230,#0d2a63 60%,#04070D);color:#fff;box-shadow:0 10px 26px rgba(4,7,13,.35);overflow:hidden}
+#app .crk>div{display:grid;place-items:center;min-height:34px}
+#app .crk-h{padding:8px 4px 6px;border-radius:12px 12px 0 0;text-align:center;gap:0}
+#app .crk-h.on{background:rgba(30,123,255,.35);box-shadow:inset 0 -2px 0 #5AAEFF}
+#app .crk-h span{font:700 13px var(--fu);opacity:.92;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .crk-h b{font-size:30px;line-height:1.05}
+#app .crk-h small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
+#app .crk-n{font:800 19px var(--fd);color:#BFD9FF;border-top:1px solid rgba(255,255,255,.08)}
+#app .crk-n.dead{opacity:.35;text-decoration:line-through}
+#app .crk-c{border-top:1px solid rgba(255,255,255,.08)}
+#app .crk-c.on{background:rgba(30,123,255,.12)}
+#app .crk-c svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+#app .crk-c.shut svg{stroke:#5AAEFF;filter:drop-shadow(0 0 4px rgba(90,174,255,.7))}
+#app .crk-c.dead{opacity:.4}
+#app .atcd{display:flex;gap:2px;flex-wrap:wrap}
+#app .atcd i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22)}
+#app .atcd i.h{background:#5AAEFF}#app .atcd i.c{background:#fff;box-shadow:0 0 0 2px rgba(90,174,255,.8)}
+#app .hrt i{font-style:normal;color:#ff5a6e;margin-right:3px}#app .hrt i.x{color:rgba(255,255,255,.25)}
 body.pol #app .legal h3{margin:0 0 6px;font:800 20px var(--fu)}body.pol #app .legal h4{margin:14px 0 4px;font:700 15px var(--fu)}body.pol #app .legal .lgl{margin:4px 0 0;padding-left:18px;display:grid;gap:5px;font-size:14px;line-height:1.5}body.pol #app .lfoot2{display:flex;gap:14px;justify-content:center;margin:14px 0 70px;font-size:13px}body.pol #app .lfoot2 button{background:none;border:0;color:var(--dim);text-decoration:underline;padding:6px;min-height:0;font-size:13px}
 </style>
 
@@ -1487,7 +1506,7 @@ html[data-theme=dark] body:not([data-page=game]) #app img:not(.lhero img,.hello 
 html[data-theme=dark] body:not([data-page=game]) #app video:not(.lhero video,.hello video,.tile video,.dlbox video,.lfinal video,.lplan.plus video,.lstrip.pro>div video,.camwrap video,.csview video,.lsteps li>b video){filter:invert(1) hue-rotate(180deg)}
 html[data-theme=dark] body:not([data-page=game]) #app canvas:not(.lhero canvas,.hello canvas,.tile canvas,.dlbox canvas,.lfinal canvas,.lplan.plus canvas,.lstrip.pro>div canvas,.camwrap canvas,.csview canvas,.lsteps li>b canvas){filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app{filter:invert(1) hue-rotate(180deg)}
-html[data-pref=light] body[data-page=game] #app .scard,html[data-pref=light] body[data-page=game] #app .pan,html[data-pref=light] body[data-page=game] #app .bug,html[data-pref=light] body[data-page=game] #app .stage,html[data-pref=light] body[data-page=game] #app .mstage,html[data-pref=light] body[data-page=game] #app .camwrap,html[data-pref=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
+html[data-pref=light] body[data-page=game] #app .scard,html[data-pref=light] body[data-page=game] #app .crk,html[data-pref=light] body[data-page=game] #app .pan,html[data-pref=light] body[data-page=game] #app .bug,html[data-pref=light] body[data-page=game] #app .stage,html[data-pref=light] body[data-page=game] #app .mstage,html[data-pref=light] body[data-page=game] #app .camwrap,html[data-pref=light] body[data-page=game] #app .celeb{filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app img:not(.scard img,.pan img,.bug img,.stage img,.mstage img,.camwrap img,.celeb img){filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app video:not(.scard video,.pan video,.bug video,.stage video,.mstage video,.camwrap video,.celeb video){filter:invert(1) hue-rotate(180deg)}
 html[data-pref=light] body[data-page=game] #app canvas:not(.scard canvas,.pan canvas,.bug canvas,.stage canvas,.mstage canvas,.camwrap canvas,.celeb canvas){filter:invert(1) hue-rotate(180deg)}
@@ -2026,6 +2045,7 @@ function stakeOf(p){
   return legsWon(p)+1>=S.g.first?'match':'leg';
 }
 function fmtText(short){
+  if(S.g.pg)return PGDEF[S.g.pg].name;
   if(S.g.training==='checkout')return `Checkout practice · finish ${Math.min(S.g.first,S.legs.filter(l=>l.winner!=null||l.failed).length+1)} of ${S.g.first}`;
   if(S.g.training==='solo')return 'Solo 501';
   if(S.g.sets)return short?`First to ${S.g.sets} set${S.g.sets>1?'s':''}`:`First to ${S.g.sets} set${S.g.sets>1?'s':''} · sets first to ${S.g.first} legs`;
@@ -2127,6 +2147,7 @@ function finishOutcome(e){
 }
 function addDart(s,m){
   if(S.screen!=='game'||leg().winner!=null||S.ask)return;
+  if(S.g.pg){pgDart(s,m);return;}
   S.cur.push({s,m:s===0?0:m,v:s===0?0:s*m});
   S.mult=1;
   const e=evalDarts(S.cur,remOf(curP()));
@@ -2135,6 +2156,7 @@ function addDart(s,m){
 }
 function confirmVisit(){
   if(!S.cur.length||leg().winner!=null)return;
+  if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
   else{const d=S.cur.slice();while(d.length<3)d.push({s:0,m:0,v:0});commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
@@ -2153,6 +2175,7 @@ function enterTotal(t){
 }
 function undo(){
   cancelBot();
+  if(S.g&&S.g.pg){S.fix=null;pgUndo();return;}
   if(S.ask){S.ask=null;return;}
   if(S.cur.length&&!isBot(curP())){S.cur.pop();S.await=!!evalDarts(S.cur,remOf(curP()));return;}
   if(isBot(curP()))S.cur=[];
@@ -2772,7 +2795,7 @@ const IC={
 const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="${BETA?'Plus feature, free during beta':'Plus feature'}">Plus</span>`;
 const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">${BETA?'Plus · free in beta':'Plus'}</span>`;
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const NAVGROUP={camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
+const NAVGROUP={pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
 function avatarHtml(){const n=signedIn()?meName():'';if(n&&CLOUD.profile.avatar_url)return `<img class="avatar" src="${esc(CLOUD.profile.avatar_url)}" alt="">`;return n?`<span class="avatar" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span>`:ico('me');}
 
@@ -2893,6 +2916,12 @@ function viewPlay(){
       ${card('train','solo','t-dash','Practice','Solo 501 on your own')}
       ${card('','','t-off','Online','Head-to-head on your own boards',1)}
       ${v1Hide('league')?card('','','t-league','League','Seasons, divisions and promotion',1):card('nav','league','t-league','League',L?`${DIVS[L.div].name} · season ${L.season}`:'Eight players, promotion and relegation')}
+    </div></section>
+    <section class="blk"><h3>More games</h3><div class="lrows">
+      ${row('pgpick','cricket','target','Cricket','Close 20 to 15 and the bull. Solo or up to four players')}
+      ${row('pgpick','atc','play','Around the clock','1 to 20, then the bull. Race your mates')}
+      ${row('pgpick','one21','target','121','Check out 121 in nine darts. Three lives')}
+      ${row('pgpick','bobs','play','Bob’s 27','Doubles practice, 21 rounds')}
     </div></section>
     <section class="blk"><h3>Practice</h3><div class="lrows">
       ${row('train','solo','target','Solo 501','One leg on your own. How many darts does it take?')}
@@ -3212,7 +3241,7 @@ function viewAdmin(){
   const th=(k,t)=>`<button data-a="admsort" data-v="${k}" class="link ${sortK===k?'on':''}">${t}${sortK===k?(dir<0?' ↓':' ↑'):''}</button>`;
   const rv=ADM.rv||[],rvAvg=rv.length?rv.reduce((a,r)=>a+(+r.rating||0),0)/rv.length:null,rvAcc=rv.filter(r=>r.accuracy),rvAccAvg=rvAcc.length?rvAcc.reduce((a,r)=>a+(+r.accuracy),0)/rvAcc.length:null;
   const T=ADM.tab||'over';
-  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy']];
+  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy'],['waitlist','Waitlist']];
   let body='';
   if(T==='over')body=`
     <div class="akpis">
@@ -3241,6 +3270,11 @@ function viewAdmin(){
       <div class="cllist">${rv.map(r=>`<div class="fbrow"><div class="clhead"><span class="rvs ${r.rating>=8?'good':r.rating>=5?'ok':'bad'}">${r.rating}/10</span>${r.accuracy?`<span class="cltag info">Accuracy ${r.accuracy}/10</span>`:''}<span class="cltag">${esc(r.mode||'')}${r.scoring==='cam'?' · camera':''}</span><small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div>${r.comment?`<p>${esc(r.comment)}</p>`:''}</div>`).join('')||`<p class="note">${ADM.dasErr?'Run the database update to collect reviews.':'No reviews yet. Players are asked at the end of every game.'}</p>`}</div></section>
     <section class="blk"><div class="bhead"><h3>Feedback messages</h3>${(ADM.fb||[]).length?`<small class="dim">${(ADM.fb||[]).filter(f=>!f.handled).length} new</small>`:''}</div>
       <div class="cllist">${(ADM.fb||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag ${f.topic==='bug'?'bad':f.topic==='idea'?'good':'info'}">${esc({scoring:'Camera scoring',calibration:'Lining up',bug:'Bug',idea:'Idea',other:'Other'}[f.topic]||f.topic||'Other')}</span><small>@${esc(f.username||'?')} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admfbdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No feedback messages yet.</p>'}</div></section>`;
+  if(T==='waitlist'){if(!ADM.wl&&!ADM.wlBusy){ADM.wlBusy=true;CLOUD.sb.rpc('das_admin_waitlist').then(r=>{ADM.wl=r.data||[];ADM.wlErr=r.error?r.error.message:'';ADM.wlBusy=false;render();});}
+    const W=ADM.wl||[];body=`<section class="blk"><div class="bhead"><h3>Waitlist <small class="dim">${W.length}</small></h3><div class="row tight"><button class="sm" data-a="wlcsv">${ico('down')}CSV</button><button class="sm" data-a="wlrefresh">Refresh</button></div></div>
+      <p class="note">People who signed up on the cover page (soon.html) to hear when the beta opens. Export the CSV when your email domain is ready.</p>
+      ${ADM.wlErr?`<p class="note warn">${esc(ADM.wlErr)}</p>`:''}
+      ${ADM.wl?(W.length?`<div class="atable">${W.map(w=>`<div class="arow"><div class="au"><b>${esc(w.email)}</b><small>${esc(w.name||'')}${w.name?' · ':''}${esc(w.source||'')}</small></div><span class="dim">${new Date(w.created_at).toLocaleDateString('en-GB')}</span></div>`).join('')}</div>`:'<p class="note">No sign-ups yet.</p>'):'<p class="note">Loading…</p>'}</section>`;}
   if(T==='accuracy')body=`<div class="akpis sm">${kpi('Accuracy',accP==null?'–':accP+'%','Camera darts not corrected')}${kpi('Wrong darts reported',num(K.reports),'With a picture of each')}</div>${(()=>{ADM.clf=ADM.clf||'correction';return admCalLog();})()}`;
   return `${topBar('Admin')}${homeNav()}<div class="setup home2 shell-page wide adm">
     ${ADM.err?`<div class="amsg err">${esc(ADM.err)}</div>`:''}
@@ -3269,6 +3303,151 @@ function viewLegal(){
   <h4>Contact</h4><p class="note">Use <b>Settings → Send feedback</b> in the app.</p>`;
   return `${topBar('Privacy and terms')}${homeNav()}<div class="setup home2 shell-page"><div class="seg"><button data-a="legaltab" data-v="privacy" class="${T==='privacy'?'on':''}">Privacy</button><button data-a="legaltab" data-v="terms" class="${T==='terms'?'on':''}">Terms</button></div><div class="blk legal">${T==='privacy'?priv:terms}</div></div>`;
 }
+
+/* ---------- more games: Cricket, Around the clock, 121 and Bob's 27 ---------- */
+const CRK=[20,19,18,17,16,15,25];
+const PGDEF={
+  cricket:{name:'Cricket',min:1,max:4,blurb:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it too.'},
+  atc:{name:'Around the clock',min:1,max:4,blurb:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.'},
+  one21:{name:'121',min:1,max:1,blurb:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?'},
+  bobs:{name:'Bob’s 27',min:1,max:1,blurb:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.'}
+};
+const cl=o=>JSON.parse(JSON.stringify(o));
+const crkWin=st=>{const n=st.m.length;for(let p=0;p<n;p++){if(st.m[p].every(x=>x>=3)){const o=st.pts.filter((_,i)=>i!==p);if(!o.length||st.pts[p]>=Math.max(...o))return p;}}return -1;};
+const bobTv=r=>r<20?r+1:25;
+const PGM={
+  cricket:{
+    init:n=>({m:[...Array(n)].map(()=>CRK.map(()=>0)),pts:[...Array(n)].map(()=>0),win:-1,stop:false}),
+    apply(st,p,ds){st=cl(st);st.stop=false;
+      for(const d of ds){if(st.win>=0)break;if(!d.m)continue;const i=CRK.indexOf(d.s);if(i<0)continue;
+        const add=d.m,have=st.m[p][i],closing=Math.min(add,Math.max(0,3-have)),extra=add-closing;
+        st.m[p][i]=Math.min(3,have+add);
+        if(extra>0&&st.m.some((r,o)=>o!==p&&r[i]<3))st.pts[p]+=extra*d.s;
+        const w=crkWin(st);if(w>=0){st.win=w;st.stop=true;}}
+      return st;},
+    winner:st=>st.win
+  },
+  atc:{
+    init:n=>({t:[...Array(n)].map(()=>1),d:[...Array(n)].map(()=>0),h:[...Array(n)].map(()=>0),win:-1,stop:false}),
+    apply(st,p,ds){st=cl(st);st.stop=false;
+      for(const d of ds){if(st.win>=0)break;st.d[p]++;
+        const tg=st.t[p],hit=d.m>0&&(tg===21?d.s===25:d.s===tg);
+        if(hit){st.t[p]++;st.h[p]++;if(st.t[p]>21){st.win=p;st.stop=true;}}}
+      return st;},
+    winner:st=>st.win
+  },
+  one21:{
+    init:()=>({tgt:121,rem:121,used:0,lives:3,best:0,tries:0,win:-1,stop:false,over:false}),
+    apply(st,p,ds){st=cl(st);st.stop=false;
+      const fail=()=>{st.lives--;st.rem=st.tgt;st.used=0;st.stop=true;st.tries++;if(st.lives<=0){st.over=true;st.win=0;}};
+      for(const d of ds){if(st.over)break;st.used++;const r=st.rem-d.v;
+        if(r<0||r===1||(r===0&&d.m!==2))fail();
+        else if(r===0){st.best=st.tgt;st.tgt++;st.rem=st.tgt;st.used=0;st.stop=true;}
+        else{st.rem=r;if(st.used>=9)fail();}}
+      return st;},
+    winner:st=>st.win
+  },
+  bobs:{
+    init:()=>({sc:27,r:0,thr:0,hits:0,win:-1,stop:false,over:false,done:false,log:[]}),
+    apply(st,p,ds){st=cl(st);st.stop=false;
+      for(const d of ds){if(st.win>=0)break;st.thr++;const tv=bobTv(st.r);
+        if(d.m===2&&d.s===tv)st.hits++;
+        if(st.thr>=3){const delta=st.hits>0?st.hits*2*tv:-2*tv;st.sc+=delta;st.log.push({r:st.r,hits:st.hits,delta});st.r++;st.thr=0;st.hits=0;st.stop=true;
+          if(st.sc<=0){st.over=true;st.win=0;}else if(st.r>20){st.done=true;st.win=0;}}}
+      return st;},
+    winner:st=>st.win
+  }
+};
+function pgFold(withCur){
+  const M=PGM[S.g.pg];let st=M.init(np());
+  for(const l of S.legs)for(const v of l.visits)st=M.apply(st,v.p,v.darts||[]);
+  if(withCur&&S.cur.length)st=M.apply(st,curP(),S.cur);
+  return st;
+}
+const pgStop=()=>{const st=pgFold(true);return !!(S.cur.length>=3||st.stop||st.win>=0);};
+const pgDarts=p=>S.legs.reduce((a,l)=>a+l.visits.filter(v=>v.p===p).reduce((b,v)=>b+(v.darts||[]).length,0),0);
+function pgDart(s,m){
+  S.cur.push({s,m:s===0?0:m,v:s===0?0:s*m});S.mult=1;
+  if(S.mode==='cam'){S.await=pgStop();return;}
+  if(pgStop())pgCommit();
+}
+function pgCommit(){
+  if(!S.cur.length||leg().winner!=null)return;
+  const early=pgStop(),darts=S.cur.slice();
+  if(!early)while(darts.length<3)darts.push({s:0,m:0,v:0});
+  const p=curP();
+  leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
+  S.cur=[];S.mult=1;S.typed='';S.await=false;
+  const st=pgFold(false),w=PGM[S.g.pg].winner(st);
+  if(S.g.pg==='one21'&&st.stop&&!st.over){const lastOk=st.best&&st.tgt-1===st.best&&st.used===0&&st.rem===st.tgt;if(lastOk){showFlash('Checked out '+st.best,1);say('Game shot!');cheer(1);}}
+  if(w>=0){leg().winner=w;cheer(2);if(S.g.pg==='cricket'||S.g.pg==='atc'){say('Game shot, and the match!',{rate:.9});say(firstName(S.g.names[w])+'!',{rate:.9});}celebrate(S.g.pg==='cricket'||S.g.pg==='atc'?'Game shot':'Done','','#2fd27a');}
+}
+function pgUndo(){
+  if(S.cur.length){S.cur.pop();S.await=S.cur.length?pgStop():false;return;}
+  if(leg().visits.length){leg().visits.pop();leg().winner=null;}
+}
+function pgRecord(){
+  const w=leg().winner;if(w==null||!S.matchId)return;
+  const k='das-pg',h=store.get(k)||[];if(h.some(x=>x.id===S.matchId))return;
+  const st=pgFold(false);
+  h.push({id:S.matchId,date:new Date().toISOString(),game:S.g.pg,names:S.g.names,win:w,darts:S.g.names.map((_,i)=>pgDarts(i)),best:st.best||null,score:st.sc!=null?st.sc:null});
+  store.set(k,h.slice(-200));
+}
+const crkMark=k=>k<=0?'':`<svg viewBox="0 0 24 24" aria-hidden="true">${k>=1?'<path d="M6 18 18 6"/>':''}${k>=2?'<path d="M6 6l12 12"/>':''}${k>=3?'<circle cx="12" cy="12" r="10.5"/>':''}</svg>`;
+function crkHtml(st,p){
+  const n=np(),ns=S.g.names,cols=n===2?[0,'n',1]:['n',...ns.map((_,i)=>i)];
+  const tpl=cols.map(c=>c==='n'?'54px':'1fr').join(' ');
+  const head=cols.map(c=>c==='n'?'<div class="crk-n"></div>':`<div class="crk-h ${c===p?'on':''} c${c%4}"><span>${esc(ns[c])}</span><b class="num">${n>1?st.pts[c]:st.m[c].reduce((a,x)=>a+x,0)}</b><small>${n>1?'points':'marks'}</small></div>`).join('');
+  const rows=CRK.map((v,i)=>{const dead=st.m.every(r=>r[i]>=3);
+    return cols.map(c=>c==='n'?`<div class="crk-n ${dead?'dead':''}">${v===25?'B':v}</div>`:`<div class="crk-c ${dead?'dead':''} ${st.m[c][i]>=3?'shut':''} ${c===p?'on':''}">${crkMark(st.m[c][i])}</div>`).join('');}).join('');
+  return `<div class="crk" style="grid-template-columns:${tpl}">${head}${rows}</div>`;
+}
+function pgCards(){
+  const g=S.g.pg,st=pgFold(true),p=curP(),n=np(),ns=S.g.names;
+  if(g==='cricket')return crkHtml(st,p);
+  const card=(i,srem,tail,sm)=>{const on=i===p;return `<div class="scard ${on?'on':''} c${i%4}"><div class="sn"><span class="sav">${esc((ns[i].trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)}${esc(ns[i])}</b></div><div class="sr"><span class="srem num">${srem}</span><span class="slegs">${tail||''}</span></div><div class="sm">${sm}</div></div>`;};
+  if(g==='atc')return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const t=st.t[i];const dots=[...Array(21)].map((_,k)=>`<i class="${k+1<t?'h':k+1===t?'c':''}"></i>`).join('');
+    return card(i,t>21?'✓':t===21?'Bull':t,'',`<span>${st.d[i]} darts · ${st.h[i]} hit</span><span class="atcd">${dots}</span>`);}).join('')}</div>`;
+  if(g==='one21'){const left=Math.max(0,9-st.used),hearts=[0,1,2].map(k=>`<i class="${k<st.lives?'':'x'}">♥</i>`).join('');
+    return `<div class="sc4 n1">${card(0,st.rem,`<i title="Best">${st.best||'–'}</i>`,`<span>Target ${st.tgt} · ${left} dart${left===1?'':'s'} left · <span class="hrt">${hearts}</span></span>`)}</div>`;}
+  const tv=bobTv(Math.min(st.r,20)),lab=st.r<20?'D'+tv:'DB';
+  return `<div class="sc4 n1">${card(0,st.sc,`<i title="Round">${Math.min(st.r+1,21)}/21</i>`,`<span>Now on <b>${lab}</b> · dart ${Math.min(st.thr+1,3)} of 3 · ${st.log.length?'last round '+(st.log[st.log.length-1].delta>0?'+':'')+st.log[st.log.length-1].delta:'three darts at each double'}</span>`)}</div>`;
+}
+function pgEndStats(){
+  const g=S.g.pg,st=pgFold(false),ns=S.g.names;
+  const box=(a,b)=>`<span><em>${a}</em>${b}</span>`;
+  if(g==='cricket'||g==='atc'){
+    return `<div class="mcard"><h3>Game stats</h3><div class="mstats">${ns.map((nm,i)=>{const d=pgDarts(i),r=Math.max(1,Math.ceil(d/3));
+      const items=g==='cricket'?[box(d,'Darts'),box(st.m[i].reduce((a,x)=>a+x,0),'Marks'),box((st.m[i].reduce((a,x)=>a+x,0)/r).toFixed(1),'Marks a round'),box(st.pts[i],'Points')]:[box(d,'Darts'),box(st.h[i],'Hits'),box(d?Math.round(st.h[i]/d*100)+'%':'–','Hit rate'),box(st.t[i]>21?'Done':st.t[i]===21?'Bull':st.t[i],'Reached')];
+      return `<div class="mst"><b>${esc(nm)}</b><div class="mgrid">${items.join('')}</div></div>`;}).join('')}</div></div>`;}
+  if(g==='one21')return `<div class="mcard"><h3>Game stats</h3><div class="mstats"><div class="mst"><b>${esc(ns[0])}</b><div class="mgrid">${box(st.best||'–','Highest checkout')}${box(st.tries,'Tries failed')}${box(pgDarts(0),'Darts')}</div></div></div></div>`;
+  const hit=st.log.filter(x=>x.hits>0).length;
+  return `<div class="mcard"><h3>Game stats</h3><div class="mstats"><div class="mst"><b>${esc(ns[0])}</b><div class="mgrid">${box(st.sc,'Final score')}${box(st.log.length,'Rounds played')}${box(hit,'Doubles hit')}${box(st.log.length?Math.round(hit/st.log.length*100)+'%':'–','Round hit rate')}</div></div></div></div>`;
+}
+function pgEnd(l){
+  const g=S.g.pg,st=pgFold(false),w=l.winner,ns=S.g.names,solo=np()===1;
+  let head,sub;
+  if(g==='cricket'){head=solo?'All numbers closed':`${esc(ns[w])} wins`;sub=solo?`In ${pgDarts(0)} darts`:`${st.pts.join(' – ')} points`;}
+  else if(g==='atc'){head=solo?'Round the clock':`${esc(ns[w])} wins`;sub=`${pgDarts(w)} darts to get round`;}
+  else if(g==='one21'){head=st.best?`You got to ${st.best}`:'Not this time';sub='Three lives used. Go again and beat it.';}
+  else{head=st.done?`Finished on ${st.sc}`:`Out in round ${st.r}`;sub=st.done?'All twenty-one doubles played.':'Your score ran out. Doubles are worth the practice.';}
+  const btns=`<button class="go" data-a="rematch">Play again</button><button data-a="setup">Home</button><button data-a="undo">Undo last visit</button>`;
+  return matchEndView(head,sub,btns);
+}
+function viewPGSetup(){
+  const g=S.pgPick||'cricket',D=PGDEF[g],c=S.cfg,solo=D.max===1;
+  const list=solo?[c.friends[0]]:c.friends.slice(0,D.max);
+  const sc=c.scoring||(CV.cal?'cam':'manual');
+  return `${topBar(D.name)}${homeNav()}<div class="setup home2 shell-page">
+    <div class="hero"><div><h2>${D.name}</h2><p>${D.blurb}</p></div>${boardSvg}</div>
+    <div class="blk"><h3>${solo?'Your name':'Players'}</h3>
+      ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="Player ${i+1} name" maxlength="16">${!solo&&list.length>D.min?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
+      ${!solo&&list.length<D.max?'<button class="ghost" data-a="addp">+ Add player</button>':''}
+      ${solo?'':'<p class="note fmtl">One player is fine for practice. Add friends to play against them.</p>'}</div>
+    <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
+    <button class="go" data-a="pgstart">Start ${D.name}</button></div>`;
+}
+
 function viewPlan(){
   const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime';
   const F=[['Camera auto scoring (X01) and manual scoring',1,1],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Advanced stats and match history',0,1],['League games',0,1],['Online games','Limited','Unlimited'],['Monthly main tournament entry',0,'1 free entry'],['Extra tournament entries',0,'Paid']];
@@ -3931,6 +4110,7 @@ function breakdown(p){
 }
 function camCount(k){if(!S.legs||!S.legs.length)return;const p=curP(),C=S.camStat=S.camStat||{},x=C[p]=C[p]||{n:0,c:0};x[k]++;}
 function recordMatch(){
+  if(S.g&&S.g.pg){pgRecord();return;}
   const mw=matchWinner();if(!S.matchId||!S.legs.some(l=>l.visits.length))return;
   const h=localHist(),now=new Date();
   S.g.names.forEach((nm,p)=>{
@@ -4818,7 +4998,7 @@ function viewGamePhone(top,pad,tabs){
       <button class="gnext ${S.cur.length?'ok':''}" data-a="confirm" ${S.cur.length?'':'disabled'}>Next</button>
     </div><div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span></div>`:'';
   return `${top}<div class="gphone ${cam||bot?'':'manual'}">
-    ${scoreCards()}
+    ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
     <div class="mstage stage gst">${stage}</div>
     ${ctl}
@@ -4829,6 +5009,7 @@ function viewGamePhone(top,pad,tabs){
 
 function viewGame(){
   let pad;
+  if(S.g.pg&&S.mode==='total')S.mode='dart';
   if(S.mode==='dart')pad=`<div class="pad">${dartPad('',S.mult)}</div>`;
   else if(S.mode==='total')pad=`<div class="pad"><div class="typed num ${S.err?'err':''}">${S.typed||'&nbsp;'}</div>
     <div class="quick">${[26,41,45,60,81,85,100,121,140,180].map(v=>`<button data-a="q" data-v="${v}">${v}</button>`).join('')}</div>
@@ -4837,8 +5018,9 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)} · ${S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button><button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
-  const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button><button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button><button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
+  const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)}${S.g.pg?'':' · '+S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button><button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button>${S.g.pg?'':`<button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button>`}<button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
+  if(S.g.pg)return viewGamePhone(top,pad,tabs);
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
     const stage=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':(linkPlayerCam()?'<button class="pvb" data-a="pview">Show player</button>':'')+(S.mode==='cam'?camView(true):`<div class="bstage">${miniBoard(null,S.cur.map(dartPos))}</div>`);
@@ -4910,9 +5092,9 @@ function matchEndView(head,sub,btns){
     <div class="mhero"><img src="das-mark.png" alt=""><h2>${head}</h2><p>${sub}</p></div>
     <div class="mbtns">${btns}</div>
     ${reviewBlock()}
-    <div class="mcard"><h3>Match stats</h3>${mendStats()}</div>
+    ${S.g.pg?pgEndStats():`<div class="mcard"><h3>Match stats</h3>${mendStats()}</div>`}
     <div class="mcard"><div class="mhh"><h3>Where the darts landed</h3>${np()>1?`<div class="seg sm">${S.g.names.map((nm,i)=>`<button data-a="mhp" data-v="${i}" class="${S.mhp===i?'on':''}">${esc(isBot(i)?plainName(nm).split(' ').pop():nm)}</button>`).join('')}</div>`:''}</div><div class="mheat">${matchHeat(S.mhp)}</div></div>
-    <div class="mcard"><h3>Scoring</h3>${matchGraph()}</div>
+    ${S.g.pg?'':`<div class="mcard"><h3>Scoring</h3>${matchGraph()}</div>`}
     ${wrongDartsBlock()}
     ${BETA?`<p class="note mfoot">More stats are coming. Your stats carry over from the beta.</p>`:''}
   </div></div>`;
@@ -4940,13 +5122,14 @@ function overlay2(l){
   if(S.walk)return walkView();
   if(S.clip&&REC.blob)return clipView();
   if(S.fix!=null){const d=S.cur[S.fix];return `<div class="ov"><div class="card"><h2>Correct dart ${S.fix+1}</h2><p class="note">Camera read <b style="color:var(--yellow)">${d?label(d):''}</b>. Tap what it really was.</p>${dartPad('fix',S.fixMult)}<div class="row"><button data-a="fixclose">Cancel</button></div></div></div>`;}
-  if(S.menu)return `<div class="ov"><div class="card"><h2>Match stats</h2>${statsTable()}
+  if(S.menu)return `<div class="ov"><div class="card"><h2>${S.g.pg?PGDEF[S.g.pg].name:'Match stats'}</h2>${S.g.pg?'':statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
-    <div class="row"><button data-a="sumcard">Match summary</button>${S.mode==='cam'?'<button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
+    <div class="row">${S.g.pg?'':'<button data-a="sumcard">Match summary</button>'}${S.mode==='cam'?'<button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
     <div class="row"><button data-a="closemenu">Back to game</button>${S.g.rr?'<button data-a="rrleave">Back to round robin</button>':S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
   if(S.ask)return `<div class="ov"><div class="card"><h2>Checked out ${S.ask.total}</h2><p class="note">How many darts did the finish take?</p>
     <div class="row">${[1,2,3].map(k=>`<button class="num" data-a="askn" data-v="${k}" ${k<S.ask.min?'disabled':''} style="font-size:22px">${k} dart${k>1?'s':''}</button>`).join('')}</div>
     <div class="row"><button data-a="undo">Cancel</button></div></div></div>`;
+  if(S.g.pg&&l.winner!=null)return pgEnd(l);
   if(l.winner!=null){
     const w=l.winner,mw=matchWinner(),last=l.visits[l.visits.length-1];
     const dl=l.visits.filter(v=>v.p===w).reduce((a,v)=>a+v.n,0);
@@ -5009,7 +5192,7 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,legal:viewLegal,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
   if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
@@ -5094,12 +5277,18 @@ app.addEventListener('click',e=>{
     case 'admf':ADM.f=v;break;
     case 'admmetric':ADM.metric=v;break;
     case 'admcsv':admCSV();return;
+    case 'wlrefresh':ADM.wl=null;break;
+    case 'wlcsv':{const rows=[['Email','Name','Source','Signed up']].concat((ADM.wl||[]).map(w=>[w.email,w.name||'',w.source||'',w.created_at]));const csv=rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='das-waitlist-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();return;}
     case 'admplan':{const[u,st,d]=v.split('|');if(st==='lifetime'){const n=prompt('Note for this person (optional)','Friend');admSet(u,st,0,n||null);}else admSet(u,st,+d);return;}
     case 'recover':S.menu=false;S.calib=false;S.debug=false;S.fix=null;S.walk=null;S.clip=false;S.screen=LINK.role&&LINK.role!=='host'?S.screen:'home';break;
     case 'recoverx':location.reload();return;
     case 'delacct':{if(!confirm('Delete your account and all its data? This cannot be undone.'))break;if(!confirm('Really delete everything? Your stats, friends and saved clips will be gone for good.'))break;
       (async()=>{try{const r=await CLOUD.sb.rpc('das_delete_me');if(r.error)throw r.error;try{store.set(LKEY,null);}catch(e){}await CLOUD.sb.auth.signOut();S.guest=false;S.screen='landing';CLOUD.msg='Your account has been deleted.';}catch(e){CLOUD.msg='Could not delete the account: '+(e.message||e);}render();})();break;}
     case 'legal':S.legalTab=v;S.screen='legal';break;
+    case 'pgpick':S.pgPick=v;S.screen='pgsetup';break;
+    case 'pgstart':{const D=PGDEF[S.pgPick||'cricket'],fr=D.max===1?[S.cfg.friends[0]]:S.cfg.friends.slice(0,D.max);
+      const names=fr.map((n,i)=>(n||'').trim()||(D.max===1?'You':'Player '+(i+1)));
+      preGame(()=>startMatch({names,bots:{},start:0,dbl:true,first:1,sets:0,training:'pg',pg:S.pgPick||'cricket'}));break;}
     case 'legaltab':S.legalTab=v;break;
     case 'cloudretry':CLOUD.online=true;CLOUD.msg='';cloudLoad();setTimeout(render,1500);break;
     case 'goreg':S.screen='account';CLOUD.tab='register';CLOUD.msg='';break;
@@ -5273,7 +5462,7 @@ app.addEventListener('click',e=>{
           S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1};
           if(smp)smp.corrected=label(S.cur[k]);
         }
-        S.await=!!evalDarts(S.cur,remOf(curP()));
+        S.await=S.g.pg?S.cur.length?pgStop():false:!!evalDarts(S.cur,remOf(curP()));
       }
       S.fix=null;break;
     }
