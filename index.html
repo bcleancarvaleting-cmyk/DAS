@@ -1704,6 +1704,17 @@ html[data-theme=dark] body:not([data-page=game]) #app>.appbar{background:#fff!im
 .kaim{margin:8px 0 0;padding:10px 14px;border-radius:12px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.5);color:#ffe9a6;font:700 14px/1.35 var(--fu)}
 .kaim.kill{background:rgba(255,70,90,.12);border-color:rgba(255,74,94,.55);color:#ffc1c9}
 .kbadge{background:#ff4a5e;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px;letter-spacing:.06em}
+
+.krow{display:grid;grid-template-columns:1fr 44px auto auto;gap:8px;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.07);font:700 13px var(--fu);color:#cfd8ec}
+.krow.on{background:linear-gradient(90deg,#1e5fd0,#0b2a63);color:#fff}.krow.out{opacity:.35;text-decoration:line-through}
+.krow .kn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.krow .kd{font-size:16px;font-weight:800;text-align:center}.krow .ks{font-size:11px;opacity:.85}
+.klist{border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:rgba(4,7,13,.7);max-height:200px;overflow-y:auto}
+.krow .hrt i{font-style:normal;color:#ff4a5e;font-size:12px}.krow .hrt i.x{color:#3a4560}
+.kchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.kchips span{background:rgba(255,74,94,.22);border-radius:8px;padding:3px 8px;font-size:12px;color:#fff}
+.bigboard .aimn{font:800 6.5px var(--fu);fill:#fff;paint-order:stroke;stroke:#000;stroke-width:1.4px;pointer-events:none}
+html body.pol #app .hp-menu nav button.hp-mi{display:flex!important;align-items:baseline;justify-content:flex-start!important;gap:14px;text-align:left!important;font:800 19px var(--fd)!important;padding:13px 2px!important;letter-spacing:.03em}
+html body.pol #app .hp-menu nav button.hp-mi small{font:700 10px var(--fu);color:#4c8dff;letter-spacing:.1em;width:20px;flex:none}
+html body.pol #app .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
 </style>
 
 <script>
@@ -2919,7 +2930,7 @@ function viewSetup(){
     <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
     <div class="blk"><h3>Opponent</h3><div class="seg"><button data-a="opp" data-v="0" class="${!bot?'on':''}">Friends &amp; family</button><button data-a="opp" data-v="1" class="${bot?'on':''}">Play a bot</button></div></div>
     <div class="blk"><h3>${bot?'Your name':'Players'}</h3>
-      ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="${bot?'Your name':'Player '+(i+1)+' name'}" maxlength="16">${!bot&&list.length>1?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
+      ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i%4]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="${bot?'Your name':'Player '+(i+1)+' name'}" maxlength="16">${!bot&&list.length>1?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
       ${!bot&&list.length<4?`<button class="ghost" data-a="addp">+ Add player</button>`:''}
       ${(()=>{const r=(store.get(RNKEY)||[]).filter(n=>!list.some(m=>(m||'').toLowerCase()===n.toLowerCase())).slice(0,8);return r.length?`<p class="note fmtl">Played before. Tap to add, no account needed:</p><div class="filters">${r.map(n=>`<button data-a="recentname" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'<p class="note fmtl">Mates don’t need an account. Just type their name.</p>';})()}
     </div>
@@ -3007,7 +3018,7 @@ const LART=(()=>{
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
 const HPFAQ=[['Is it really free?','Yes. The Free plan is always free and includes camera scoring, with no ads. Plus is optional and not available yet.'],['Where do I put my phone?','On a stand facing the board, straight on, so the whole board is in view. The app lines itself up, rings the board green and dings when it is ready.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['How accurate is the camera?','It reads most darts on its own and we are tuning it all through the beta. If it gets one wrong, tap that dart and pick the right segment in one tap.'],['What if a dart bounces out?','If a dart drops out, or is missing when you pull your darts, it shows as a bounce out and counts as thrown, so it cannot be retaken.'],['Can I play without the camera?','Yes. Every game can be scored by hand with the on-screen board and number pad.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
-const HPUPD=[['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to four, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
+const HPUPD=[['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to ten, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
 const HPM={x01:'The classic. 501 or 301, double out, one to four players, with every dart scored by the camera.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',killer:'Claim a number, hit your own double to become a Killer, then take other players’ lives by hitting their doubles. The board shows you where to aim. Last one standing wins.',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
 function viewLanding(){
   const row=(i,t,d)=>`<div class="hp-row"><span class="hp-ic">${ico(i)}</span><div><b>${t}</b><span>${d}</span></div></div>`;
@@ -3060,10 +3071,9 @@ function viewLanding(){
     <section class="hp-final"><h2>Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button></section>
     <div class="lfoot2"><button data-a="nav" data-v="contact">Contact</button><button data-a="nav" data-v="updates">Updates</button><button data-a="legal" data-v="privacy">Privacy</button><button data-a="legal" data-v="terms">Terms</button></div>
   </div>
-  <div class="lsticky"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></div>
   <div class="hp-menu" id="hpmenu" hidden><div class="hp-mtop"><img src="das-header-icon.png" alt=""><button data-a="hpmenu" aria-label="Close menu">✕</button></div>
-    <nav>${[['how','How it works'],['modes','Game modes'],['features','Features'],['plans','Plans'],['app-get','Get the app'],['faq','FAQ']].map(([id,l])=>`<button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="hpgo" data-v="${id}">${l}</button>`).join('')}
-      <button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="updates">Updates</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="contact">Contact</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="privacy">Privacy</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="terms">Terms</button></nav>
+    <nav>${[['how','How it works'],['modes','Game modes'],['features','Features'],['plans','Plans'],['app-get','Get the app'],['faq','FAQ']].map(([id,l],i)=>`<button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="hpgo" data-v="${id}"><small>0${i+1}</small>${l}</button>`).join('')}
+      <button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="updates"><small>07</small>Updates</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="nav" data-v="contact"><small>08</small>Contact</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="privacy"><small>09</small>Privacy</button><button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="legal" data-v="terms"><small>10</small>Terms</button></nav>
     <div class="hp-mcta"><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div></div>`;
 }
 
@@ -3466,7 +3476,7 @@ function viewAdmin(){
   if(T==='over')body=`
     <div class="akpis">
       ${kpi('Downloads',num(K.downloads??o.installs),`${num(K.devices??o.devices)} devices opened the app`,'down')}
-      ${kpi('Darts thrown',num(K.darts),K.darts_7d!=null?`+${num(K.darts_7d)} this week`:'', 'target')}
+      ${kpi('Darts thrown',num(K.darts),(K.darts_7d!=null?`+${num(K.darts_7d)} this week`:'')+(accP!=null?` · ${accP}% read right`:''), 'target')}
       ${kpi('Revenue',gbp(K.mrr??0),PAY_ON?`${num(K.paying??o.paying)} on Plus · per month`:'Payments switch on after beta','card')}
       ${kpi('Accuracy',accP==null?'–':accP+'%',K.cam_darts?`${num(K.cam_fixed)} of ${num(K.cam_darts)} camera darts corrected`:A.darts?`${A.fixed} of ${A.darts} corrected, 30 days`:'No camera darts yet','play')}
       ${kpi('Registrations',num(K.users??o.users),`+${num(K.new_7d??o.new_7d)} this week · +${num(K.new_1d??0)} today`,'users')}
@@ -3474,7 +3484,7 @@ function viewAdmin(){
     </div>
     <div class="akpis sm">
       ${kpi('Active today',n(o.active_1d),o.active_7d!=null?`${o.active_7d} this week`:'')}
-      ${kpi('Games played',num(K.games),K.games_7d!=null?`+${num(K.games_7d)} this week`:'')}
+      ${kpi('Games played',num(K.games),K.games_7d!=null?`+${num(K.games_7d)} this week · +${num(K.games_1d||0)} today`:'')}
       ${kpi('Wrong-dart reports',num(K.reports),'Players corrected a dart')}
       ${kpi('Referrals',num(K.referrals),'Sign-ups with a referrer')}
     </div>
@@ -3537,7 +3547,7 @@ const PGDEF={
   cricket:{name:'Cricket',min:1,max:4,blurb:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it too.'},
   atc:{name:'Around the clock',min:1,max:4,blurb:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.'},
   one21:{name:'121',min:1,max:1,blurb:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?'},
-  killer:{name:'Killer',min:2,max:4,blurb:'Claim a number, hit your own double to become a Killer, then hit other players’ doubles to take their three lives. Last one standing wins.'},
+  killer:{name:'Killer',min:2,max:10,blurb:'Claim a number, hit your own double to become a Killer, then hit other players’ doubles to take their three lives. Last one standing wins.'},
   bobs:{name:'Bob’s 27',min:1,max:1,blurb:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.'}
 };
 const cl=o=>JSON.parse(JSON.stringify(o));
@@ -3616,9 +3626,9 @@ function killerAim(){
   if(st.win>=0)return {text:'',hl:[]};
   if(st.phase==='claim')return {text:st.num[p]>0?'Waiting for the others to claim a number.':'Claim your number. Hit any number nobody has yet and it is yours.',hl:[]};
   const n=st.num[p];
-  if(!st.k[p])return {text:`Hit double ${n} to become a Killer.`,hl:[{n,cls:'self'}]};
+  if(!st.k[p])return {text:`Hit double ${n} to become a Killer.`,hl:[{n,cls:'self',name:'YOU'}]};
   const foes=ns.map((nm,i)=>i).filter(i=>i!==p&&st.lives[i]>0);
-  return {text:'You are a Killer. Hit a double to take a life: '+foes.map(i=>`D${st.num[i]} ${firstName(ns[i])}`).join(', ')+'.',hl:foes.map(i=>({n:st.num[i],cls:'kill'}))};
+  return {text:'You are a Killer. Aim for a double to take a life:',hl:foes.map(i=>({n:st.num[i],cls:'kill',name:firstName(ns[i])})),chips:foes.map(i=>`<b>D${st.num[i]}</b> ${esc(firstName(ns[i]))}`)};
 }
 function pgFold(withCur){
   const M=PGM[S.g.pg];let st=M.init(np());
@@ -3680,10 +3690,15 @@ function pgCards(){
   const g=S.g.pg,st=pgFold(true),p=curP(),n=np(),ns=S.g.names;
   if(g==='cricket')return crkHtml(st,p);
   const card=(i,srem,tail,sm)=>{const on=i===p;return `<div class="scard ${on?'on':''} c${i%4}"><div class="sn"><span class="sav">${esc((ns[i].trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)}${esc(ns[i])}</b></div><div class="sr"><span class="srem num">${srem}</span><span class="slegs">${tail||''}</span></div><div class="sm">${sm}</div></div>`;};
+  if(g==='killer'&&n>4){const a=killerAim();
+    const rows=ns.map((nm,i)=>{const hearts=[0,1,2].map(k=>`<i class="${k<st.lives[i]?'':'x'}">♥</i>`).join('');
+      const stt=st.lives[i]<=0?'Out':st.phase==='claim'?(st.num[i]?'Ready':'Needs a number'):st.k[i]?'<b class="kbadge">KILLER</b>':'Hit own double';
+      return `<div class="krow ${i===p?'on':''} ${st.lives[i]<=0?'out':''} c${i%4}"><span class="kn">${esc(nm)}</span><span class="kd num">${st.num[i]?'D'+st.num[i]:'?'}</span><span class="ks">${stt}</span><span class="hrt">${st.lives[i]>0?hearts:''}</span></div>`;}).join('');
+    return `<div class="klist">${rows}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}${a.chips?`<div class="kchips">${a.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`:''}`;}
   if(g==='killer'){const a=killerAim();
     return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const hearts=[0,1,2].map(k=>`<i class="${k<st.lives[i]?'':'x'}">♥</i>`).join('');
       const sub=st.lives[i]<=0?'<span>Out</span>':st.phase==='claim'?`<span>${st.num[i]?'Number claimed':'Needs a number'}</span>`:`<span>${st.k[i]?'<b class="kbadge">KILLER</b>':'Hit your double'} · <span class="hrt">${hearts}</span></span>`;
-      return card(i,st.num[i]?'D'+st.num[i]:'?',st.lives[i]>0&&st.phase==='play'?'':'',sub);}).join('')}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}</div>`:''}`;}
+      return card(i,st.num[i]?'D'+st.num[i]:'?',st.lives[i]>0&&st.phase==='play'?'':'',sub);}).join('')}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}${a.chips?`<div class="kchips">${a.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`:''}`;}
   if(g==='atc')return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const t=st.t[i];const dots=[...Array(21)].map((_,k)=>`<i class="${k+1<t?'h':k+1===t?'c':''}"></i>`).join('');
     return card(i,t>21?'✓':t===21?'Bull':t,'',`<span>${st.d[i]} darts · ${st.h[i]} hit</span><span class="atcd">${dots}</span>`);}).join('')}</div>`;
   if(g==='one21'){const left=Math.max(0,9-st.used),hearts=[0,1,2].map(k=>`<i class="${k<st.lives?'':'x'}">♥</i>`).join('');
@@ -4389,7 +4404,22 @@ function breakdown(p){
   return{segs,dbl,bands,legs,visits:S.legs.reduce((a,l)=>a+l.visits.filter(v=>v.p===p).length,0)};
 }
 function camCount(k){if(!S.legs||!S.legs.length)return;const p=curP(),C=S.camStat=S.camStat||{},x=C[p]=C[p]||{n:0,c:0};x[k]++;}
+const PLAYLOGGED={};let PLAYT=null;
+function logPlay(){
+  try{
+    if(!CLOUD.sb||!S.matchId||!S.g)return;
+    let darts=0,cam=0,fixed=0;
+    for(const l of S.legs)for(const v of l.visits){if(v.skip)continue;const ds=v.darts;
+      if(ds&&ds.length){for(const d of ds){if(d.bo)continue;darts++;if(d.cam){cam++;if(d.fx)fixed++;}}}else darts+=v.n||0;}
+    const key=darts+'/'+cam+'/'+fixed;
+    if(darts<3||PLAYLOGGED[S.matchId]===key)return;
+    const id=S.matchId,g=S.g.pg||(S.g.training||'x01');
+    clearTimeout(PLAYT);
+    PLAYT=setTimeout(()=>{PLAYLOGGED[id]=key;CLOUD.sb.rpc('das_log_play',{p_match:deviceId()+'_'+id,p_device:deviceId(),p_game:g,p_darts:darts,p_cam:cam,p_fixed:fixed}).then(()=>{},()=>{});},3000);
+  }catch(e){}
+}
 function recordMatch(){
+  logPlay();
   if(S.g&&S.g.pg){pgRecord();return;}
   const mw=matchWinner();if(!S.matchId||!S.legs.some(l=>l.visits.length))return;
   const h=localHist(),now=new Date();
@@ -5282,7 +5312,8 @@ function dartPin(q,i,fresh){
 }
 function bigBoard(list,hl){
   const n=list.length,fresh=n>LASTDARTS&&n>0;LASTDARTS=n;
-  const aim=(hl||[]).map(h=>`<path class="aim ${h.cls}" d="${aimWedge(h.n,'D')}"/>`).join('');
+  const aim=(hl||[]).map(h=>{let t='';const i=ORDER.indexOf(h.n);if(h.name&&i>=0){const k=92/170,a=i*18*Math.PI/180,r=134*k;t=`<text class="aimn" x="${(r*Math.sin(a)).toFixed(1)}" y="${(-r*Math.cos(a)).toFixed(1)}" text-anchor="middle" dominant-baseline="central" transform="rotate(${i*18>90&&i*18<270?i*18+180:i*18} ${(r*Math.sin(a)).toFixed(1)} ${(-r*Math.cos(a)).toFixed(1)})">${esc(h.name.slice(0,6))}</text>`;}
+    return `<path class="aim ${h.cls}" d="${aimWedge(h.n,'D')}"/>${t}`;}).join('');
   return `<svg class="bigboard" viewBox="-108 -108 216 216" aria-label="Dartboard">${BOARD_BASE}${aim}${list.map((q,i)=>q?dartPin(q,i,fresh&&i===n-1):'').join('')}</svg>`;
 }
 function scoreCards(){
