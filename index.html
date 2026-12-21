@@ -1385,6 +1385,9 @@ body.pol #app .dlrow{display:flex;gap:12px;align-items:center}
 body.pol #app .dlrow img{width:56px;height:56px;border-radius:13px}
 body.pol #app .dlrow small{display:block;color:#B8C9E6}
 body.pol #app .dlbox ol{margin:0;padding-left:22px;display:grid;gap:6px;color:#E6EEFB;font-size:15px}
+
+.soonb{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;background:#ffd23f;color:#04070D;font:800 11px var(--fu);letter-spacing:.1em;text-transform:uppercase}
+.lplan .yr{margin:-4px 0 4px;font-weight:700;color:#BFD9FF}
 </style>
 
 <script>
@@ -1917,7 +1920,7 @@ const TRIALKEY='darts-trial-v1',TRIAL_MAX=5;
 const trialUsed=()=>store.get(TRIALKEY)||0,trialLeft=()=>Math.max(0,TRIAL_MAX-trialUsed());
 const isGuest=()=>!CLOUD.user&&CLOUD.online!==false;
 const PAY_ON=false;   /* switch on once Stripe is connected: then Pro sign-up goes live */
-const PRICE='£12.99',PRICE_Y='';  /* DAS Plus */
+const PRICE='£12.99',PRICE_Y='£116.91';  /* DAS Plus */
 /* Free tier: play fully for free. Pro: the extras. While PAY_ON is false (Stripe not connected yet) nobody is limited. */
 const isPro=()=>{const s=CLOUD.sub;if(!s)return true;if(s.status==='active'||s.status==='lifetime')return true;return s.status==='trialing'&&new Date(s.trial_ends_at)>Date.now();};
 const BETA=true;
@@ -2649,10 +2652,10 @@ function viewLanding(){
       <h1 class="num">Pick up your phone.<br>Play darts.</h1>
       <p>Point your phone at the board and every dart is scored and called out instantly. Play mates at the same board, take on bots from pub player to world class, or practise on your own.</p>
       <div class="lcta"><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button><button data-a="nav" data-v="account">Already signed up? Log in</button></div>
-      <p class="lprice">${BETA?'Free plan always. DAS Plus (optional) adds a better experience and online games.':`DAS Free forever. DAS Plus ${PRICE} a month.`}</p>
+      <p class="lprice">${BETA?'Free plan always. DAS Plus (coming soon) adds a better experience and online games.':`DAS Free forever. DAS Plus ${PRICE} a month or ${PRICE_Y} a year, coming soon.`}</p>
     </section>
     <div class="lstrip"><div><b>10</b><span>bot levels</span></div><div><b>501</b><span>301 · 101</span></div><div><b>FREE</b><span>always*</span></div></div>
-    <p class="lfoot">*Free plan always. DAS Plus is optional, for a better experience and online games.</p>
+    <p class="lfoot">*Free plan always. DAS Plus is coming soon and optional, for a better experience and online games.</p>
     <h2 class="lsec">How it works</h2>
     <ol class="lsteps"><li><b>1</b><span><strong>Prop up your phone</strong>Put it on a stand facing the board.</span></li><li><b>2</b><span><strong>Let it line up</strong>DAS finds the board and rings it green.</span></li><li><b>3</b><span><strong>Throw</strong>Every dart is scored and called out. Or score yourself, your choice.</span></li></ol>
     <h2 class="lsec">Everything at your oche</h2>
@@ -2670,7 +2673,7 @@ function viewLanding(){
     <h2 class="lsec">Plans</h2>
     <div class="lplans">
       <div class="lplan"><h3>DAS Free</h3><span class="pr">£0 <small style="font:500 14px var(--fu)">free forever</small></span><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul></div>
-      <div class="lplan plus smoke"><h3>DAS Plus</h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and full match history</li><li>One free entry into the monthly main tournament</li><li>Monthly tournaments with cash and darts kit prizes</li></ul><p style="margin:6px 0 0;font-size:13px">Coming after beta.</p></div>
+      <div class="lplan plus smoke"><h3>DAS Plus <span class="soonb">Coming soon</span></h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><p class="yr">or ${PRICE_Y} per year</p><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and full match history</li><li>One free entry into the monthly main tournament</li><li>Monthly tournaments with cash and darts kit prizes</li></ul><p style="margin:6px 0 0;font-size:13px">Coming soon. Not available yet.</p></div>
     </div>
     <section class="lfinal"><h2 class="num">Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="go bigcta" data-a="goreg">SIGN UP FOR BETA</button></section>
   </div>
@@ -3082,10 +3085,10 @@ function viewPlan(){
     ${BETA?`<div class="betanote">${ico('stats')}<span><b>Everyone in beta gets DAS Free.</b> Everything you need to play is unlocked. Stats are wiped for the full launch.</span></div>`:''}
     <section class="lplans">
       <div class="lplan ${!pro?'cur':''}"><h3>DAS Free</h3><span class="pr">£0</span><p class="note" style="margin:0">Free forever.</p><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul>${!pro?'<span class="curtag" style="justify-self:start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">Your plan</span>':''}</div>
-      <div class="lplan plus smoke"><h3>DAS Plus</h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>One free entry into the monthly main tournament</li></ul>
+      <div class="lplan plus smoke"><h3>DAS Plus <span class="soonb">Coming soon</span></h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><p class="yr">or ${PRICE_Y} per year</p><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>One free entry into the monthly main tournament</li></ul>
         <hr class="glowline"><b>Tournaments</b><ul><li>Monthly competitive tournaments</li><li>Head-to-head against real players</li><li>Automatic results and leaderboards</li><li>Extra paid entries, cash and darts kit prizes</li></ul>
         ${s.status==='lifetime'?'<b>DAS Plus for life</b>':s.status==='active'?'<b>Your plan</b>':''}
-        ${pro?'':`<button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'} style="margin-top:8px">${PAY_ON?'Get DAS Plus':'Coming after beta'}</button>`}</div>
+        ${pro?'':`<button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'} style="margin-top:8px">${PAY_ON?'Get DAS Plus':'Coming soon'}</button>`}</div>
     </section>
     <section class="blk"><h3>Compare</h3><div class="cmp" role="table">
       <div class="cmprow head" role="row"><span></span><span>Free</span><span>Plus</span></div>
