@@ -1508,6 +1508,10 @@ body.pol #app .tile:disabled::after{background:linear-gradient(180deg,rgba(90,96
 body.pol #app .tile:disabled .tt,body.pol #app .tile:disabled .ts{color:#aeb4bd!important}
 body.pol #app .tile:disabled .soon{background:#4a5059!important;color:#e4e7eb!important}
 body.pol #app .tabbar button span{white-space:nowrap;font-size:11px}
+
+.flag{display:inline-block;vertical-align:-.18em;height:1em;width:1.5em;margin-right:.4em;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.4);flex:none}
+.sk-n .flag{height:20px;width:30px;margin-right:2px}
+.scard .sn b .flag{height:.95em;width:1.42em}
 </style>
 
 <script>
@@ -3731,7 +3735,7 @@ function viewAccount(){
     const p=CLOUD.profile,inc=CLOUD.requests.filter(r=>r.incoming),out=CLOUD.requests.filter(r=>!r.incoming);
     const needP='first_name' in p&&(!p.first_name||!p.last_name||!p.location);
     body=`${appearance()}${installHelp()}${needP?`<div class="blk"><h3>Finish your profile</h3><p class="note">Add your name and where you play from.</p><div class="aform"><div class="a2"><label>First name<input id="pfirst" maxlength="30" value="${esc(p.first_name||'')}"></label><label>Last name<input id="plast" maxlength="30" value="${esc(p.last_name||'')}"></label></div><label>Location<input id="ploc" maxlength="60" placeholder="Town or city" value="${esc(p.location||'')}"></label><button class="go" data-a="psave">Save</button></div></div>`:''}${profileCard(p,true)}<p class="note">Other players see your photo, bio and these stats on your profile.</p>
-    <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select></div><h3 style="margin-top:10px">Country / flag</h3><p class="note">Shown next to your name on the scoreboard and in highlight clips.</p><div class="row"><select id="ctrysel" aria-label="Country">${countryOpts(myCountry()||'ENG')}</select><button data-a="favsave">Save</button></div></div>
+    <div class="blk"><h3>Favourite double</h3><p class="note">Your checkout routes aim to finish on this double, as long as it doesn’t cost you extra darts.</p><div class="row"><select id="favsel" aria-label="Favourite double">${favOpts(favRaw())}</select></div><h3 style="margin-top:10px">${flagHtml(myCountry()||'ENG')}Country / flag</h3><p class="note">Shown next to your name on the scoreboard and in highlight clips.</p><div class="row"><select id="ctrysel" aria-label="Country">${countryOpts(myCountry()||'ENG')}</select><button data-a="favsave">Save</button></div></div>
     <div class="blk"><h3>Invite mates</h3><p class="note">Share your link. Anyone who joins with it counts as your referral.</p><div class="row"><input readonly value="${esc(location.origin+location.pathname+'?ref='+p.username)}" aria-label="Your invite link" onclick="this.select()"><button data-a="refshare">Share</button></div></div>
     <div class="blk"><h3>Friends</h3>
       ${inc.length?`<p class="note">Friend requests</p>${inc.map(f=>`<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="facc" data-v="${f.id}">Accept</button><button data-a="frem" data-v="${f.id}">Decline</button></div>`).join('')}`:''}
@@ -4301,9 +4305,9 @@ function drawBugCanvas(x,W,H){
     const rg=x.createLinearGradient(X+w,0,X+w-numW,0);rg.addColorStop(0,opp?oc+'61':'rgba(30,123,255,.38)');rg.addColorStop(1,'rgba(4,7,13,0)');x.fillStyle=rg;x.fillRect(X+w-numW,ry,numW,rowH);
     if(i){x.fillStyle='rgba(120,170,255,.28)';x.fillRect(X,ry,w,1);}
     if(i===p){x.fillStyle='#fff';x.beginPath();x.moveTo(X+8*k,ry+rowH/2-7*k);x.lineTo(X+17*k,ry+rowH/2);x.lineTo(X+8*k,ry+rowH/2+7*k);x.fill();}
-    const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm,fl=flagOf(i);
+    const show=isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm,fl=flagCode(i);
     x.save();shadow();x.textAlign='left';x.fillStyle='#fff';let nx=X+26*k;
-    if(fl){x.font=`${22*k}px ${F}`;x.fillText(fl,nx,ry+rowH/2+1);nx+=32*k;}
+    if(fl){const fi=flagImg(fl);if(fi&&fi.complete&&fi.naturalWidth){const fh=22*k,fw=fh*1.5;x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=3*k;x.drawImage(fi,nx,ry+rowH/2-fh/2,fw,fh);x.restore();}nx+=40*k;}
     x.font=`800 ${23*k}px ${F}`;x.fillText(show,nx,ry+rowH/2+1);x.restore();
     const rem=i===p?remOf(i)-curSum():remOf(i);
     x.save();shadow();x.textAlign='center';x.fillStyle='#fff';x.font=`700 ${24*k}px ${F}`;
@@ -4507,16 +4511,70 @@ function checkoutText(){
   return `<em>Throwing</em>${esc(S.g.names[p])}`;
 }
 const COUNTRIES=[['ENG','England'],['SCO','Scotland'],['WAL','Wales'],['NIR','Northern Ireland'],['IE','Ireland'],['NL','Netherlands'],['DE','Germany'],['BE','Belgium'],['AU','Australia'],['NZ','New Zealand'],['US','United States'],['CA','Canada'],['FR','France'],['ES','Spain'],['IT','Italy'],['PT','Portugal'],['SE','Sweden'],['NO','Norway'],['DK','Denmark'],['FI','Finland'],['PL','Poland'],['AT','Austria'],['CH','Switzerland'],['CZ','Czechia'],['HU','Hungary'],['LT','Lithuania'],['LV','Latvia'],['ZA','South Africa'],['PH','Philippines'],['JP','Japan'],['SG','Singapore'],['HK','Hong Kong'],['AE','UAE'],['IN','India'],['BR','Brazil'],['MX','Mexico'],['AR','Argentina']];
-const SUBFLAG={ENG:'gbeng',SCO:'gbsct',WAL:'gbwls'};
-const flagEmoji=c=>{if(!c)return '';if(c==='GB')c='ENG';if(c==='NIR')return String.fromCodePoint(127468,127463);if(SUBFLAG[c])return String.fromCodePoint(127988)+[...SUBFLAG[c]].map(ch=>String.fromCodePoint(917504+ch.charCodeAt(0))).join('')+String.fromCodePoint(917631);return /^[A-Z]{2}$/.test(c)?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):'';};
-const countryOpts=sel=>COUNTRIES.map(([c,n])=>`<option value="${c}" ${c===sel?'selected':''}>${flagEmoji(c)} ${n}</option>`).join('');
+/* ---------- drawn flags (no emoji): 3:2 vectors ---------- */
+const FLAG_STAR=(cx,cy,r,n,ir)=>{const pts=[];for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rr=i%2?(ir||r*.4):r;pts.push((cx+Math.cos(a)*rr).toFixed(2)+','+(cy+Math.sin(a)*rr).toFixed(2));}return pts.join(' ');};
+const FLAG_UJ=(x,y,w,h)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 60 30" preserveAspectRatio="none"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2.6"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></svg>`;
+const FH=(a,b,c)=>`<rect width="30" height="6.67" fill="${a}"/><rect y="6.67" width="30" height="6.67" fill="${b}"/><rect y="13.33" width="30" height="6.67" fill="${c}"/>`;
+const FV=(a,b,c)=>`<rect width="10" height="20" fill="${a}"/><rect x="10" width="10" height="20" fill="${b}"/><rect x="20" width="10" height="20" fill="${c}"/>`;
+const FLAGS={
+ENG:()=>`<rect width="30" height="20" fill="#fff"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="4"/>`,
+SCO:()=>`<rect width="30" height="20" fill="#005EB8"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="3.4"/>`,
+WAL:()=>`<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#00B140"/><path d="M6 14C7 9 10 6 13 8L16 4.5 15.5 8.5C18.5 8.5 22 10.5 23.5 14L20 12.8 22 16 18 14 17 17.5 15 14 11 16 9 14 6.5 15.5Z" fill="#D30731"/>`,
+NIR:()=>`<rect width="30" height="20" fill="#fff"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.6"/><polygon points="${FLAG_STAR(15,10,4.6,6,2.6)}" fill="#fff" stroke="#C8102E" stroke-width=".4"/><circle cx="15" cy="10" r="1.3" fill="#C8102E"/><path d="M12.8 5.3h4.4l-.5-1.6-1.2 1-1-1.4-1 1.4-1.2-1z" fill="#F2B705"/>`,
+IE:()=>FV('#169B62','#fff','#FF883E'),
+NL:()=>FH('#AE1C28','#fff','#21468B'),
+DE:()=>FH('#000','#DD0000','#FFCE00'),
+BE:()=>FV('#000','#FAE042','#ED2939'),
+FR:()=>FV('#0055A4','#fff','#EF4135'),
+IT:()=>FV('#009246','#fff','#CE2B37'),
+ES:()=>`<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>`,
+PT:()=>`<rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="3.6" fill="#FFE000"/><circle cx="12" cy="10" r="2" fill="#fff" stroke="#FF0000" stroke-width=".6"/>`,
+SE:()=>`<rect width="30" height="20" fill="#006AA7"/><path d="M11 0V20M0 10H30" stroke="#FECC00" stroke-width="4"/>`,
+NO:()=>`<rect width="30" height="20" fill="#BA0C2F"/><path d="M11 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M11 0V20M0 10H30" stroke="#00205B" stroke-width="3"/>`,
+DK:()=>`<rect width="30" height="20" fill="#C8102E"/><path d="M11 0V20M0 10H30" stroke="#fff" stroke-width="3.2"/>`,
+FI:()=>`<rect width="30" height="20" fill="#fff"/><path d="M10 0V20M0 10H30" stroke="#003580" stroke-width="4"/>`,
+PL:()=>`<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#DC143C"/>`,
+AT:()=>FH('#ED2939','#fff','#ED2939'),
+CH:()=>`<rect width="30" height="20" fill="#D52B1E"/><path d="M15 4.5V15.5M9.5 10H20.5" stroke="#fff" stroke-width="3.6"/>`,
+CZ:()=>`<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#D7141A"/><polygon points="0,0 15,10 0,20" fill="#11457E"/>`,
+HU:()=>FH('#CE2939','#fff','#477050'),
+LT:()=>FH('#FDB913','#006A44','#C1272D'),
+LV:()=>`<rect width="30" height="20" fill="#9E3039"/><rect y="8" width="30" height="4" fill="#fff"/>`,
+ZA:()=>`<rect width="30" height="10" fill="#E03C31"/><rect y="10" width="30" height="10" fill="#001489"/><path d="M0 0L11 10L0 20M11 10H30" fill="none" stroke="#fff" stroke-width="6.6"/><path d="M0 0L11 10L0 20M11 10H30" fill="none" stroke="#007749" stroke-width="3.6"/><polygon points="0,3.4 7,10 0,16.6" fill="#000" stroke="#FFB81C" stroke-width="1.1"/>`,
+AU:()=>`<rect width="30" height="20" fill="#00247D"/>${FLAG_UJ(0,0,15,10)}<polygon points="${FLAG_STAR(7.5,15.2,3.2,7,1.5)}" fill="#fff"/><polygon points="${FLAG_STAR(22.5,15.5,1.3,7,.6)}" fill="#fff"/><polygon points="${FLAG_STAR(19,8,1.2,7,.5)}" fill="#fff"/><polygon points="${FLAG_STAR(26,6,1.2,7,.5)}" fill="#fff"/><polygon points="${FLAG_STAR(22.5,2.5,1.2,7,.5)}" fill="#fff"/>`,
+NZ:()=>`<rect width="30" height="20" fill="#012169"/>${FLAG_UJ(0,0,15,10)}${[[22.5,4],[19.3,9],[25.7,8.2],[22.5,14.6]].map(([x,y])=>`<polygon points="${FLAG_STAR(x,y,1.5,5,.65)}" fill="#C8102E" stroke="#fff" stroke-width=".35"/>`).join('')}`,
+US:()=>`<rect width="30" height="20" fill="#fff"/>${[0,1,2,3,4,5,6].map(i=>`<rect y="${i*3.077}" width="30" height="1.538" fill="#B22234"/>`).join('')}<rect width="12" height="10.77" fill="#3C3B6E"/>${[0,1,2,3].map(r=>[0,1,2,3,4].map(c=>`<circle cx="${1.4+c*2.2+(r%2?1.1:0)}" cy="${1.5+r*2.4}" r=".5" fill="#fff"/>`).join('')).join('')}`,
+CA:()=>`<rect width="30" height="20" fill="#fff"/><rect width="7.5" height="20" fill="#D52B1E"/><rect x="22.5" width="7.5" height="20" fill="#D52B1E"/><path d="M15 4.2l1.3 2.8 1.6-.7-.7 3.6 2-1.8.5 1-.3.4 2.6 1.4-.7.7.3 1.2-3-.5-.2 1.4-.9-.9V16h-.9v-3.1l-.9.9-.2-1.4-3 .5.3-1.2-.7-.7 2.6-1.4-.3-.4.5-1 2 1.8-.7-3.6 1.6.7z" fill="#D52B1E"/>`,
+JP:()=>`<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/>`,
+SG:()=>`<rect width="30" height="10" fill="#EF3340"/><rect y="10" width="30" height="10" fill="#fff"/><circle cx="7" cy="5" r="3.6" fill="#fff"/><circle cx="8.4" cy="5" r="3.2" fill="#EF3340"/>${[[11,2.6],[13,4.2],[12.3,6.6],[9.8,6.6],[9,4.2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".6" fill="#fff"/>`).join('')}`,
+HK:()=>`<rect width="30" height="20" fill="#DE2910"/><polygon points="${FLAG_STAR(15,10,5.2,5,1.2)}" fill="#fff"/><circle cx="15" cy="10" r="1" fill="#DE2910"/>`,
+AE:()=>`<rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#00732F"/><rect y="13.33" width="30" height="6.67" fill="#000"/><rect width="7.5" height="20" fill="#FF0000"/>`,
+IN:()=>`<rect width="30" height="6.67" fill="#FF9933"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect y="13.33" width="30" height="6.67" fill="#138808"/><circle cx="15" cy="10" r="2.5" fill="none" stroke="#000080" stroke-width=".5"/><circle cx="15" cy="10" r=".5" fill="#000080"/>`,
+BR:()=>`<rect width="30" height="20" fill="#009C3B"/><polygon points="15,2 27.5,10 15,18 2.5,10" fill="#FFDF00"/><circle cx="15" cy="10" r="4.4" fill="#002776"/><path d="M10.7 9.2C13.5 8 17.5 8.5 19.3 11" stroke="#fff" stroke-width=".8" fill="none"/>`,
+MX:()=>`<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#006847"/><rect x="20" width="10" height="20" fill="#CE1126"/><circle cx="15" cy="10" r="2.6" fill="#8C6D2B"/>`,
+AR:()=>`<rect width="30" height="20" fill="#74ACDF"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><circle cx="15" cy="10" r="1.9" fill="#F6B40E"/>`,
+PH:()=>`<rect width="30" height="10" fill="#0038A8"/><rect y="10" width="30" height="10" fill="#CE1126"/><polygon points="0,0 14,10 0,20" fill="#fff"/><circle cx="4.5" cy="10" r="2" fill="#FCD116"/>`
+};
+FLAGS.GB=FLAGS.ENG;
+const flagSvgInner=c=>{const f=FLAGS[c==='GB'?'ENG':c];return f?f():'';};
+const flagHtml=c=>{const m=flagSvgInner(c);return m?`<svg class="flag" viewBox="0 0 30 20" role="img" aria-label="${c} flag">${m}</svg>`:'';};
+const FLAGIMG={};
+function flagImg(c){
+  if(!c||!flagSvgInner(c))return null;
+  if(FLAGIMG[c])return FLAGIMG[c];
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 30 20" width="90" height="60">${flagSvgInner(c)}</svg>`);
+  return FLAGIMG[c]=im;
+}
+
+const countryOpts=sel=>COUNTRIES.map(([c,n])=>`<option value="${c}" ${c===sel?'selected':''}>${n}</option>`).join('');
 const myCountry=()=>{const c=(CLOUD.profile&&CLOUD.profile.country)||store.get('das-country')||'';return c==='GB'?'ENG':c;};
-function flagOf(i){
-  if(isBot(i))return flagEmoji(botNat(S.g.names[i]));
+function flagCode(i){
+  if(isBot(i))return botNat(S.g.names[i]);
   const nm=(S.g.names[i]||'').trim().toLowerCase();
   const me=CLOUD.profile&&nm===(CLOUD.profile.display_name||'').toLowerCase()||(!CLOUD.profile&&i===0);
-  return me?flagEmoji(myCountry()):'';
+  return me?myCountry():'';
 }
+const flagOf=i=>flagHtml(flagCode(i));
 const favRaw=()=>{const v=(CLOUD.profile&&CLOUD.profile.fav_double)||store.get('das-fav');return +v||20;};
 function favOf(i){
   const nm=(S.g.names[i]||'').trim().toLowerCase();
@@ -4558,7 +4616,7 @@ function bug(){
         <div class="sk-head"><span>${esc(head)}</span>${sets?'<span class="sk-lbl">Sets</span>':''}<span class="sk-lbl">Legs</span><span class="sk-lbl"></span></div>
         <div class="sk-body">
           <div class="sk-tabs2">${S.g.names.map((_,i)=>{const r=routeFor(i);return `<div class="sk-tab ${r?'':'off'} ${i===p?'on':''}">${r?esc(r):''}</div>`;}).join('')}</div>
-          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}"><i></i>${flagOf(i)?`<span class="sk-flag">${flagOf(i)}</span>`:''}<b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
+          <div class="sk-names">${S.g.names.map((nm,i)=>`<div class="sk-n ${i===p?'on':''} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}"><i></i>${flagOf(i)}<b>${esc(isBot(i)?(plainName(nm).split(' ').slice(-1)[0]||nm):nm)}</b><small>${pos(i)}</small><em style="background:${PCOL[i]}"></em></div>`).join('')}</div>
           <div class="sk-nums">${S.g.names.map((_,i)=>`<div class="sk-r ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(S.g.names[i])[0]}">${sets?`<span class="num">${setsWon(i)}</span>`:''}<span class="num">${sets?setLegs(i):legsWon(i)}</span><b class="num">${i===p?remOf(i)-curSum():remOf(i)}</b></div>`).join('')}</div>
         </div>
         <div class="sk-foot"><span>${esc(foot)}</span><img class="sk-logo" src="das-strip.png" alt="Darts Auto Scoring"></div>
@@ -4686,7 +4744,7 @@ function scoreCards(){
     const st=stats(i),on=i===p,rem=on?remOf(i)-curSum():remOf(i),r=routeFor(i);
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(on?S.cur.length:0);
     return `<div class="scard ${on?'on':''} c${i%4} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}">
-      <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)?flagOf(i)+' ':''}${esc(isBot(i)?plainName(nm):nm)}</b></div>
+      <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)}${esc(isBot(i)?plainName(nm):nm)}</b></div>
       <div class="sr"><span class="srem num">${rem}</span><span class="slegs">${S.g.sets?`<i title="Sets">${setsWon(i)}</i>`:''}<i title="Legs">${S.g.sets?setLegs(i):legsWon(i)}</i></span></div>
       <div class="sm">${st.darts?`Avg <b>${st.avg.toFixed(1)}</b>`:'Avg –'} · <span>${legDarts} darts</span></div>
       ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
