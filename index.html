@@ -1611,6 +1611,14 @@ body #app .appbar .blogo,html[data-theme=dark] body #app .appbar .blogo,html[dat
 body.pol #app .landing .lhero.smoke .lcta .go{background:#fff!important;color:#0B2352!important;border:0!important;box-shadow:0 10px 28px rgba(255,255,255,.22),0 2px 0 rgba(255,255,255,.6) inset;font-weight:900;letter-spacing:.02em}
 body.pol #app .landing .lhero.smoke .lcta button:not(.go){background:rgba(4,7,13,.78)!important;border:1.5px solid rgba(90,174,255,.75)!important;color:#fff!important;font-weight:800;backdrop-filter:blur(6px)}
 body.pol #app .landing .lfinal .go,body.pol #app .lsticky .go{background:#fff!important;color:#0B2352!important;border:0!important;font-weight:900;box-shadow:0 10px 28px rgba(0,0,0,.5)}
+
+/* Everything at your oche: full-width rows */
+html body.pol #app .landing .lfeat{grid-template-columns:1fr!important;gap:10px!important}
+html body.pol #app .landing .lfeat .lf{display:grid!important;grid-template-columns:44px 1fr;gap:3px 14px!important;align-items:start;padding:14px 16px!important;min-height:0}
+html body.pol #app .landing .lfeat .lf .lfi{grid-row:1/3;width:44px!important;height:44px!important;border-radius:12px}
+html body.pol #app .landing .lfeat .lf b{font-size:16px!important;align-self:end}
+html body.pol #app .landing .lfeat .lf>span:last-child{font-size:13.5px!important;line-height:1.45!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;grid-column:2}
+html body.pol #app .landing .lfeat .lf .lfart{width:110px;height:110px;right:-26px;bottom:-30px}
 </style>
 
 <script>
