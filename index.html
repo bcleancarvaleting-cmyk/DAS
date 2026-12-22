@@ -4646,7 +4646,7 @@ function viewAch(){
     <div class="achc"><span class="achcn">${coins}</span><small>Coins this month</small></div>
     <div class="achs"><div><b>${c.cur}</b><small>Day streak</small></div><div><b>${c.longest}</b><small>Best streak</small></div><div><b>${got}/${ACH.length}</b><small>Badges</small></div></div>
     <p class="achnote">Coins reset on ${nf}. Use them or lose them.</p></div>
-    <div class="achredeem dk"><div><b>Redeem coins for Plus</b><span>100 coins = £1 off Plus. The most you can save is £1 a month per account.</span><i class="achbar" style="margin-top:8px"><u style="width:${Math.min(100,coins)}%"></u></i><span>${Math.min(coins,100)} of 100 coins towards this month’s £1</span></div><em class="soonb">Coming soon</em></div>
+    <div class="achredeem dk"><div><b>Redeem coins for Plus</b><span>100 coins = £1 off. Save up to £5 a month, then pay the rest.</span><i class="achbar" style="margin-top:8px"><u style="width:${Math.min(100,coins/5)}%"></u></i><span>${Math.min(coins,500)} of 500 coins · £${(Math.min(coins,500)/100).toFixed(2)} off this month</span></div><em class="soonb">Coming soon</em></div>
     ${groups.map(g=>`<section class="blk achgrp dk"><h3>${g}</h3><div class="achgrid">${ACH.filter(a=>a[1]===g).map(a=>{const o=own[a[0]],pr=!o&&a[7]?a[7](c):null;return `<div class="achtile ${o?'on':''}"><span class="achbadge">${a[2]}</span><b>${a[3]}</b><small>${o?'Unlocked · +'+a[5]+' coins':a[4]}</small>${pr?`<i class="achbar"><u style="width:${Math.round(pr[0]/pr[1]*100)}%"></u></i><small>${pr[0]} of ${pr[1]}</small>`:o?'':`<small class="achwin">+${a[5]} coins</small>`}</div>`;}).join('')}</div></section>`).join('')}
   </div>`;
 }
