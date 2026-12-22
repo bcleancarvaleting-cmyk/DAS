@@ -1951,6 +1951,18 @@ html body.pol #app .dash .hero4 b{background:none!important}
  .gphone .gbar{grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr)}
  .gphone .gbar .gwrong{font-size:13px!important;padding:0 4px}
 }
+/* admin: clearer pill tabs and the player page */
+html body.pol #app .adm .atabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:6px;border-radius:999px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html body.pol #app .adm .atabs::-webkit-scrollbar{display:none}
+html body.pol #app .adm .atabs button{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:700;border:1.5px solid #2A3B57;background:#F7FAFF;color:#0A0F1A}
+html body.pol #app .adm .atabs button.on{background:linear-gradient(180deg,#3D95FF,#1E7BFF);border-color:#1E7BFF;color:#fff;box-shadow:0 4px 14px rgba(30,123,255,.35)}
+.pdhead{display:flex;gap:14px;align-items:center;margin-bottom:10px}
+.pdav{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1E7BFF,#0B4FC4);color:#fff;font:800 24px var(--fd)}
+.adm .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.adm .kvs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.adm .kvs .kv{padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
+.adm .kvs .kv small{display:block;color:var(--dim)}
+.pdrow{padding:10px 0;border-top:1px solid var(--line)}.pdrow:first-of-type{border-top:0}.pdrow p{margin:4px 0 0;font-size:14px;line-height:1.4}
 </style>
 
 <script>
@@ -3874,7 +3886,7 @@ async function admLoad(){
 async function admSet(uid,status,days,note){
   try{const r=await CLOUD.sb.rpc('admin_set_plan',{target:uid,new_status:status,add_days:days||0,new_note:note||null});if(r.error)throw r.error;toast('Plan updated');}
   catch(e){toast('Couldn’t update: '+(e.message||e),5000);}
-  admLoad();
+  admLoad();if(ADM.uopen)admUserLoad(ADM.uopen);
 }
 const fmtD=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'}):'–';
 const ago=d=>{if(!d)return 'never';const m=(Date.now()-new Date(d))/6e4;return m<2?'just now':m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';};
@@ -3925,7 +3937,46 @@ function admCalLog(){
       <div class="cltxt"><div class="clhead"><span class="cltag ${t[1]}">${t[0]}</span>${r.amount_mm!=null?`<b class="num">${(+r.amount_mm).toFixed(1)} mm</b>`:''}<small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div><p>${esc(r.reason)}</p></div></div>`;}).join('')||`<p class="note">${ADM.cl?'Nothing logged yet. Entries appear when players calibrate, change a score or a dart bounces out.':'Loading…'}</p>`}</div>
   </section>`;
 }
+async function admUserLoad(id){
+  ADM.udBusy=true;render();
+  try{const r=await CLOUD.sb.rpc('das_admin_user_detail',{p_uid:id});if(r.error)throw r.error;if(ADM.uopen===id)ADM.ud=r.data;ADM.udErr='';}
+  catch(e){ADM.udErr=e.message||String(e);}
+  ADM.udBusy=false;render();
+}
+function viewAdminUser(){
+  const d=ADM.ud,id=ADM.uopen;
+  const back=`${topBar('Player')}${homeNav()}`;
+  if(!d)return `${back}<div class="setup home2 shell-page wide adm"><button class="sm" data-a="admuserx">← All players</button>${ADM.udErr?`<div class="amsg err">${esc(ADM.udErr)}</div>`:`<p class="note">Loading this player…</p>`}</div>`;
+  const P=d.profile||{},pl=d.plan||{},T=d.totals||{},C=d.camera||{},A=d.activity||{};
+  const nm=[P.first_name,P.last_name].filter(Boolean).join(' ')||P.display_name||P.username||'Player';
+  const acc=C.darts>0?Math.round((1-C.fixed/C.darts)*1000)/10:null;
+  const grants=(d.grants||[]).filter(g=>new Date(g.ends_at)>new Date());
+  const plus=pl.status==='lifetime'||grants.length||pl.status==='active';
+  const kv=(k,v)=>`<div class="kv"><small>${k}</small><b>${v}</b></div>`;
+  const tile=(l,v,sub)=>`<div class="akpi"><span>${l}</span><b class="num">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  const ln=(t,b)=>`<div class="pdrow"><div class="clhead">${t}</div>${b?`<p>${b}</p>`:''}</div>`;
+  return `${back}<div class="setup home2 shell-page wide adm">
+    <div class="row tight"><button class="sm" data-a="admuserx">← All players</button><button class="sm" data-a="admuref">${ADM.udBusy?'Loading…':'Refresh'}</button></div>
+    ${ADM.udErr?`<div class="amsg err">${esc(ADM.udErr)}</div>`:''}
+    <section class="blk"><div class="pdhead"><span class="pdav">${esc((nm[0]||'?').toUpperCase())}</span><div><h2 style="margin:0">${esc(nm)}</h2><p class="note" style="margin:2px 0">@${esc(P.username||'?')} · ${esc(P.email||'')}</p><p class="note" style="margin:0">${P.location?esc(P.location)+' · ':''}${P.country?esc(P.country)+' · ':''}Joined ${fmtD(P.joined)}</p></div></div>
+      <div class="chips"><span class="cltag ${plus?'good':''}">${pl.status==='lifetime'?'Plus for life':plus?'Plus':'Free plan'}</span><span class="cltag ${P.confirmed?'good':'bad'}">${P.confirmed?'Email confirmed':'Email NOT confirmed'}</span>${P.referred_by?`<span class="cltag info">Referred by @${esc(P.referred_by)}</span>`:''}</div>
+      <div class="kvs">${kv('Last seen',ago(A.last_seen))}${kv('Last sign-in',ago(P.last_sign_in))}${kv('App opens',A.opens||0)}${kv('Devices',(d.devices||[]).length||'–')}</div></section>
+    <div class="akpis sm">${tile('Matches',T.matches||0)}${tile('Darts thrown',T.darts||0)}${tile('Camera darts',C.darts||0,`${C.games||0} camera games`)}${tile('Accuracy',acc==null?'–':acc+'%',C.darts?`${C.fixed} of ${C.darts} corrected`:'No camera darts yet')}</div>
+    <section class="blk"><h3>Membership</h3>
+      <p class="note">Plan: <b>${esc(pl.status||'free')}</b>${pl.note?' · '+esc(pl.note):''}${pl.trial_ends_at?' · trial/Plus ends '+fmtD(pl.trial_ends_at):''}</p>
+      ${grants.length?`<p class="note">Free Plus codes: ${grants.map(g=>`<b>${esc(g.code)}</b> until ${fmtD(g.ends_at)}`).join(', ')}</p>`:'<p class="note">No free Plus codes active.</p>'}
+      <div class="row"><button class="ok" data-a="admplan" data-v="${id}|trialing|7">+7 days Plus</button><button class="ok" data-a="admplan" data-v="${id}|trialing|30">+30 days Plus</button>${pl.status==='lifetime'?`<button data-a="admplan" data-v="${id}|trialing|0">Remove Plus for life</button>`:`<button data-a="admplan" data-v="${id}|lifetime|0">Plus for life</button>`}${(d.grants||[]).length?`<button data-a="admurmgrants">Remove free codes</button>`:''}</div></section>
+    <section class="blk"><h3>Troubleshooting: score changes</h3><p class="note">Every time this player corrected the camera. Tap a picture to see what the camera saw.</p>
+      <div class="cllist">${(d.changes||[]).map(r=>{const t=CL_T[r.kind]||[r.kind,''];return `<div class="clrow">${r.has_img?`<button class="climg" data-a="admuimg" data-v="${r.id}" style="display:grid;place-items:center;font-size:12px;font-weight:700">View picture</button>`:'<div class="climg none">No picture</div>'}<div class="cltxt"><div class="clhead"><span class="cltag ${t[1]}">${t[0]}</span>${r.amount_mm!=null?`<b class="num">${(+r.amount_mm).toFixed(1)} mm</b>`:''}<small>${ago(r.created_at)}</small></div><p>${esc(r.reason||'')}</p></div></div>`;}).join('')||'<p class="note">Nothing logged for this player.</p>'}</div></section>
+    <section class="blk"><h3>Recent matches</h3>${(d.matches||[]).map(m=>ln(`<span class="cltag ${m.won==='true'?'good':'bad'}">${m.won==='true'?'Won':'Lost'}</span><small>${ago(m.played_at)}</small>`,`${esc(m.mode||'')}${m.opp?' vs '+esc(m.opp):''} · ${m.start||''} · ${m.darts||0} darts${m.darts&&m.pts?' · avg '+(m.pts/m.darts*3).toFixed(1):''}${+m.t180?' · '+m.t180+' × 180':''}`)).join('')||'<p class="note">No matches yet.</p>'}</section>
+    <section class="blk"><h3>Camera games</h3>${(d.plays||[]).map(l=>ln(`<small>${ago(l.created_at)}</small>`,`${esc(l.game||'')} · ${l.darts||0} darts · ${l.cam_darts||0} by camera · ${l.cam_fixed||0} corrected${l.cam_darts?' · '+Math.round((1-l.cam_fixed/l.cam_darts)*100)+'% right':''}`)).join('')||'<p class="note">No camera games logged.</p>'}</section>
+    <section class="blk"><h3>Feedback and reviews</h3>${(d.reviews||[]).map(r=>ln(`<span class="rvs ${r.rating>=8?'good':r.rating>=5?'ok':'bad'}">${r.rating}/10</span>${r.accuracy?`<span class="cltag info">Accuracy ${r.accuracy}/10</span>`:''}<small>${ago(r.created_at)}</small>`,esc(r.comment||''))).join('')}${(d.feedback||[]).map(f=>ln(`<span class="cltag info">${esc(f.topic||'Feedback')}</span><small>${ago(f.created_at)}${f.device?' · '+esc(f.device):''}</small>`,esc(f.message||''))).join('')}${!(d.reviews||[]).length&&!(d.feedback||[]).length?'<p class="note">Nothing from this player yet.</p>':''}</section>
+    <section class="blk"><h3>Danger zone</h3><p class="note">Resets this one player’s matches and darts to zero. Their account stays.</p><div class="row"><button class="bad" data-a="admureset">Reset this player’s stats</button></div></section>
+    ${ADM.img?(()=>{const r=(ADM.cl||[]).find(x=>String(x.id)===String(ADM.img));return r&&r.img?`<div class="ov" data-a="admimgx"><div class="card climgbig"><img src="${r.img}" alt="Camera picture"><p>${esc(r.reason)}</p><div class="row"><button data-a="admimgx">Close</button></div></div></div>`:'';})():''}
+  </div>`;
+}
 function viewAdmin(){
+  if(ADM.uopen&&S.screen==='admin')return viewAdminUser();
   if(!ADM.ov&&!ADM.busy&&!ADM.err)setTimeout(admLoad,0);
   const o=ADM.ov||{},K=ADM.k||{},n=v=>v==null?'–':v,gbp=v=>v==null?'–':'£'+(+v).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}),num=v=>v==null?'–':(+v).toLocaleString('en-GB');
   const kpi=(label,val,sub,ic)=>`<div class="akpi"><span>${ic?ico(ic):''}${label}</span><b class="num">${val}</b>${sub?`<small>${sub}</small>`:''}</div>`;
@@ -3957,10 +4008,9 @@ function viewAdmin(){
   if(T==='users')body=`<section class="blk"><div class="bhead"><h3>Users <small class="dim">${list.length}</small></h3><div class="row tight"><button class="sm" data-a="admcsv">${ico('down')}CSV</button><button class="sm" data-a="admreload">${ADM.busy?'Loading…':'Refresh'}</button></div></div>
       <label class="searchbox">${ico('search')}<input id="admq" placeholder="Search name, username, email, location" value="${esc(ADM.q)}" aria-label="Search users"></label>
       <div class="ulist" role="table" aria-label="Users"><div class="uline uh" role="row">${th('first_name','Name')}${th('username','Username')}${th('location','Location')}${th('email','Email')}${th('avg','Avg')}${th('hi','High CO')}${th('referrals','Refs')}${th('games','Games')}${th('darts','Darts')}${th('joined','Joined')}${th('last_seen','Seen')}<span>Plan</span></div>
-        ${list.map(u=>`<div class="uline" role="row"><b>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.display_name||'–')}</b><span>@${esc(u.username||'?')}</span><span>${esc(u.location||'–')}</span><span class="em">${esc(u.email||'')}</span><span class="nm">${u.avg!=null?(+u.avg).toFixed(1):'–'}</span><span class="nm">${u.hi||'–'}</span><span class="nm">${u.referrals||0}</span><span class="nm">${u.games||0}</span><span class="nm">${num(u.darts||0)}</span><span>${fmtD(u.joined)}</span><span>${ago(u.last_seen)}</span><span class="pl"><button class="sm" data-a="admuser" data-v="${u.user_id}">${u.status==='lifetime'?'Plus for life':'Manage'}</button><button class="sm" data-a="admonline" data-v="${u.user_id}">Online: ${(ADM.onl||[]).includes(u.user_id)?'on':'off'}</button></span></div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users match.'}</p>`}
+        ${list.map(u=>`<div class="uline" role="row"><button class="link" data-a="admuser" data-v="${u.user_id}" style="text-align:left;font-weight:700;text-decoration:underline">${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.display_name||'–')}</button><span>@${esc(u.username||'?')}</span><span>${esc(u.location||'–')}</span><span class="em">${esc(u.email||'')}</span><span class="nm">${u.avg!=null?(+u.avg).toFixed(1):'–'}</span><span class="nm">${u.hi||'–'}</span><span class="nm">${u.referrals||0}</span><span class="nm">${u.games||0}</span><span class="nm">${num(u.darts||0)}</span><span>${fmtD(u.joined)}</span><span>${ago(u.last_seen)}</span><span class="pl"><button class="sm ok" data-a="admuser" data-v="${u.user_id}">Open${u.status==='lifetime'?' · Plus for life':''}</button><button class="sm" data-a="admonline" data-v="${u.user_id}">Online: ${(ADM.onl||[]).includes(u.user_id)?'on':'off'}</button></span></div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users match.'}</p>`}
       </div><p class="note">Scroll sideways for every column. Tap a heading to sort.</p></section>
-      ${ADM.uopen?(()=>{const u=users.find(x=>x.user_id===ADM.uopen);if(!u)return '';return `<div class="ov"><div class="card"><h2>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.display_name||u.username)}</h2><p class="note">@${esc(u.username)} · ${esc(u.email||'')}${u.location?' · '+esc(u.location):''}</p><p class="note">Plan: ${esc(u.status||'free')}</p>
-        <div class="row">${u.status==='lifetime'?`<button data-a="admplan" data-v="${u.user_id}|trialing|0">Remove Plus for life</button>`:`<button class="ok" data-a="admplan" data-v="${u.user_id}|lifetime|0">Give Plus for life</button><button data-a="admplan" data-v="${u.user_id}|trialing|30">+30 days Plus</button>`}</div><div class="row"><button data-a="admuserx">Close</button></div></div></div>`;})():''}`;
+`;
   if(T==='feedback')body=`<section class="blk"><div class="bhead"><h3>Beta reviews</h3><small class="dim">${rv.length} · avg ${rvAvg==null?'–':rvAvg.toFixed(1)}/10 · accuracy ${rvAccAvg==null?'–':rvAccAvg.toFixed(1)}/10</small></div>
       <div class="cllist">${rv.map(r=>`<div class="fbrow"><div class="clhead"><span class="rvs ${r.rating>=8?'good':r.rating>=5?'ok':'bad'}">${r.rating}/10</span>${r.accuracy?`<span class="cltag info">Accuracy ${r.accuracy}/10</span>`:''}<span class="cltag">${esc(r.mode||'')}${r.scoring==='cam'?' · camera':''}</span><small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div>${r.comment?`<p>${esc(r.comment)}</p>`:''}</div>`).join('')||`<p class="note">${ADM.dasErr?'Run the database update to collect reviews.':'No reviews yet. Players are asked at the end of every game.'}</p>`}</div></section>
     <section class="blk"><div class="bhead"><h3>Contact messages</h3>${(ADM.ct||[]).length?`<small class="dim">${(ADM.ct||[]).filter(f=>!f.handled).length} new</small>`:''}</div>
@@ -6487,8 +6537,12 @@ app.addEventListener('click',e=>{
     case 'admcodeoff':{CLOUD.sb.rpc('das_admin_code_active',{p_code:v,p_on:b.dataset.on==='1'}).then(()=>{ADM.codes=null;render();});return;}
     case 'admcodecopy':{try{navigator.clipboard.writeText(v);toast('Copied '+v);}catch(e){}return;}
     case 'admsort':ADM.dir=ADM.sort===v?-(ADM.dir||-1):-1;ADM.sort=v;break;
-    case 'admuser':ADM.uopen=v;break;
-    case 'admuserx':ADM.uopen=null;break;
+    case 'admuser':ADM.uopen=v;ADM.ud=null;ADM.udErr='';admUserLoad(v);break;
+    case 'admuserx':ADM.uopen=null;ADM.ud=null;break;
+    case 'admuref':admUserLoad(ADM.uopen);return;
+    case 'admuimg':{const id=+v;const have=(ADM.cl||[]).find(x=>x.id===id&&x.img);if(have){ADM.img=id;break;}CLOUD.sb.from('cal_log').select('id,reason,img,kind').eq('id',id).single().then(r=>{if(r.data){ADM.cl=(ADM.cl||[]).filter(x=>x.id!==id).concat([r.data]);ADM.img=id;}else toast('Couldn’t load the picture');render();});return;}
+    case 'admurmgrants':{if(confirm('Remove every free Plus code this player has used?'))CLOUD.sb.rpc('das_admin_remove_grants',{p_uid:ADM.uopen}).then(r=>{toast(r.error?'Couldn’t: '+r.error.message:'Free Plus codes removed');admUserLoad(ADM.uopen);});return;}
+    case 'admureset':{const t=prompt('This deletes ALL of this player’s matches and darts. Type RESET to confirm.');if(t==='RESET')CLOUD.sb.rpc('das_admin_reset_user_stats',{p_uid:ADM.uopen}).then(r=>{toast(r.error?'Couldn’t: '+r.error.message:'Stats reset for this player');admUserLoad(ADM.uopen);});return;}
     case 'openprof':openProfile(v);return;
     case 'editbio':{const b2=prompt('Your bio (up to 160 characters)',CLOUD.profile.bio||'');if(b2!=null){const t=b2.trim().slice(0,160)||null;CLOUD.sb.from('profiles').update({bio:t}).eq('id',CLOUD.user.id).then(r=>{if(r.error)toast('Couldn’t save your bio',4000);else{CLOUD.profile.bio=t;render();}});}return;}
     case 'autorec':S.cfg.autoRec=v==='1';break;
