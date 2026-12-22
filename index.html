@@ -4614,7 +4614,7 @@ async function doAuth(kind){
       store.set('das-fav',+(document.getElementById('afav')||{}).value||20);store.set('das-country',(document.getElementById('actry')||{}).value||'');
       if(!data.session){
         const r2=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});
-        if(r2.error){CLOUD.tab='login';CLOUD.msg='Account created. Check your email (and junk folder) for a confirmation link, then log in.';}
+        if(r2.error){CLOUD.tab='login';CLOUD.msg='Account created. We’ve sent a confirmation link to '+v('aemail')+'. Open it, then log in here. Check your junk folder if it doesn’t arrive in a minute.';}
       }
     }else if(kind==='reset'){const{error}=await CLOUD.sb.auth.resetPasswordForEmail(v('aemail'),{redirectTo:location.origin+location.pathname});if(error)throw error;CLOUD.msg='If that email has an account, a reset link is on its way.';}
     else if(kind==='newpass'){const{error}=await CLOUD.sb.auth.updateUser({password:document.getElementById('apass').value});if(error)throw error;CLOUD.tab='login';CLOUD.msg='Password changed.';S.screen='home';}
