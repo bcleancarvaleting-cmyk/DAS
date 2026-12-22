@@ -1926,6 +1926,7 @@ html body.pol #app .appbar .brandb,html body.pol #app .appbar .brandb img{border
 @keyframes recblink{50%{opacity:.15;box-shadow:none}}
 .sc4 .sn{flex-wrap:wrap;row-gap:4px}
 .sc4.recon .sn{min-height:44px;align-content:flex-start}
+.clsel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.clsel label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}.clsel select{min-height:42px;font-size:16px;padding:0 10px;border-radius:10px;min-width:130px}
 </style>
 
 <script>
@@ -3869,14 +3870,19 @@ function admCSV(){
 
 const CL_F=[['all','All'],['cal','Calibration'],['test','Camera tests'],['report','Reports'],['knock','Camera moved'],['correction','Score changes'],['bounce','Bounce-outs']];
 const CL_T={calibrate:['Calibrated by hand','warn'],auto:['Auto-aligned','good'],adjusted:['Auto-aligned, then adjusted','warn'],undo:['Kept own taps','warn'],knock:['Camera nudged, re-aligned','info'],knock_fail:['Camera moved, recalibrate','bad'],correction:['Score changed','bad'],bounce:['Bounce-out','info'],test:['Camera test','info'],report:['Player report','bad']};
+const clPair=r=>{const m=/Camera read (\S+?),(?: player changed it to (\S+?)\.| player deleted)/.exec(r.reason||'');return m?[m[1],m[2]||'deleted']:[null,null];};
 function admCalLog(){
-  const L=(ADM.cl||[]).filter(r=>ADM.clf==null||ADM.clf==='all'||(ADM.clf==='cal'?['calibrate','auto','adjusted','undo'].includes(r.kind):ADM.clf==='knock'?r.kind.startsWith('knock'):r.kind===ADM.clf));
+  const showNum=ADM.clf==='correction';
+  const L=(ADM.cl||[]).filter(r=>ADM.clf==null||ADM.clf==='all'||(ADM.clf==='cal'?['calibrate','auto','adjusted','undo'].includes(r.kind):ADM.clf==='knock'?r.kind.startsWith('knock'):r.kind===ADM.clf)).filter(r=>{if(!showNum)return true;const[w,n]=clPair(r);return(!ADM.clWas||ADM.clWas==='all'||w===ADM.clWas)&&(!ADM.clNow||ADM.clNow==='all'||n===ADM.clNow);});
+  const prs=(ADM.cl||[]).filter(r=>r.kind==='correction').map(clPair),cntBy=(i,v)=>prs.filter(p=>p[i]===v).length;
+  const opts=i=>{const set=[...new Set(prs.map(p=>p[i]).filter(Boolean))].sort((a,b)=>cntBy(i,b)-cntBy(i,a)||a.localeCompare(b,undefined,{numeric:true}));const cur=(i?ADM.clNow:ADM.clWas)||'all';return `<option value="all">All</option>`+set.map(v=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(v)} (${cntBy(i,v)})</option>`).join('');};
+  const numSel=showNum?`<div class="clsel"><label>Camera read <select id="clwas">${opts(0)}</select></label><label>You changed it to <select id="clnow">${opts(1)}</select></label><span class="note">${L.length} shown</span></div>`:'';
   const cnt=k=>(ADM.cl||[]).filter(r=>k==='all'||(k==='cal'?['calibrate','auto','adjusted','undo'].includes(r.kind):k==='knock'?r.kind.startsWith('knock'):r.kind===k)).length;
   const corr=(ADM.cl||[]).filter(r=>r.kind==='correction'&&r.amount_mm!=null),avg=corr.length?corr.reduce((a,r)=>a+r.amount_mm,0)/corr.length:null;
   return `<section class="blk"><div class="bhead"><h3>Calibration and score changes</h3><button class="sm" data-a="admreload">Refresh</button></div>
     <p class="note">Every calibration, every time the camera moved, every score a player changed and every bounce-out, with the reason and a picture. Cyan lines: the calibration used. Yellow dashed lines: where the player tapped.${avg!=null?` Changed scores were on average <b>${avg.toFixed(1)} mm</b> from the right bed.`:''}</p>
     ${ADM.clErr?`<div class="amsg err">${esc(ADM.clErr)}</div>`:''}
-    <div class="filters">${CL_F.map(([k,t])=>`<button data-a="admclf" data-v="${k}" class="${(ADM.clf||'all')===k?'on':''}">${t}<span>${cnt(k)}</span></button>`).join('')}</div>
+    <div class="filters">${CL_F.map(([k,t])=>`<button data-a="admclf" data-v="${k}" class="${(ADM.clf||'all')===k?'on':''}">${t}<span>${cnt(k)}</span></button>`).join('')}</div>${numSel}
     <div class="cllist">${L.map(r=>{const t=CL_T[r.kind]||[r.kind,''];return `<div class="clrow">
       ${r.img?`<button class="climg" data-a="admimg" data-v="${r.id}"><img src="${r.img}" alt="Camera picture for this entry" loading="lazy"></button>`:'<div class="climg none">No picture</div>'}
       <div class="cltxt"><div class="clhead"><span class="cltag ${t[1]}">${t[0]}</span>${r.amount_mm!=null?`<b class="num">${(+r.amount_mm).toFixed(1)} mm</b>`:''}<small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div><p>${esc(r.reason)}</p></div></div>`;}).join('')||`<p class="note">${ADM.cl?'Nothing logged yet. Entries appear when players calibrate, change a score or a dart bounces out.':'Loading…'}</p>`}</div>
@@ -6412,6 +6418,8 @@ app.addEventListener('change',e=>{
   if(e.target.id==='snap'&&e.target.files[0]){loadPhoto(e.target.files[0]);e.target.value='';}
   if(e.target.id==='avfile'&&e.target.files[0]){uploadAvatar(e.target.files[0]);e.target.value='';}
   if(e.target.id==='camsel')switchCamera(e.target.value);
+  if(e.target.id==='clwas'){ADM.clWas=e.target.value;render();}
+  if(e.target.id==='clnow'){ADM.clNow=e.target.value;render();}
   if(e.target.id==='vsel'){SND.voice=e.target.value;store.set(SKEY,SND);}
   if(e.target.id==='vrate'){SND.rate=+e.target.value;store.set(SKEY,SND);}
 });
