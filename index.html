@@ -5310,7 +5310,7 @@ function heatBoard(segs){
     o+=`<path d="${wedge(RING.di,RING.do,a0,a1)}" fill="${fill(D)}" stroke="#081326" stroke-width=".6">${tip('D'+num,D)}</path>`;
     const[x,y]=pt(183,i*18);o+=`<text x="${x}" y="${y}" fill="#9FB4D3" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Nunito Sans,Arial,sans-serif">${num}</text>`;});
   o+=`<circle r="${(RING.ob*k).toFixed(2)}" fill="${fill(segs['25'])}" stroke="#081326" stroke-width=".6">${tip('25',segs['25'])}</circle><circle r="${(RING.ib*k).toFixed(2)}" fill="${fill(segs.Bull)}" stroke="#081326" stroke-width=".6">${tip('Bull',segs.Bull)}</circle>`;
-  return `<svg viewBox="-100 -100 200 200" role="img" aria-label="Heat map of where your darts landed">${o}</svg>`;
+  return `<svg viewBox="-108 -108 216 216" role="img" aria-label="Heat map of where your darts landed">${o}</svg>`;
 }
 function delta(now,prev,unit){
   if(now==null||prev==null)return'';
@@ -6276,7 +6276,7 @@ function matchDarts(pi){const out=[];S.legs.forEach((l,li)=>l.visits.forEach((v,
 function matchHeat(pi){
   const segs={},ds=matchDarts(pi);ds.forEach(({d})=>{const k=segKey(d);segs[k]=(segs[k]||0)+1;});
   const k=92/170,dots=ds.map(({d})=>dartPos(d)).filter(Boolean).map(q=>`<circle cx="${(q[0]*k).toFixed(1)}" cy="${(-q[1]*k).toFixed(1)}" r="2.2" fill="#fff" stroke="#04070D" stroke-width=".7" opacity=".9"/>`).join('');
-  return heatBoard(segs).replace('viewBox="-100 -100 200 200"','viewBox="-106 -106 212 212"').replace('</svg>',dots+'</svg>');
+  return heatBoard(segs).replace('viewBox="-108 -108 216 216"','viewBox="-108 -108 216 216"').replace('</svg>',dots+'</svg>');
 }
 function matchGraph(){
   const n=np(),W=340,H=150,pad=22,vis=S.legs.flatMap(l=>l.visits),per=[...Array(n)].map((_,i)=>vis.filter(v=>v.p===i));
