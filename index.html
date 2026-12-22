@@ -3435,7 +3435,7 @@ function viewFriend(){
     <div class="tiles">
       <button class="tile t-friend" data-a="gosetup" data-v="friends"${timg('t-friend')}><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
       ${v1Hide('rr')?'':`<button class="tile t-solo" data-a="nav" data-v="rr"${timg('t-solo')}><span class="tt">Round robin</span><span class="ts">Everyone plays everyone. Live table and fixtures.</span></button>`}
-      ${CLOUD.onlineOk?`<button class="tile t-friend" data-a="nav" data-v="online"${timg('t-friend')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are.</span></button>`:`<button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming soon.</span></button>`}
+      ${CLOUD.onlineOk?`<button class="tile t-friend" data-a="nav" data-v="online"${timg('t-friend')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are.</span></button>`:`<button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Not available during the beta.</span></button>`}
     </div></div>`;
 }
 function viewSettings(){
@@ -3659,10 +3659,13 @@ const olBlocked=()=>!!(S.g&&S.g.online&&!OL.applying&&S.legs&&S.legs.length&&cur
 const olVisits=()=>S.legs.reduce((a,l)=>a+l.visits.length,0);
 const olLink=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'?play='+c;
 function olSend(event,payload){try{OL.ch&&OL.ch.send({type:'broadcast',event,payload:payload||{}});}catch(e){}}
+/* Online play is switched off for everyone during the beta. Set to false to go back to the per-account private test. */
+const ONLINE_BETA_OFF=true;
 let olRT=null;const olRenderSoon=()=>{clearTimeout(olRT);olRT=setTimeout(()=>{if(['online','onlinewait','home','play','account'].includes(S.screen))render();else mountOL();},250);};
 async function olInit(){
   try{
     if(!CLOUD.sb||!CLOUD.user)return;
+    if(ONLINE_BETA_OFF){CLOUD.onlineOk=false;return;}
     const r=await CLOUD.sb.rpc('das_online_ok');CLOUD.onlineOk=!!r.data;
     if(!CLOUD.onlineOk)return;
     olLobby();olPoll();
@@ -3692,7 +3695,7 @@ function mountOL(){
 }
 function olHost(){OL.code=olGen();OL.me=0;OL.started=false;OL.oppInfo=null;olJoinMatch();S.screen='onlinewait';}
 function olAccept(code){
-  if(!CLOUD.onlineOk){CLOUD.msg='Online play isn’t switched on for your account yet.';S.screen='account';render();return;}
+  if(!CLOUD.onlineOk){CLOUD.msg='Online play isn’t available during the beta.';S.screen='account';render();return;}
   OL.inv=OL.inv.filter(i=>i.code!==code);
   OL.code=code;OL.me=1;OL.started=false;OL.oppInfo=null;olJoinMatch();S.screen='onlinewait';
   try{CLOUD.sb.rpc('das_challenge_done',{p_code:code});}catch(e){}
@@ -3808,7 +3811,7 @@ function olTick(){
 }
 setInterval(()=>{if(olOn()&&OL.ch&&OL.started){OL.sentCur='';olSend('hb',{vc:olVisits()});}},4000);
 function viewOnline(){
-  if(!CLOUD.onlineOk)return `${topBar('Play online')}${homeNav()}<div class="setup home2"><div class="blk"><h3>Online play</h3><p class="note">Online play is in a private test. It isn’t switched on for your account yet.</p></div></div>`;
+  if(!CLOUD.onlineOk)return `${topBar('Play online')}${homeNav()}<div class="setup home2"><div class="blk"><h3>Online play</h3><p class="note">Online play isn’t available during the beta. It’s coming after launch.</p></div></div>`;
   const C=OL.cfg,pres=OL.presence,fr=CLOUD.friends||[],sc=S.cfg.scoring||(CV.cal?'cam':'manual');
   const seg=(a,vals,cur)=>vals.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('');
   const rows=fr.map(f=>{const on=!!pres[f.id];return `<div class="frow"><span class="odot ${on?'on':''}"></span><b>${esc(f.display_name)}</b><small>${on?'Online now':'Offline'}</small><button class="ok" data-a="olchal" data-v="${f.id}">Challenge</button></div>`;}).join('');
