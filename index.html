@@ -3361,7 +3361,7 @@ function viewPlay(){
     <section><h2 class="sec">Play</h2><div class="tiles">
       ${card('gosetup','friends','t-friend','Friendly','Two players, one board, same room')}
       ${card('gosetup','bot','t-solo','Play a bot','Pub league player to world class')}
-      ${card('nav','tour','t-league','DAS Tournament','16 players, seeds, a trophy to win')}
+      ${card('nav','tour','t-league','DAS Tournament',(()=>{const T=tourGet();return T&&T.status==='play'?'Continue · '+TOUR_ROUNDS[T.round]:'16 players, seeds, a trophy to win';})())}
       ${card('train','solo','t-dash','Practice','Solo 501 on your own')}
       ${CLOUD.onlineOk?card('nav','online','t-friend','Online','Head-to-head on your own boards'):card('','','t-off','Online','Head-to-head on your own boards',1)}
       ${v1Hide('league')?card('','','t-league','League','Seasons, divisions and promotion',1):card('nav','league','t-league','League',L?`${DIVS[L.div].name} · season ${L.season}`:'Eight players, promotion and relegation')}
@@ -4253,8 +4253,22 @@ const TOUR_POOL=[
 const TOUR_ROUNDS=['Last 16','Quarter-final','Semi-final','Final'];
 const tourKey=()=>'das-tour-'+(CLOUD.user&&CLOUD.user.id||'x');
 const tourStatKey=()=>'das-tourstat-'+(CLOUD.user&&CLOUD.user.id||'x');
-const tourGet=()=>store.get(tourKey())||null;
-const tourPut=t=>store.set(tourKey(),t);
+const tourGet=()=>{const t=store.get(tourKey());return t&&!t.gone?t:null;};
+const tourSnapKey=()=>'das-toursnap-'+(CLOUD.user&&CLOUD.user.id||'x');
+const tourPut=t=>{if(t)t.upd=Date.now();store.set(tourKey(),t||{gone:1,upd:Date.now()});if(!t)store.set(tourSnapKey(),null);try{cloudStateSoon();}catch(e){}};
+let tourSnapN=-1;
+function tourSnapSave(){
+  if(!S.g||!S.g.tour||S.screen!=='game'||!S.legs||!S.legs.length)return;
+  const n=S.legs.length*1000+S.legs.reduce((a,l)=>a+l.visits.length,0);if(n===tourSnapN)return;tourSnapN=n;
+  try{if(matchWinner()>=0){store.set(tourSnapKey(),null);return;}}catch(e){}
+  store.set(tourSnapKey(),{id:S.g.tour.id,round:S.g.tour.round,g:S.g,legs:S.legs,mid:S.matchId});
+}
+function tourResume(){
+  const T=tourGet(),sn=store.get(tourSnapKey());
+  if(!T||T.gone||!sn||sn.id!==T.id||sn.round!==T.round||T.status!=='play')return false;
+  cancelBot();S.rv=null;S.mhp=null;S.mfix=null;S.camStat={};S.walk=null;S.g=sn.g;S.legs=sn.legs;S.matchId=sn.mid||Date.now().toString(36);
+  Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});CV.ref=null;tourSnapN=-1;return true;
+}
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const tourLv=p=>Math.max(1,Math.min(10,Math.round(p.s)));
 const tourLegs=k=>k===3?3:2;
@@ -4287,7 +4301,7 @@ function tourFinish(){
   else if(k===3){T.status='won';ts.cup++;}
   else{tourNextRound(T,k);T.round=k+1;}
   if(T.status==='out')T.champ=T.rounds[3][0].w;
-  store.set(tourStatKey(),ts);tourPut(T);
+  store.set(tourStatKey(),ts);store.set(tourSnapKey(),null);tourPut(T);
   try{if(achEval())setTimeout(achShow,600);}catch(e){}
 }
 function tourPlay(){
@@ -4316,7 +4330,7 @@ function viewTour(){
     if(T.status==='won')top=`<section ${dkc.replace('style="','style="text-align:center;')}><svg viewBox="0 0 24 24" width="110" height="110" fill="none" stroke="#FFC83D" stroke-width="1.5" fill="rgba(255,200,61,.18)" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 18px rgba(246,196,83,.55))">${TROPHY}</svg><h2 style="color:#fff!important;margin:6px 0 2px">DAS Champion</h2><p class="note" style="color:#C9D6EC!important">You won the DAS Tournament. The trophy is in your Achievements.</p><div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px"><button class="go" data-a="nav" data-v="ach">See achievements</button><button data-a="tnew">New tournament</button></div></section>`;
     else if(T.status==='out')top=`<section class="blk"><h3>Knocked out in the ${TOUR_ROUNDS[T.outAt]}</h3><p class="note">${esc(plainName(T.P[T.by].n))} beat you. ${esc(plainName(T.P[T.champ].n))} won the tournament. Have another go.</p><div class="row"><button class="go" data-a="tnew">New tournament</button></div></section>`;
     else{const m=tourMine(T,T.round),oi=m.a===T.you?m.b:m.a,o=T.P[oi],lv=BOT_LEVELS[tourLv(o)-1];
-      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(plainName(o.n))}</h2><p class="note" style="color:#C9D6EC!important">${T.field?esc(T.field)+' · you are '+(T.mySeed<=8?'seed '+T.mySeed:'a qualifier')+'<br>':''}${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">Play match</button></div></section>`;}
+      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(plainName(o.n))}</h2><p class="note" style="color:#C9D6EC!important">${T.field?esc(T.field)+' · you are '+(T.mySeed<=8?'seed '+T.mySeed:'a qualifier')+'<br>':''}${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">${store.get(tourSnapKey())&&store.get(tourSnapKey()).id===T.id&&store.get(tourSnapKey()).round===T.round?'Resume match':'Play match'}</button></div><p class="note" style="color:#9BB0CF!important;margin-top:10px">Take as long as you like. Your tournament is saved to your account, so you can leave and come back in a few hours or days, even on another phone. A match you leave part-way picks up where you stopped.</p></section>`;}
     body=top+rs;
   }
   return `${topBar('DAS Tournament')}${homeNav()}<div class="setup home2 shell-page">${body}</div>`;
@@ -4692,7 +4706,7 @@ async function cloudPushAll(){
   const rows=localHist().filter(x=>x.name.toLowerCase()===me&&!x.friend).map(x=>({id:x.id,user_id:CLOUD.user.id,played_at:x.date,data:x,updated_at:new Date().toISOString()}));
   for(let i=0;i<rows.length;i+=200){try{await CLOUD.sb.from('match_entries').upsert(rows.slice(i,i+200));}catch(e){}}
 }
-const statePayload=()=>({league:L,rr:RR,snd:{fx:SND.fx,caller:SND.caller,myStyle:SND.myStyle,voice:SND.voice,rate:SND.rate},cfg:{start:S.cfg.start,dbl:S.cfg.dbl,first:S.cfg.first,sets:S.cfg.sets,setLegs:S.cfg.setLegs,botLv:S.cfg.botLv}});
+const statePayload=()=>({league:L,rr:RR,tour:(()=>{try{return store.get(tourKey())||null;}catch(e){return null;}})(),snd:{fx:SND.fx,caller:SND.caller,myStyle:SND.myStyle,voice:SND.voice,rate:SND.rate},cfg:{start:S.cfg.start,dbl:S.cfg.dbl,first:S.cfg.first,sets:S.cfg.sets,setLegs:S.cfg.setLegs,botLv:S.cfg.botLv}});
 let stT=null,stLast='';
 function cloudStateSoon(){if(!signedIn())return;clearTimeout(stT);stT=setTimeout(async()=>{const j=JSON.stringify(statePayload());if(j===stLast)return;stLast=j;try{await CLOUD.sb.from('user_state').upsert({user_id:CLOUD.user.id,state:JSON.parse(j),updated_at:new Date().toISOString()});}catch(e){}},4000);}
 async function cloudPullState(){
@@ -4700,6 +4714,7 @@ async function cloudPullState(){
     const st=data&&data.state;if(!st)return;
     if(st.league&&(!L||(st.league.season||0)>(L.season||0)||((st.league.season||0)===(L.season||0)&&(st.league.round||0)>=(L.round||0)))){L=st.league;saveL();}
     if(st.rr&&(!RR||(st.rr.updated||0)>=(RR.updated||0))){RR=st.rr;saveRR();}
+    if(st.tour){const lt=store.get(tourKey());if(!lt||(st.tour.upd||0)>(lt.upd||0)){store.set(tourKey(),st.tour);if(S.screen==='tour')render();}}
     if(st.snd)Object.assign(SND,st.snd),store.set(SKEY,SND);
     if(st.cfg)Object.assign(S.cfg,st.cfg);
     stLast=JSON.stringify(statePayload());}catch(e){}
@@ -6265,7 +6280,7 @@ function navBack(){
 const navHome=()=>{NAV.h=[];S.planWhy=null;S.screen=signedIn()?'home':'landing';};
 const backBtn=()=>NAV.h.length&&!NAV_ROOT.includes(S.screen)&&S.screen!=='game'?`<button data-a="navback" class="achip hp-mbtn appback" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
 function render(){
-  try{navTrack();renderInner();mountMenu();}
+  try{navTrack();renderInner();mountMenu();tourSnapSave();}
   catch(e){
     logErr('render',e);
     try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
@@ -6393,7 +6408,7 @@ app.addEventListener('click',e=>{
     case 'admcap':{const n=+((document.getElementById('admcapv')||{}).value||0);if(n>0)CLOUD.sb.rpc('das_admin_set_cap',{p_cap:n}).then(()=>{ADM.spD=0;render();});return;}
     case 'tstart':tourPut(tourDraw());break;
     case 'tnew':tourPut(null);break;
-    case 'tplay':preGame(()=>tourPlay());break;
+    case 'tplay':{if(!tourResume())preGame(()=>tourPlay());break;}
     case 'tback':tourFinish();cancelBot();S.screen='tour';break;
     case 'tleave':S.menu=false;cancelBot();S.screen='tour';break;
     case 'fbgroup':window.open(FB_GROUP,'_blank','noopener');return;
