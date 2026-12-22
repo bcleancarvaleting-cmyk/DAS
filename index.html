@@ -1999,6 +1999,7 @@ html body.pol #app .mend .wd button.rep{background:rgba(255,59,78,.12)!important
 html body.pol #app .mend .wd button.rep small{color:#FF8090!important}
 html body.pol #app .mend .h2h{filter:none!important}
 html body.pol #app .mend .rv .go:disabled{opacity:.4!important}
+.zrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}.zrow b{min-width:64px;text-align:center;font:800 22px var(--fd)}.zrow button{width:52px;height:46px;border-radius:12px;font:800 26px/1 var(--fu);padding:0}.zrow button:disabled{opacity:.35}
 </style>
 
 <script>
@@ -6212,7 +6213,8 @@ function camChooser(){
   const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p>`;
   let zoomUI='';
   if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
-    zoomUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Zoom">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Zoom in until the board fills the picture, then line the board up again. A bigger board in the picture means a more exact score.</p>`;}
+    zoomUI=`<div class="zrow" role="group" aria-label="Zoom"><button data-a="camzoomd" data-v="-1" aria-label="Zoom out"${cur<=zc.min+.01?' disabled':''}>−</button><b>${cur.toFixed(1)}×</b><button data-a="camzoomd" data-v="1" aria-label="Zoom in"${cur>=zc.max-.01?' disabled':''}>+</button></div><div class="seg" style="margin:8px 0">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div>
+    <p class="note" style="margin:0 0 8px"><b>Make sure the whole board is in view</b>, right out to the outer edge of the doubles, and away from bright lights, windows and glare. Zoom in until the board fills the picture, then line it up again. A bigger board means a more exact score.</p>`;}
   if(opts.length<2)return oriUI+zoomUI;
   return oriUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 }
@@ -6810,6 +6812,7 @@ app.addEventListener('click',e=>{
     case 'admimgx':ADM.img=null;break;
     case 'camgo':CV.err='';startCamera();break;
     case 'camzoom':setZoom(+v);return;
+    case 'camzoomd':setZoom((CV.zoom||1)+(+v)*.25);return;
     case 'camori':store.set('darts-cam-orient',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
