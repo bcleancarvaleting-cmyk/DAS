@@ -2407,7 +2407,8 @@ function simMatch(la,lb,first,start,dbl,rand){
 <script>
 {
 const app=document.getElementById('app');
-const KEY='darts-manual-v1',CALKEY='darts-cal-v1',SETKEY='darts-cv-set-v4';
+const KEY='darts-manual-v1',CALKEY='darts-cal-v1',CALKEYP='darts-cal-v1-p',SETKEY='darts-cv-set-v4';
+const calKey=(w,h)=>(h>w)?CALKEYP:CALKEY;
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
 const PCOL=['#1E7BFF','#5AAEFF','#0B3F8F','#8A96A8'];   /* DAS red, green, then blue and chrome */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2586,7 +2587,7 @@ function nextLeg(){const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({
 
 /* ---------- camera autoscorer ---------- */
 const CV={
-  src:null,PW:640,PH:360,s:1,cal:store.get(CALKEY),Hib:null,Hbi:null,mask:null,maskCount:0,
+  src:null,PW:640,PH:360,s:1,cal:store.get(CALKEY)||store.get(CALKEYP),Hib:null,Hbi:null,mask:null,maskCount:0,
   ref:null,prev:null,still:0,last:null,err:'',status:['Starting camera…','warn'],
   set:Object.assign({T:16,minPx:20,maxFrac:.06,settle:4},store.get(SETKEY)||{}),
   acc:{n:0,c:0},samples:[],timer:null
@@ -2616,6 +2617,7 @@ function setSource(el,w,h,kind){
   const changed=!CV.src||CV.src.w!==w||CV.src.h!==h;
   CV.src={el,w,h,kind};
   if(changed){
+    {const sv=store.get(calKey(w,h));if(!CV.cal||Math.abs(CV.cal.w/CV.cal.h-w/h)>.02)CV.cal=sv&&Math.abs(sv.w/sv.h-w/h)<=.02?sv:null;}
     CV.s=Math.min(1,(CV.procW||640)/w);CV.PW=Math.round(w*CV.s);CV.PH=Math.round(h*CV.s);
     CV.proc.width=CV.PW;CV.proc.height=CV.PH;
     buildMask();CV.ref=null;CV.prev=null;
@@ -2696,7 +2698,7 @@ function checkMoved(g){
   if(okFit)pts=ref.pts;
   if(okFit||Math.hypot(r.dx,r.dy)<5){
     logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
-    CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(CALKEY,CV.cal);buildMask();
+    CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
     CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
     toast('Camera was nudged: re-aligned automatically');
   }else{
@@ -2847,12 +2849,19 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
-    const v={width:{ideal:1280},height:{ideal:720}};
+    const ori=store.get('darts-cam-orient')||'auto',v=ori==='port'?{width:{ideal:720},height:{ideal:1280}}:{width:{ideal:1280},height:{ideal:720}};
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
-    catch(e){if(!want)throw e;store.set('darts-cam-id',null);delete v.deviceId;st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
+    catch(e){
+      if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))throw e;
+      /* first try on a phone can fail on a camera id or size it can't give: fall back to any camera */
+      if(want){store.set('darts-cam-id',null);delete v.deviceId;}
+      try{st=await navigator.mediaDevices.getUserMedia({video:want?{width:v.width,height:v.height,facingMode:{ideal:facing}}:{facingMode:{ideal:facing}},audio:false});}
+      catch(e2){if(e2&&(e2.name==='NotAllowedError'||e2.name==='SecurityError'))throw e2;st=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+    }
     CV.stream=st;CV.video.srcObject=st;
+    CV.video.onresize=()=>{const v=CV.video;if(CV.src&&CV.src.kind==='live'&&v.videoWidth&&(v.videoWidth!==CV.src.w||v.videoHeight!==CV.src.h)){setSource(v,v.videoWidth,v.videoHeight,'live');render();}};
     try{CV.cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');CV.camId=st.getVideoTracks()[0].getSettings().deviceId;}catch(e){CV.cams=[];}
     await CV.video.play().catch(()=>{});
     await new Promise(r=>{if(CV.video.videoWidth)r();else CV.video.onloadedmetadata=r;});
@@ -3102,7 +3111,7 @@ function saveCal(){
   }catch(e){logErr('callog',e);}
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
   if(S.screen==='camsetup'&&S.cs){const a=CAL.auto;S.cs.cal={ok:!!(a&&a.pts),rms:a&&a.rms,fail:a&&a.fail,taps:CAL.taps,small:calQuality()};S.cs.step=3;S.cs.darts=[];}
-  store.set(CALKEY,CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;S.calib=false;CAL=null;lockCamera();
+  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;S.calib=false;CAL=null;lockCamera();
 }
 
 /* ---------- views ---------- */
@@ -4346,7 +4355,7 @@ function viewGuide(){
   return `${topBar('Phone camera setup')}${homeNav()}<div class="setup home2">
     <div class="blk"><h3>Where to put the phone</h3>${GUIDE_SVG}<p class="note">Seen from above. Off to the side means you never throw over the phone, and it sees each dart side-on, so the tip is easy to find.</p></div>
     <div class="blk"><h3>Setup in 5 minutes</h3><ol class="gsteps">
-      ${step(1,'Mount it steady','A tripod or a clamp phone holder, in landscape. It must not move once it’s calibrated. If it gets nudged a little, the app re-aligns itself.')}
+      ${step(1,'Mount it steady','A tripod or a clamp phone holder, in landscape or portrait. It must not move once it’s calibrated. If it gets nudged a little, the app re-aligns itself.')}
       ${step(2,'About 45° to one side','1 to 1.5 m from the board, level with the bullseye. Not behind the oche, or the thrower blocks it.')}
       ${step(3,'Fill the picture with the board','The whole board, including the numbers, should take up most of the picture. If the board looks small, move closer.')}
       ${step(4,'Light it evenly','A ring light round the board is best. Avoid a bright window behind the board and lights that flicker.')}
@@ -6037,8 +6046,9 @@ function camChooser(){
   const opts=[];
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
-  if(opts.length<2)return '';
-  return `<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p>`;
+  if(opts.length<2)return oriUI;
+  return oriUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 }
 function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
@@ -6527,7 +6537,7 @@ app.addEventListener('click',e=>{
     case 'install':if(INSTALL.ev){INSTALL.ev.prompt();INSTALL.ev.userChoice.finally(()=>{INSTALL.ev=null;render();});}return;
     case 'rec':if(REC.man)stopRec();else startRec();break;
     case 'clipclose':S.clip=false;break;
-    case 'calclear':CV.cal=null;store.set(CALKEY,null);buildMask();b.textContent='Calibration cleared';return;
+    case 'calclear':CV.cal=null;store.set(CALKEY,null);store.set(CALKEYP,null);buildMask();b.textContent='Calibration cleared';return;
     case 'lplayh':if(needPro('Leagues are part of Pro.'))break;playLeague();break;
     case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Darts Auto Scoring',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
     case 'clipcopy':{navigator.clipboard?.writeText(scoreLine()+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
@@ -6627,6 +6637,7 @@ app.addEventListener('click',e=>{
     case 'admimg':ADM.img=v;break;
     case 'admimgx':ADM.img=null;break;
     case 'camgo':CV.err='';startCamera();break;
+    case 'camori':store.set('darts-cam-orient',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
     case 'dbgclose':S.debug=false;CV.ref=null;break;
