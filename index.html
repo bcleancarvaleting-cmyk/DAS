@@ -1927,6 +1927,11 @@ html body.pol #app .appbar .brandb,html body.pol #app .appbar .brandb img{border
 .sc4 .sn{flex-wrap:wrap;row-gap:4px}
 .sc4.recon .sn{min-height:44px;align-content:flex-start}
 .clsel{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.clsel label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}.clsel select{min-height:42px;font-size:16px;padding:0 10px;border-radius:10px;min-width:130px}
+html body.pol #app .dash .hero4>div:not(.h1),html body.pol #app .dash .blk{background:linear-gradient(180deg,#e1eafc,#e7efff)!important;border:1px solid #cedbf0!important}
+html body.pol #app .dash .hero4 .h1{background:linear-gradient(135deg,#1E7BFF,#0B4FC4)!important;border:1px solid #3B8BFF!important;box-shadow:0 8px 24px rgba(30,123,255,.28)}
+html body.pol #app .dash .hero4 .h1 small{color:#DCE9FF!important}
+html body.pol #app .dash .hero4 .h1 b,html body.pol #app .dash .hero4 .h1 .dl{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
+html body.pol #app .dash .hero4 b{background:none!important}
 </style>
 
 <script>
@@ -5249,7 +5254,7 @@ function viewStats(){
       const vs=BOT_LEVELS.map(b=>{const g=cur.filter(x=>x.oppBot!=null&&Math.round(x.oppBot)===b.lv);return{b,p:g.length,w:g.filter(x=>x.won).length};}).filter(r=>r.p);
       body=`${who}${filters}
       <div class="hero4">
-        <div class="h1"><small>3-dart average</small><b class="num">${f2(c.avg)}</b>${delta(c.avg,pv&&pv.avg)}</div>
+        <div class="h1 dk"><small>3-dart average</small><b class="num">${f2(c.avg)}</b>${delta(c.avg,pv&&pv.avg)}</div>
         <div><small>First 9 average</small><b class="num">${f2(c.f9)}</b>${delta(c.f9,pv&&pv.f9)}</div>
         <div><small>Checkout rate</small><b class="num">${c.cop==null?'–':c.cop.toFixed(1)+'%'}</b><span>${c.co} of ${c.att} chances</span>${delta(c.cop,pv&&pv.cop,'%')}</div>
         <div><small>Doubles hit</small><b class="num">${c.dbp==null?'–':c.dbp.toFixed(1)+'%'}</b><span>${c.dh} of ${c.da} darts</span>${delta(c.dbp,pv&&pv.dbp,'%')}</div>
