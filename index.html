@@ -1921,6 +1921,11 @@ body.pol #app .appbar .appback{order:-1;margin-right:2px}
 html body.pol #app .loginback button{color:#fff!important;background:#12306b!important;border-radius:999px!important;padding:8px 16px!important;border:1px solid rgba(124,182,255,.5)!important;font-weight:800}
 html body.pol #app .appbar .brandb{outline:0}
 html body.pol #app .appbar .brandb,html body.pol #app .appbar .brandb img{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important}
+.recpill{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 8px 2px 6px;border-radius:999px;background:rgba(255,45,70,.16);border:1px solid rgba(255,80,100,.55);color:#ffd5da;font:800 9.5px/1 var(--fu);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.recpill i{width:8px;height:8px;border-radius:50%;background:#ff2d46;box-shadow:0 0 8px 2px rgba(255,45,70,.8);animation:recblink 1s steps(2,start) infinite}
+@keyframes recblink{50%{opacity:.15;box-shadow:none}}
+.sc4 .sn{flex-wrap:wrap;row-gap:4px}
+.sc4.recon .sn{min-height:44px;align-content:flex-start}
 </style>
 
 <script>
@@ -4113,7 +4118,7 @@ function pgCards(){
       return `<div class="krow ${i===p?'on':''} ${st.lives[i]<=0?'out':''} c${i%4}"><span class="kn">${esc(nm)}</span><span class="kd num">${st.num[i]?'D'+st.num[i]:'?'}</span><span class="ks">${stt}</span><span class="hrt">${st.lives[i]>0?hearts:''}</span></div>`;}).join('');
     return `<div class="klist">${rows}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}${a.chips?`<div class="kchips">${a.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`:''}`;}
   if(g==='killer'){const a=killerAim();
-    return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const hearts=[0,1,2].map(k=>`<i class="${k<st.lives[i]?'':'x'}">♥</i>`).join('');
+    return `<div class="sc4 n${Math.min(n,4)}${recOn()?' recon':''}">${ns.map((_,i)=>{const hearts=[0,1,2].map(k=>`<i class="${k<st.lives[i]?'':'x'}">♥</i>`).join('');
       const sub=st.lives[i]<=0?'<span>Out</span>':st.phase==='claim'?`<span>${st.num[i]?'Number claimed':'Needs a number'}</span>`:`<span>${st.k[i]?'<b class="kbadge">KILLER</b>':'Hit your double'} · <span class="hrt">${hearts}</span></span>`;
       return card(i,st.num[i]?'D'+st.num[i]:'?',st.lives[i]>0&&st.phase==='play'?'':'',sub);}).join('')}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}${a.chips?`<div class="kchips">${a.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`:''}`;}
   if(g==='atc')return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const t=st.t[i];const dots=[...Array(21)].map((_,k)=>`<i class="${k+1<t?'h':k+1===t?'c':''}"></i>`).join('');
@@ -6032,7 +6037,7 @@ function scoreCards(){
     const st=stats(i),on=i===p,rem=on?remOf(i)-curSum():remOf(i),r=routeFor(i);
     const legDarts=leg().visits.filter(v=>v.p===i).reduce((a,v)=>a+v.n,0)+(on?S.cur.length:0);
     return `<div class="scard ${on?'on':''} c${i%4} ${isBot(i)||(S.g.online&&i>0)?'opp':''}" style="--oc1:${botCols(nm)[0]};--oc2:${botCols(nm)[1]}">
-      <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)}${esc(isBot(i)?plainName(nm):nm)}</b></div>
+      <div class="sn"><span class="sav">${isBot(i)?'🤖':esc((nm.trim()[0]||'?').toUpperCase())}</span><b>${flagOf(i)}${esc(isBot(i)?plainName(nm):nm)}</b>${on&&!isBot(i)&&recOn()?'<span class="recpill"><i></i>Recording</span>':''}</div>
       <div class="sr"><span class="srem num">${rem}</span><span class="slegs">${S.g.sets?`<i title="Sets">${setsWon(i)}</i>`:''}<i title="Legs">${S.g.sets?setLegs(i):legsWon(i)}</i></span></div>
       <div class="sm">${st.darts?`Avg <b>${st.avg.toFixed(1)}</b>`:'Avg –'} · <span>${legDarts} darts</span></div>
       ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
@@ -6060,10 +6065,10 @@ function viewGamePhone(top,pad,tabs){
   return `${top}<div class="gphone ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
+    <div class="gtabs">${tabs}</div>
     <div class="mstage stage gst">${stage}</div>
     ${ctl}
     ${cam||bot?'':`<div class="gpad">${pad}</div>`}
-    <div class="gtabs">${tabs}</div>
   </div>${overlay()}`;
 }
 
@@ -6094,7 +6099,7 @@ function viewGame(){
   const board=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam" style="aspect-ratio:16/9"></div>':`<div class="tvboard">${miniBoard(null,S.cur.map(dartPos))}</div>`;
   /* phone: camera picture and the scoreboard at the top, then players and controls */
   const pic=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':S.mode==='cam'?camView(true):'';
-  if(S.mode==='cam'||pic)return `${top}<div class="mstage stage">${pic||camView(true)}</div><div class="mbug">${bug()}</div><div class="mbody">${turn}${panels()}${slotsHtml()}${S.mode==='cam'?camPad(true):pad}${tabs}</div>${overlay()}`;
+  if(S.mode==='cam'||pic)return `${top}<div class="mstage stage">${pic||camView(true)}</div><div class="mbug">${bug()}</div><div class="mbody">${turn}${panels()}${slotsHtml()}${tabs}${S.mode==='cam'?camPad(true):pad}</div>${overlay()}`;
   if(window.matchMedia('(max-width:820px)').matches)return `${top}<div class="mbug">${bug()}</div><div class="mbody">${turn}${panels()}${S.mode==='total'&&!isBot(p)?'':slotsHtml()}${tabs}${pad}</div>${overlay()}`;
   return `${top}<div class="gw"><div class="gl">${match}${panels()}${turn}${S.mode==='total'&&!isBot(p)?'':slotsHtml()}${isBot(p)?'':board}</div><div class="gr">${tabs}${pad}</div></div>${bug()}${overlay()}`;
 }
