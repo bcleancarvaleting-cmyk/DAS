@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Email templates</title>
+<style>body{margin:0;background:#05080F;color:#fff;font:16px/1.5 system-ui,Helvetica,Arial,sans-serif;padding:22px}h1{font-size:22px;margin:0 0 6px}p{color:#9bb0cf;margin:0 0 16px}
+.c{background:#0A1220;border:1px solid #1b2840;border-radius:16px;padding:16px;margin:0 0 14px}.c h2{margin:0 0 4px;font-size:17px}.c small{display:block;color:#9bb0cf;margin-bottom:12px}
+button{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:800 16px system-ui;color:#fff;background:linear-gradient(180deg,#3d94ff,#1565d8);margin-top:8px}button.o{background:#101a2d;border:1px solid #2a3b5c}
+#m{color:#6ee6a6;min-height:22px;font-weight:700}</style></head><body>
+<h1>Email templates</h1><p>In Supabase: Authentication, Emails, Templates. Copy the subject, then copy the template and paste it into the message box.</p><div id="m"></div>
+<div class="c"><h2>Confirm signup</h2><small>Subject: Confirm your email · Darts Auto Scoring</small><button class="o" data-t="Confirm your email · Darts Auto Scoring">Copy subject</button><button data-f="confirm-signup.html">Copy template</button></div>
+<div class="c"><h2>Reset password</h2><small>Subject: Reset your password · Darts Auto Scoring</small><button class="o" data-t="Reset your password · Darts Auto Scoring">Copy subject</button><button data-f="reset-password.html">Copy template</button></div>
+<script>
+const m=document.getElementById('m');
+async function cp(t){try{await navigator.clipboard.writeText(t);m.textContent='Copied.';}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');m.textContent='Copied.';}catch(x){m.textContent='Could not copy.';}a.remove();}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;m.textContent='';if(b.dataset.t)return cp(b.dataset.t);if(b.dataset.f){const r=await fetch(b.dataset.f+'?v='+Date.now());cp(await r.text());}});
+</script></body></html>
