@@ -5838,9 +5838,9 @@ function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','vide
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
 function drawBugCanvas(x,W,H){
   if(!S.g||!S.legs.length)return;
-  const sq=W<=H*1.1,k=sq?H/720:H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',sets=!!S.g.sets;
-  const rowH=46*k,headH=32*k,footH=28*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=sq?Math.min(W*.94,(sets?640:600)*k):Math.min(W*.46,(sets?500:460)*k);
-  const X=sq?(W-w)/2:W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
+  const sq=W<=H*1.1,k=sq?H/720*.72:H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',sets=!!S.g.sets;
+  const rowH=46*k,headH=32*k,footH=28*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=sq?Math.min(W*.5,(sets?500:460)*k):Math.min(W*.46,(sets?500:460)*k);
+  const X=sq?104*k:W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
   const sm=BRAND_IMG.smoke,smoke=(bx,by,bw,bh,a)=>{if(sm&&sm.complete&&sm.naturalWidth){x.save();x.globalAlpha=a;x.drawImage(sm,bx,by,bw,bh);x.restore();}};
   const shadow=(c,b)=>{x.shadowColor=c||'rgba(0,0,0,.75)';x.shadowBlur=b||4*k;x.shadowOffsetY=1.5*k;};
   x.save();x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=24*k;rr(x,X,Y,w,boxH,10*k);x.fillStyle='#04070D';x.fill();x.restore();
@@ -5952,12 +5952,15 @@ function ensureComp(){
   if(!recMime()||!HTMLCanvasElement.prototype.captureStream)return false;
   REC.cv=document.createElement('canvas');REC.cv.width=cw;REC.cv.height=ch;REC.cx=REC.cv.getContext('2d');
   const vs=REC.cv.captureStream(30),tracks=[...vs.getVideoTracks()];REC.vt=tracks[0]||null;
-  try{const c=ac();if(c){const d=c.createMediaStreamDestination();aout(c).connect(d);REC.adest=d;tracks.push(...d.stream.getAudioTracks());}}catch(e){}
+  try{const c=ac();if(c){const d=c.createMediaStreamDestination();aout(c).connect(d);REC.adest=d;
+      /* a near-silent tone keeps the audio track producing samples, so the audio clock (which the video is timed against) never stalls and the clip plays in real time */
+      try{const so=c.createOscillator(),sg=c.createGain();so.frequency.value=40;sg.gain.value=.0008;so.connect(sg);sg.connect(d);so.start();REC.keep=so;if(c.state!=='running')c.resume();}catch(e){}
+      tracks.push(...d.stream.getAudioTracks());}}catch(e){}
   REC.stream=new MediaStream(tracks);REC.mime=recMime();
   /* steady 30 fps against the clock (no drift), so the clip plays back in real time */
   let nextAt=performance.now();
   const loop=()=>{if(!REC.stream)return;const now=performance.now();
-    if(REC.live.length){try{recFrame();}catch(e){}}
+    if(REC.live.length){try{recFrame();REC.frames=(REC.frames||0)+1;}catch(e){}}
     nextAt+=33.3;if(nextAt<now-100)nextAt=now;
     REC.raf=setTimeout(loop,Math.max(0,nextAt-performance.now()));};loop();
   return true;
@@ -5969,12 +5972,13 @@ function newRec(kind,meta,bps){
   try{r.mr=new MediaRecorder(REC.stream,{mimeType:REC.mime,videoBitsPerSecond:bps||3e6});}catch(e){logErr('rec',e);return null;}
   r.mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data);};
   r.mr.onstop=()=>finishRec(r);
-  r.mr.start(1000);REC.live.push(r);
+  r.f0=REC.frames||0;r.mr.start(1000);REC.live.push(r);
   return r;
 }
 function endRec(r){if(!r||!r.mr)return;REC.live=REC.live.filter(x=>x!==r);try{if(r.mr.state!=='inactive')r.mr.stop();}catch(e){}}
 function finishRec(r){
   if(!r.keep||!r.chunks.length)return;
+  try{const secs=(Date.now()-r.t0)/1000,fr=(REC.frames||0)-(r.f0||0),fps=fr/Math.max(1,secs);if(fps<24)logCal('report',`Clip recorded at only ${fps.toFixed(0)} frames a second (${fr} frames in ${secs.toFixed(0)} s), so it may play fast.`,null,{fps:+fps.toFixed(1),secs:Math.round(secs),ua:navigator.userAgent.slice(0,90)});}catch(e){}
   const blob=new Blob(r.chunks,{type:REC.mime.split(';')[0]});if(blob.size<20000)return;
   const id=Date.now()+Math.floor(Math.random()*999),ext=REC.mime.includes('mp4')?'mp4':'webm';
   const clip={id,name:`das-${r.meta.slug||r.kind}-${new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')}.${ext}`,title:r.meta.title||scoreLine(),blob,size:blob.size,mime:blob.type,kind:r.kind,auto:r.kind!=='man',secs:Math.round((Date.now()-r.t0)/1000)};
