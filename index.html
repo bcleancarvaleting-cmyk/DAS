@@ -1827,6 +1827,9 @@ html body #olinv .olno{background:none!important;border:0!important;color:#8da2c
 #app .olbar{text-align:center;font:800 13px var(--fu);padding:8px 12px;border-radius:10px;background:rgba(47,123,255,.18);color:#bcd3ff;letter-spacing:.04em}
 #app .olbar.wait{background:rgba(255,184,0,.14);color:#ffd45e}#app .olbar.gone{background:rgba(255,70,90,.18);color:#ffb3bd}
 #app .gphone.olwait .gpad,#app .gphone.olwait .gbar{opacity:.35;pointer-events:none}
+html body.pol #app .prcgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+html body.pol #app .prcgrid label{display:grid;gap:6px;font:700 13px var(--fu);min-width:0}
+html body.pol #app .prcgrid input{width:100%;min-width:0;box-sizing:border-box}
 </style>
 
 <script>
@@ -2379,7 +2382,9 @@ const TRIALKEY='darts-trial-v1',TRIAL_MAX=5;
 const trialUsed=()=>store.get(TRIALKEY)||0,trialLeft=()=>Math.max(0,TRIAL_MAX-trialUsed());
 const isGuest=()=>!CLOUD.user&&CLOUD.online!==false;
 const PAY_ON=false;   /* switch on once Stripe is connected: then Pro sign-up goes live */
-const PRICE='£4.99',PRICE_Y='£39.99';  /* Plus */
+let PRICE='£4.99',PRICE_Y='£39.99';  /* Plus, set from Admin */
+try{const sp=JSON.parse(localStorage.getItem('das-price')||'null');if(sp){PRICE=sp[0];PRICE_Y=sp[1];}}catch(e){}
+const priceBlock=(c1,c2,c3)=>PRICE?`<${c1} class="${c2}">${PRICE} <small>a month</small></${c1}>${PRICE_Y?`<p class="${c3}">or ${PRICE_Y} a year</p>`:''}`:`<${c1} class="${c2}" style="font-size:22px">Price to be announced</${c1}>`;
 /* Free tier: play fully for free. Pro: the extras. While PAY_ON is false (Stripe not connected yet) nobody is limited. */
 const isPro=()=>{const s=CLOUD.sub;if(!s)return true;if(s.status==='active'||s.status==='lifetime')return true;return s.status==='trialing'&&new Date(s.trial_ends_at)>Date.now();};
 const BETA=true;
@@ -3174,7 +3179,7 @@ function viewLanding(){
       <div class="hp-eye">Plans</div><h2>Free to play. Plus when you want more</h2>
       <div class="hp-plans">
         <div class="hp-plan"><h3>Free</h3><div class="hp-pr">£0 <small>forever</small></div><ul>${tick('Unlimited auto scoring (X01)')}${tick('Unlimited friendlies and practice')}${tick('Cricket, 121 and more')}${tick('Manual scoring and basic stats')}</ul></div>
-        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3><div class="hp-pr">${PRICE} <small>a month</small></div><p class="hp-yr">or ${PRICE_Y} a year</p><ul>${tick('Unlimited solo, league and online games')}${tick('Advanced stats and full history')}${tick('Shanghai and more guided games')}${tick('Monthly tournaments with prizes')}</ul></div>
+        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3>${priceBlock('div','hp-pr','hp-yr')}<ul>${tick('Unlimited solo, league and online games')}${tick('Advanced stats and full history')}${tick('Shanghai and more guided games')}${tick('Monthly tournaments with prizes')}</ul></div>
       </div>
       <p class="hp-fine">Free plan always. Plus is optional and not available yet.</p>
     </section>
@@ -3770,6 +3775,7 @@ function viewAdmin(){
       <div class="cllist">${(ADM.ct||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag info">Website</span><small>${esc(f.name||'')} ${esc(f.email)} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admctdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No contact messages yet.</p>'}</div></section>
     <section class="blk"><div class="bhead"><h3>Feedback messages</h3>${(ADM.fb||[]).length?`<small class="dim">${(ADM.fb||[]).filter(f=>!f.handled).length} new</small>`:''}</div>
       <div class="cllist">${(ADM.fb||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag ${f.topic==='bug'?'bad':f.topic==='idea'?'good':'info'}">${esc({scoring:'Camera scoring',calibration:'Lining up',bug:'Bug',idea:'Idea',other:'Other'}[f.topic]||f.topic||'Other')}</span><small>@${esc(f.username||'?')} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admfbdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No feedback messages yet.</p>'}</div></section>`;
+  if(T==='over'){body=`<section class="blk"><div class="bhead"><h3>Plus pricing</h3></div><p class="note">Shown on the homepage and the Plans page. Plus is still “Coming soon”. Leave a box empty to show “Price to be announced”.</p><div class="prcgrid"><label>Monthly<input id="admpm" maxlength="12" placeholder="e.g. £4.99" value="${esc(PRICE)}"></label><label>Yearly<input id="admpy" maxlength="12" placeholder="e.g. £39.99" value="${esc(PRICE_Y)}"></label></div><div class="row" style="margin-top:10px"><button class="go" data-a="admprice">Save pricing</button></div></section>`+body;}
   if(T==='over'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
       <p class="note">${cv.on?'<b>The cover page is ON.</b> Visitors only see the “Beta opening soon” page. Open the app with your access link below.':'<b>The cover page is off.</b> Everyone can use the app.'}</p>
@@ -4020,7 +4026,7 @@ function viewPlan(){
     ${BETA?`<div class="betanote">${ico('stats')}<span><b>Everyone in beta is on the Free plan.</b> Everything you need to play is unlocked.</span></div>`:''}
     <section class="lplans">
       <div class="lplan ${!pro?'cur':''}"><h3>Free</h3><span class="pr">£0</span><p class="note" style="margin:0">Free forever.</p><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul>${!pro?'<span class="curtag" style="justify-self:start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">Your plan</span>':''}</div>
-      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3><span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span><p class="yr">or ${PRICE_Y} per year</p><ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>Shanghai and more guided games, where the board shows you where to aim</li><li>One free entry into the monthly main tournament</li></ul>
+      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3>${PRICE?`<span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span>${PRICE_Y?`<p class="yr">or ${PRICE_Y} per year</p>`:''}`:'<span class="pr" style="font-size:24px">Price to be announced</span>'}<ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>Shanghai and more guided games, where the board shows you where to aim</li><li>One free entry into the monthly main tournament</li></ul>
         <hr class="glowline"><b>Tournaments</b><ul><li>Monthly competitive tournaments</li><li>Head-to-head against real players</li><li>Automatic results and leaderboards</li><li>Extra paid entries, cash and darts kit prizes</li></ul>
         ${s.status==='lifetime'?'<b>Plus for life</b>':s.status==='active'?'<b>Your plan</b>':''}
         ${pro?'':`<button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'} style="margin-top:8px">${PAY_ON?'Get Plus':'Coming soon'}</button>`}</div>
@@ -4142,6 +4148,7 @@ async function checkReset(){
 function cloudInit(){
   try{
     CLOUD.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    CLOUD.sb.rpc('das_plus_price').then(r=>{if(r&&r.data&&typeof r.data==='object'){PRICE=r.data.monthly||'';PRICE_Y=r.data.yearly||'';try{localStorage.setItem('das-price',JSON.stringify([PRICE,PRICE_Y]));}catch(e){}render();}},()=>{});
     CLOUD.sb.auth.onAuthStateChange((ev,session)=>{
       const was=CLOUD.user&&CLOUD.user.id;CLOUD.user=session?session.user:null;
       if(ev==='PASSWORD_RECOVERY'){S.screen='account';CLOUD.tab='newpass';render();return;}
@@ -5926,6 +5933,7 @@ app.addEventListener('click',e=>{
     case 'admf':ADM.f=v;break;
     case 'admmetric':ADM.metric=v;break;
     case 'admcsv':admCSV();return;
+    case 'admprice':{const pm=(document.getElementById('admpm')||{}).value||'',py=(document.getElementById('admpy')||{}).value||'';CLOUD.sb.rpc('das_admin_set_price',{p_monthly:pm,p_yearly:py}).then(r=>{if(r.error){toast('Could not save: '+r.error.message);return;}PRICE=pm.trim();PRICE_Y=py.trim();try{localStorage.setItem('das-price',JSON.stringify([PRICE,PRICE_Y]));}catch(e){}toast('Pricing saved');render();});return;}
     case 'covertoggle':{const on=!(ADM.cv&&ADM.cv.on);CLOUD.sb.rpc('das_admin_set_cover',{p_on:on}).then(r=>{if(!r.error&&ADM.cv)ADM.cv.on=on;else if(r.error)toast('Could not change it: '+r.error.message);render();});return;}
     case 'covercopy':{try{navigator.clipboard.writeText(v);toast('Link copied');}catch(e){toast('Select the link and copy it');}return;}
     case 'wlrefresh':ADM.wl=null;break;
