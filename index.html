@@ -2058,7 +2058,10 @@ function findTip(D,PW,PH,minPx,mergeR,prefer){
     comps.push({px,cx:cx/px.length,cy:cy/px.length});
   }
   if(!comps.length)return null;
-  comps.sort((a,b)=>b.px.length-a.px.length);
+  /* thickness: a dart has body (pixels with all 8 neighbours changed); a flicker along a wire is only 1-2 px wide. Pick the seed by body, not by raw size, and ignore blobs with no body at all. */
+  for(const c of comps){let k=0;for(const p of c.px){if(!D[p])continue;const x=p%PW;if(x<1||x>=PW-1)continue;if(D[p-1]&&D[p+1]&&D[p-PW]&&D[p+PW]&&D[p-PW-1]&&D[p-PW+1]&&D[p+PW-1]&&D[p+PW+1])k++;}c.core=k;}
+  comps.sort((a,b)=>b.core-a.core||b.px.length-a.px.length);
+  if(comps[0].core<3){findTip.lastThin={area:comps[0].px.length,n:comps.length};return null;}
   /* a dart often splits (dark shaft on dark segments): join pieces near the biggest one */
   const R=mergeR||Math.max(PW,PH)*.1,seed=comps[0];
   let best=seed.px.slice();
