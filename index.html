@@ -1894,6 +1894,11 @@ html body #app section.blk.achgrp.dk>h3,html body.pol #app section.blk.achgrp.dk
 .cdots{display:inline-flex;gap:3px}.cdots u{width:5px;height:5px;border-radius:50%;background:#5aa2ff;animation:cdot 1s infinite}.cdots u:nth-child(2){animation-delay:.15s}.cdots u:nth-child(3){animation-delay:.3s}
 @keyframes cdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 @keyframes cueIn{from{opacity:0;transform:translateX(-50%) translateY(-6px)}to{opacity:1;transform:translateX(-50%)}}
+.abadges{display:grid!important;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:14px}.abadges .achbadge{width:100%;height:auto;aspect-ratio:1;min-width:0}.abadges .achbadge svg{width:55%;height:55%}
+.achbar.big{height:8px;margin-top:14px;border-radius:4px}.achbar.big u{border-radius:4px;background:linear-gradient(90deg,#1e7bff,#5aaeff)}
+.achmeta{display:flex;gap:8px;margin-top:12px}.achmeta span{flex:1;background:#111c30;border-radius:12px;padding:9px 10px;color:#9bb0cf;font:600 12px var(--fu)}.achmeta b{display:block;color:#fff;font:800 18px var(--fu)}
+.phd-link h3{font-size:18px!important}.phd-link small{display:block;margin-top:2px}
+.phd-btns{margin-top:14px}
 </style>
 
 <script>
@@ -4704,11 +4709,13 @@ function acHead(p){
   return `<section class="phd dk">
     <div class="phd-top">${avatarBig(p,84)}<div><h2>${esc(p.display_name||p.username)} ${myCountry()?flagHtml(myCountry()):''}</h2><p>@${esc(p.username)} · joined ${new Date(p.created_at||Date.now()).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</p><span class="phd-chip">${planChip}</span></div></div>
     ${p.bio?`<p class="phd-bio">${esc(p.bio)}</p>`:''}
-    <div class="phd-btns"><label class="phd-b" for="avfile">Change photo</label><input id="avfile" type="file" accept="image/*" hidden><button class="phd-b" data-a="editbio">${p.bio?'Edit bio':'Add a bio'}</button></div>
+    <div class="phd-btns"><label class="phd-b" for="avfile">Change photo</label><input id="avfile" type="file" accept="image/*" hidden><button class="phd-b" style="border:1px solid rgba(255,255,255,.18)!important" data-a="editbio">${p.bio?'Edit bio':'Add a bio'}</button></div>
     <div class="phd-tiles">${tile('stats',c.avg?c.avg.toFixed(2):'–','501 avg.')}${tile('target',k(c.darts||0),'Darts thrown')}${tile('play',c.n||0,'Matches')}</div>
     <div class="phd-res"><h3>Last results</h3><div class="dots">${last.length?last.map(x=>`<i class="${x.won?'w':'l'}" title="${x.won?'Won':'Lost'}"></i>`).join(''):'<span>Play a game to see your form</span>'}</div></div>
   </section>
-  <section class="phd dk"><button class="phd-link" style="border:0!important;box-shadow:none!important;outline:0" data-a="nav" data-v="ach"><div><h3>Achievements</h3><small>${got} of ${ACH.length} unlocked · ${achCoins()} coins this month · ${cx.cur} day streak</small></div>${ico('chev','chev')}</button>
+  <section class="phd dk"><button class="phd-link" style="border:0!important;box-shadow:none!important;outline:0" data-a="nav" data-v="ach"><div><h3>Achievements</h3><small>${got} of ${ACH.length} unlocked</small></div>${ico('chev','chev')}</button>
+    <i class="achbar big"><u style="width:${Math.round(got/ACH.length*100)}%"></u></i>
+    <div class="achmeta"><span><b>${achCoins()}</b> coins this month</span><span><b>${cx.cur}</b> day streak</span></div>
     <div class="abadges">${ACH.slice(0,12).map(a=>`<span class="achbadge ${own[a[0]]?'on':''}" title="${a[3]}">${achI(a)}</span>`).join('')}</div></section>
   <section class="phd dk"><div class="phd-lbh"><h3>Friends leaderboard</h3><div class="lbseg">${[['avg','Average'],['t180','180s'],['n','Games']].map(([k2,t])=>`<button style="border:0!important;box-shadow:none!important;outline:0" data-a="lbsort" data-v="${k2}" class="${by===k2?'on':''}">${t}</button>`).join('')}</div></div>
     ${rows.map((r,i)=>`<div class="lbrow ${r.mine?'me':''}"><span class="lbn">${i+1}</span><b>${esc(r.nm)}${r.mine?' (you)':''}</b><em>${val(r)}</em></div>`).join('')}
