@@ -2002,6 +2002,7 @@ html body.pol #app .mend .rv .go:disabled{opacity:.4!important}
 .zrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}.zrow b{min-width:64px;text-align:center;font:800 22px var(--fd)}.zrow button{width:52px;height:46px;border-radius:12px;font:800 26px/1 var(--fu);padding:0}.zrow button:disabled{opacity:.35}
 #lastfix{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:9997;display:flex;align-items:center;gap:10px;width:max-content;max-width:94vw;padding:8px 8px 8px 14px;border-radius:999px;background:rgba(8,16,32,.96);border:1px solid rgba(90,174,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e8f0ff;font:700 13px var(--fu)}#lastfix span{white-space:normal;line-height:1.2;font-size:12.5px}#lastfix button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:0;background:linear-gradient(135deg,#1E7BFF,#0B4FC4);color:#fff;font:800 13px var(--fu)}
 .walk .vsn{font-size:clamp(26px,8vw,44px);line-height:1.1;margin:6px 0 2px}.walk .vsn i{font-style:normal;opacity:.55;font-weight:700;font-size:.62em}.walk .cdn{font:900 clamp(88px,34vw,190px)/1 var(--fd);color:#fff;text-shadow:0 0 40px rgba(30,123,255,.85);margin-top:14px;animation:cdpop .9s ease both}.walk .cdn.pop{animation:none;animation:cdpop .9s ease both}@keyframes cdpop{0%{transform:scale(1.5);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:1}}
+#arem{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:9997;padding:10px 18px;border-radius:999px;background:rgba(8,16,32,.96);border:1px solid rgba(90,174,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e8f0ff;font:700 14px var(--fu);white-space:nowrap}#arem b{font-size:18px;color:#5AAEFF}
 </style>
 
 <script>
@@ -2592,6 +2593,7 @@ const planLabel=()=>{const s=CLOUD.sub||{};if(s.status==='lifetime')return 'Plus
 const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return null;return Math.max(0,Math.ceil((new Date(s.trial_ends_at)-Date.now())/864e5));};
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
+  try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
   S.rv=null;S.mhp=null;S.mfix=null;LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
@@ -3923,9 +3925,20 @@ function reopenLast(){
   S.await=!!evalDarts(S.cur,remOf(curP()));CV.ref=null;
   toast('Tap a dart to correct it, then Next');
 }
+document.addEventListener('pointerdown',e=>{if(S.remT0&&e.target.closest&&!e.target.closest('#arem')===false)return;if(S.remT0){S.noRem=S.matchId;S.autoRem=0;}},true);
 setInterval(()=>{try{lastFixTick();
   const nowT=Date.now(),cam=S.mode==='cam'||(S.cfg&&S.cfg.scoring==='cam');
   walkTick();
+  /* hands-free: after a camera match, the next game starts itself unless someone touches the screen */
+  {const over=S.screen==='game'&&S.legs&&S.legs.length&&S.g&&S.mode==='cam'&&!S.g.tour&&!S.g.league&&!S.g.rr&&!S.g.pg&&!S.g.online&&!S.g.training&&!S.walk&&matchWinner()>=0&&(S.autoRem||0)<3;
+    let el=document.getElementById('arem');
+    if(!over||S.noRem===S.matchId){S.remT0=null;if(el)el.remove();}
+    else{
+      if(!S.remT0)S.remT0=nowT;
+      const left=Math.max(0,20-Math.floor((nowT-S.remT0)/1000)),host=document.querySelector('.mend');
+      if(host){if(!el){el=document.createElement('div');el.id='arem';host.appendChild(el);}const h=`Next game in <b>${left}</b> · touch the screen to stop`;if(el.innerHTML!==h)el.innerHTML=h;}
+      if(left<=0){S.remT0=null;S.autoRem=(S.autoRem||0)+1;if(el)el.remove();S.menu=false;startMatch(S.g);render();}
+    }}
   /* hands-free: next leg starts itself a few seconds after a checkout (not after the match) */
   if(cam&&S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training&&!S.walk&&!S.menu&&leg().winner!=null&&matchWinner()<0&&!S.g.pg){
     const key=S.legs.length+':'+leg().visits.length;if(S.legEnd!==key){S.legEnd=key;S.legEndT=nowT;}
@@ -4118,7 +4131,7 @@ function viewAdmin(){
   const th=(k,t)=>`<button data-a="admsort" data-v="${k}" class="link ${sortK===k?'on':''}">${t}${sortK===k?(dir<0?' ↓':' ↑'):''}</button>`;
   const rv=ADM.rv||[],rvAvg=rv.length?rv.reduce((a,r)=>a+(+r.rating||0),0)/rv.length:null,rvAcc=rv.filter(r=>r.accuracy),rvAccAvg=rvAcc.length?rvAcc.reduce((a,r)=>a+(+r.accuracy),0)/rvAcc.length:null;
   const T=ADM.tab||'over';
-  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy'],['codes','Codes'],['waitlist','Waitlist']];
+  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy'],['clips','Clips'],['codes','Codes'],['waitlist','Waitlist']];
   let body='';
   if(T==='over')body=`
     <div class="akpis">
@@ -4172,6 +4185,16 @@ function viewAdmin(){
       <p class="note">People who signed up on the cover page (soon.html) to hear when the beta opens. Export the CSV when your email domain is ready.</p>
       ${ADM.wlErr?`<p class="note warn">${esc(ADM.wlErr)}</p>`:''}
       ${ADM.wl?(W.length?`<div class="atable">${W.map(w=>`<div class="arow"><div class="au"><b>${esc(w.email)}</b><small>${esc(w.name||'')}${w.name?' · ':''}${esc(w.source||'')}</small></div><span class="dim">${new Date(w.created_at).toLocaleDateString('en-GB')}</span></div>`).join('')}</div>`:'<p class="note">No sign-ups yet.</p>'):'<p class="note">Loading…</p>'}</section>`;}
+  if(T==='clips'){
+    if(!ADM.clips&&!ADM.clipsBusy){ADM.clipsBusy=true;CLOUD.sb.rpc('das_admin_clips',{lim:600}).then(r=>{ADM.clips=r.data||[];ADM.clipsErr=r.error?r.error.message:'';ADM.clipsBusy=false;render();});}
+    const C=ADM.clips||[],by={};C.forEach(c=>{const k=c.user_id;(by[k]=by[k]||{id:k,n:0,name:c.display_name||c.username||'Player',un:c.username||''}).n++;});
+    const people=Object.values(by).sort((a,b)=>b.n-a.n),sel=ADM.clipU||'',list=C.filter(c=>!sel||c.user_id===sel);
+    body=`<section class="blk"><div class="bhead"><h3>Highlight clips <small class="dim">${list.length}</small></h3><div class="row tight"><button class="sm" data-a="admclipsref">Refresh</button></div></div>
+      <p class="note">Every highlight clip uploaded from a signed-in player, kept even when the player's own list is full. Pick a player, tap a clip to play it.</p>
+      ${ADM.clipsErr?`<p class="note warn">${esc(ADM.clipsErr)}</p>`:''}
+      <label class="camsel"><select id="clipsel" aria-label="Choose player"><option value="">All players (${C.length})</option>${people.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}${p.un?' · @'+esc(p.un):''} (${p.n})</option>`).join('')}</select></label>
+      ${ADM.clips?(list.length?`<div class="atable">${list.map(c=>`<div class="arow"><div class="au"><b>${esc(c.title||'Clip')}</b><small>${esc(c.display_name||c.username||'Player')}${c.username?' · @'+esc(c.username):''} · ${new Date(c.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${(c.size/1048576).toFixed(1)} MB${c.hidden?' · hidden from player':''}</small></div><button class="sm go" data-a="admclip" data-v="${c.id}">Play</button></div>`).join('')}</div>`:'<p class="note">No clips yet.</p>'):'<p class="note">Loading…</p>'}
+    </section>${ADM.clipPlay?`<div class="ov" data-a="admclipx"><div class="card"><h2>${esc(ADM.clipPlay.title)}</h2>${ADM.clipPlay.url?`<video src="${ADM.clipPlay.url}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000;max-height:70vh"></video><div class="row"><a class="btn" href="${ADM.clipPlay.url}" download="${esc(ADM.clipPlay.name)}" style="flex:1;text-align:center">Download</a><button data-a="admclipx">Close</button></div>`:'<p class="note">Loading…</p><div class="row"><button data-a="admclipx">Close</button></div>'}</div></div>`:''}`;}
   if(T==='accuracy')body=`<div class="akpis sm">${kpi('Accuracy',accP==null?'–':accP+'%','Camera darts not corrected')}${kpi('Wrong darts reported',num(K.reports),'With a picture of each')}</div>${(()=>{ADM.clf=ADM.clf||'correction';return admCalLog();})()}`;
   return `${topBar('Admin')}${homeNav()}<div class="setup home2 shell-page wide adm">
     ${ADM.err?`<div class="amsg err">${esc(ADM.err)}</div>`:''}
@@ -4991,7 +5014,7 @@ async function cloudLoadFriends(){
 }
 async function cloudLoadClips(){
   if(!signedIn())return;
-  try{const{data}=await CLOUD.sb.from('recordings').select('*').order('created_at',{ascending:false}).limit(200);CLOUD.cloudClips=data||[];if(S.screen==='recs')render();}catch(e){}
+  try{const{data}=await CLOUD.sb.from('recordings').select('*').eq('hidden',false).eq('user_id',CLOUD.user.id).order('created_at',{ascending:false}).limit(200);CLOUD.cloudClips=data||[];if(S.screen==='recs')render();}catch(e){}
 }
 async function cloudUploadClip(c){
   if(!signedIn())return false;
@@ -5928,10 +5951,15 @@ function ensureComp(){
   if(REC.stream)return true;
   if(!recMime()||!HTMLCanvasElement.prototype.captureStream)return false;
   REC.cv=document.createElement('canvas');REC.cv.width=cw;REC.cv.height=ch;REC.cx=REC.cv.getContext('2d');
-  const vs=REC.cv.captureStream(30),tracks=[...vs.getVideoTracks()];
+  const vs=REC.cv.captureStream(30),tracks=[...vs.getVideoTracks()];REC.vt=tracks[0]||null;
   try{const c=ac();if(c){const d=c.createMediaStreamDestination();aout(c).connect(d);REC.adest=d;tracks.push(...d.stream.getAudioTracks());}}catch(e){}
   REC.stream=new MediaStream(tracks);REC.mime=recMime();
-  const loop=()=>{if(!REC.stream)return;if(REC.live.length){try{recFrame();}catch(e){}}REC.raf=setTimeout(loop,33);};loop();
+  /* steady 30 fps against the clock (no drift), so the clip plays back in real time */
+  let nextAt=performance.now();
+  const loop=()=>{if(!REC.stream)return;const now=performance.now();
+    if(REC.live.length){try{recFrame();}catch(e){}}
+    nextAt+=33.3;if(nextAt<now-100)nextAt=now;
+    REC.raf=setTimeout(loop,Math.max(0,nextAt-performance.now()));};loop();
   return true;
 }
 REC.live=[];
@@ -6020,7 +6048,7 @@ async function trimAutoClips(){
   try{const db=await clipsDB();const all=await new Promise((res,rej)=>{const q=db.transaction('clips').objectStore('clips').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error);});
     const del=all.sort((a,b)=>b.id-a.id).slice(clipKeep());
     for(const c of del)await clipDel(c.id);
-    const cc=(CLOUD.cloudClips||[]).slice().sort((a,b)=>+b.id-+a.id).slice(clipKeep());for(const r of cc)await cloudDelClip(r);}catch(e){}
+    const cc=(CLOUD.cloudClips||[]).slice().sort((a,b)=>+b.id-+a.id).slice(clipKeep());if(cc.length){await CLOUD.sb.from('recordings').update({hidden:true}).in('id',cc.map(r=>r.id));cloudLoadClips();}}catch(e){}
 }
 function clipName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `das-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.${REC.mime.includes('mp4')?'mp4':'webm'}`;}
 function clipView(){
@@ -6670,6 +6698,7 @@ app.addEventListener('change',e=>{
   if(e.target.id==='snap'&&e.target.files[0]){loadPhoto(e.target.files[0]);e.target.value='';}
   if(e.target.id==='avfile'&&e.target.files[0]){uploadAvatar(e.target.files[0]);e.target.value='';}
   if(e.target.id==='camsel')switchCamera(e.target.value);
+  if(e.target.id==='clipsel'){ADM.clipU=e.target.value;render();}
   if(e.target.id==='clwas'){ADM.clWas=e.target.value;render();}
   if(e.target.id==='clnow'){ADM.clNow=e.target.value;render();}
   if(e.target.id==='vsel'){SND.voice=e.target.value;store.set(SKEY,SND);}
@@ -6692,6 +6721,10 @@ app.addEventListener('click',e=>{
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
     case 'refshare':{const u=location.origin+location.pathname+'?ref='+CLOUD.profile.username;if(navigator.share)navigator.share({title:'Darts Auto Scoring',text:'Play darts with your phone as the scorer. Join the beta:',url:u}).catch(()=>{});else{navigator.clipboard?.writeText(u);toast('Link copied');}return;}
     case 'admtab':ADM.tab=v;break;
+    case 'admclipsref':ADM.clips=null;break;
+    case 'admclipx':ADM.clipPlay=null;break;
+    case 'admclip':{const c=(ADM.clips||[]).find(x=>String(x.id)===String(v));if(!c)break;ADM.clipPlay={title:c.title||'Clip',name:`das-${c.id}.${(c.mime||'').includes('mp4')?'mp4':'webm'}`,url:null};
+      CLOUD.sb.storage.from('recordings').createSignedUrl(c.path,3600).then(r=>{if(ADM.clipPlay&&ADM.clipPlay.name.includes(String(c.id))){ADM.clipPlay.url=r.data&&r.data.signedUrl||'';if(!ADM.clipPlay.url)toast('Couldn’t open that clip');render();}});break;}
     case 'lbsort':S.lb=v;break;
     case 'ademsave':{const k=(document.getElementById('emkey')||{}).value||'',f=(document.getElementById('emfrom')||{}).value||'';ADM.emMsg='';CLOUD.sb.rpc('das_admin_set_email',{p_key:k,p_from:f}).then(r=>{if(r.error){ADM.emMsg=r.error.message;}else{ADM.emMsg=k?'Key saved.':'Saved.';ADM.em=null;}render();});return;}
     case 'ademtest':{ADM.emMsg='Sending…';render();CLOUD.sb.functions.invoke('admin-email-test',{}).then(async r=>{let e=r.error&&r.error.context&&r.error.context.json?await r.error.context.json().catch(()=>null):null;const d=r.data||e||{};ADM.emMsg=d.ok?'Test email sent to '+d.to+'. Check your inbox.':d.error==='resend_error'?'Resend said: '+(d.detail||'error')+'. Check the domain is verified and the key is right.':d.error==='no_key'?'Save a key first.':'Could not send the test.';render();});return;}
