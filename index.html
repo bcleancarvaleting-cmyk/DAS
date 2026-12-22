@@ -2497,7 +2497,8 @@ function simMatch(la,lb,first,start,dbl,rand){
 {
 const app=document.getElementById('app');
 const KEY='darts-manual-v1',CALKEY='darts-cal-v1',CALKEYP='darts-cal-v1-p',SETKEY='darts-cv-set-v4';
-const calKey=(w,h)=>(h>w)?CALKEYP:CALKEY;
+const ZKEY='darts-cam-zoom';
+const calKey=(w,h)=>((h>w)?CALKEYP:CALKEY)+(CV.zoom>1.01?'-z'+CV.zoom.toFixed(1):'');
 const IMPOSSIBLE=new Set([163,166,169,172,173,175,176,178,179]);
 const PCOL=['#1E7BFF','#5AAEFF','#0B3F8F','#8A96A8'];   /* DAS red, green, then blue and chrome */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2676,7 +2677,7 @@ function nextLeg(){const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({
 
 /* ---------- camera autoscorer ---------- */
 const CV={
-  src:null,PW:640,PH:360,s:1,cal:store.get(CALKEY)||store.get(CALKEYP),Hib:null,Hbi:null,mask:null,maskCount:0,
+  src:null,PW:640,PH:360,s:1,cal:(+store.get(ZKEY)>1.01)?null:(store.get(CALKEY)||store.get(CALKEYP)),Hib:null,Hbi:null,mask:null,maskCount:0,
   ref:null,prev:null,still:0,last:null,err:'',status:['Starting camera…','warn'],
   set:Object.assign({T:16,minPx:20,maxFrac:.06,settle:4},store.get(SETKEY)||{}),
   acc:{n:0,c:0},samples:[],timer:null
@@ -2939,6 +2940,18 @@ async function camAsk(quiet){
   if(st==='denied'){CV.err='NotAllowedError';render();return;}
   CV.err='primer';render();
 }
+async function setZoom(z){
+  const tr=CV.stream&&CV.stream.getVideoTracks()[0],cap=CV.zoomCap;if(!tr||!cap||!CV.src)return;
+  z=Math.min(cap.max,Math.max(cap.min,z));
+  try{await tr.applyConstraints({advanced:[{zoom:z}]});}catch(e){toast('This camera wouldn’t zoom');return;}
+  CV.zoom=z;store.set(ZKEY,z);
+  /* a different zoom is a different picture: use the lining-up saved for it, or ask for a new one */
+  const sv=store.get(calKey(CV.src.w,CV.src.h));CV.cal=sv&&Math.abs(sv.w/sv.h-CV.src.w/CV.src.h)<=.02?sv:null;
+  buildMask();CV.ref=null;CV.prev=null;CV.calSnap=null;CV.needCal=false;
+  setTimeout(lockCamera,1200);
+  if(!CV.cal)toast('Zoom changed. Line the board up again.',5000);
+  render();
+}
 async function startCamera(){
   if(CV.src&&CV.src.kind==='live')return;
   CV.err='';
@@ -2961,6 +2974,12 @@ async function startCamera(){
     try{CV.cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');CV.camId=st.getVideoTracks()[0].getSettings().deviceId;}catch(e){CV.cams=[];}
     await CV.video.play().catch(()=>{});
     await new Promise(r=>{if(CV.video.videoWidth)r();else CV.video.onloadedmetadata=r;});
+    /* optical zoom, where the phone lets a web page use it (Android Chrome does; iPhone Safari doesn't) */
+    CV.zoomCap=null;CV.zoom=1;
+    try{const tr0=st.getVideoTracks()[0],cap0=tr0.getCapabilities&&tr0.getCapabilities();
+      if(cap0&&cap0.zoom&&cap0.zoom.max>1.05){CV.zoomCap={min:cap0.zoom.min||1,max:cap0.zoom.max,step:cap0.zoom.step||.1};
+        const z0=+store.get(ZKEY)||1;if(z0>1.01&&z0<=CV.zoomCap.max){await tr0.applyConstraints({advanced:[{zoom:z0}]});CV.zoom=z0;}}}catch(e){CV.zoom=1;}
+    if(CV.zoom<=1.01&&CV.cal&&+store.get(ZKEY)>1.01){const sv0=store.get(calKey(CV.video.videoWidth,CV.video.videoHeight));CV.cal=sv0||null;}
     setSource(CV.video,CV.video.videoWidth,CV.video.videoHeight,'live');
     keepAwake();setTimeout(lockCamera,2500);store.set('darts-cam-ok',1);
     if(!CV.timer)CV.timer=setInterval(tick,70);
@@ -4841,7 +4860,7 @@ function logCorrection(old,ns){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal('correction',reason,dmm,{was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null},img);
+  logCal('correction',reason,dmm,{zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
@@ -6191,8 +6210,11 @@ function camChooser(){
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
   const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p>`;
-  if(opts.length<2)return oriUI;
-  return oriUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  let zoomUI='';
+  if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
+    zoomUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Zoom">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Zoom in until the board fills the picture, then line the board up again. A bigger board in the picture means a more exact score.</p>`;}
+  if(opts.length<2)return oriUI+zoomUI;
+  return oriUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 }
 function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
@@ -6687,7 +6709,7 @@ app.addEventListener('click',e=>{
     case 'install':if(INSTALL.ev){INSTALL.ev.prompt();INSTALL.ev.userChoice.finally(()=>{INSTALL.ev=null;render();});}return;
     case 'rec':if(REC.man)stopRec();else startRec();break;
     case 'clipclose':S.clip=false;break;
-    case 'calclear':CV.cal=null;store.set(CALKEY,null);store.set(CALKEYP,null);buildMask();b.textContent='Calibration cleared';return;
+    case 'calclear':CV.cal=null;[CALKEY,CALKEYP].forEach(k=>{store.set(k,null);[1.5,2,3,4,5].forEach(z=>store.set(k+'-z'+z.toFixed(1),null));});buildMask();b.textContent='Calibration cleared';return;
     case 'lplayh':if(needPro('Leagues are part of Pro.'))break;playLeague();break;
     case 'clipshare':{const f=new File([REC.blob],clipName(),{type:REC.blob.type});navigator.share({files:[f],title:'Darts Auto Scoring',text:scoreLine()+' 🎯'}).catch(()=>{});return;}
     case 'clipcopy':{navigator.clipboard?.writeText(scoreLine()+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
@@ -6787,6 +6809,7 @@ app.addEventListener('click',e=>{
     case 'admimg':ADM.img=v;break;
     case 'admimgx':ADM.img=null;break;
     case 'camgo':CV.err='';startCamera();break;
+    case 'camzoom':setZoom(+v);return;
     case 'camori':store.set('darts-cam-orient',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
