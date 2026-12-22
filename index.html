@@ -2031,6 +2031,9 @@ function findTip(D,PW,PH,minPx,mergeR,prefer){
 }
 /* Pick the tip from the candidate cues. */
 function chooseTip(c,f,mergeR){
+  /* the dart's own shape (thick flight, thin point) and the thin-end test agree, but the geometry guess points at the other end: it is picking the flight. Trust the shape. */
+  if(c.A&&c.B&&c.C){const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+    if(f.far>=Math.max(6,(mergeR||60)*.18)&&d(c.B,c.C)<=Math.max(4,f.far*.2)&&d(c.A,c.B)>Math.max(6,f.far*.5))return c.B;}
   if(c.B&&c.A&&f.far>=Math.max(6,(mergeR||60)*.18)&&f.cosB>.2)return c.B;
   return c.A||c.B||c.C;
 }
