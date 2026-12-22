@@ -1905,6 +1905,18 @@ html body #app section.blk.achgrp.dk>h3,html body.pol #app section.blk.achgrp.dk
 .coinpacks button{display:flex!important;flex-direction:column;align-items:center;gap:2px;padding:12px 6px!important;border-radius:14px!important;background:#111c30!important;color:#fff!important;min-height:0!important;cursor:pointer}
 .coinpacks button b{font:800 24px var(--fu);color:#fff}.coinpacks button small{color:#9bb0cf;font:600 11px var(--fu)}.coinpacks button span{margin-top:6px;background:linear-gradient(180deg,#3d94ff,#1565d8);border-radius:999px;padding:4px 14px;font:800 14px var(--fu)}
 .coinpacks button:disabled{opacity:.4}
+.rmhead{border-radius:20px;padding:20px;color:#fff;background:linear-gradient(180deg,rgba(4,7,13,.3),rgba(4,7,13,.7)),url('das-smoke.jpg') center/cover,#0A1220;margin-bottom:18px}.rmhead h2{margin:0;font:800 26px var(--fu);color:#fff}.rmhead p{margin:8px 0 0;color:#c4d3ea;font:500 14px/1.5 var(--fu)}
+.rmline{position:relative;padding-left:22px}.rmline::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,#2bd17e,#1e7bff 40%,#ffb800 70%,#3a4660)}
+.rmstage{position:relative;margin-bottom:14px}.rmdot{position:absolute;left:-22px;top:20px;width:16px;height:16px;border-radius:50%;background:#1e7bff;border:3px solid #05080F;box-shadow:0 0 12px currentColor;color:#1e7bff}
+.rmstage.live .rmdot{background:#2bd17e;color:#2bd17e}.rmstage.next .rmdot{background:#ffb800;color:#ffb800}.rmstage.then .rmdot{background:#a77bff;color:#a77bff}.rmstage.later .rmdot{background:#5d6b82;color:#5d6b82}
+.rmcard{background:#0A1220;border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:16px;color:#fff}.rmh{display:flex;align-items:center;justify-content:space-between;gap:8px}.rmh h3{margin:0;font:800 18px var(--fu);color:#fff!important}
+.rmh em{font:800 10px var(--fu);font-style:normal;letter-spacing:.07em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:#12306b;color:#9fc6ff}
+.rmstage.live .rmh em{background:#0f3a26;color:#6ee6a6}.rmstage.next .rmh em{background:#3d2d05;color:#ffcf5a}.rmstage.then .rmh em{background:#2a1f4d;color:#c4a8ff}.rmstage.later .rmh em{background:#1d2535;color:#9aa8c0}
+.rmcard ul{list-style:none;margin:12px 0 0;padding:0}.rmcard li{position:relative;padding:8px 0 8px 22px;border-top:1px solid rgba(255,255,255,.06);color:#d6e2f5;font:500 14px/1.4 var(--fu)}
+.rmcard li::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.6}.rmstage.live li::before{background:#2bd17e;opacity:1}
+.rmend{margin-top:8px;border-radius:18px;padding:18px;background:#0A1220;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:center;display:grid;gap:6px;justify-items:center}.rmend b{font:800 17px var(--fu)}.rmend span{color:#9bb0cf;font:500 13px var(--fu)}
+.rmend button{margin-top:8px;border-radius:999px!important;padding:11px 24px!important;font:800 14px var(--fu)!important;color:#fff!important;background:linear-gradient(180deg,#3d94ff,#1565d8)!important}
+html body #app .rmhead h2,html body #app .rmh h3,html body.pol #app .rmhead h2,html body.pol #app .rmh h3{color:#fff!important}
 </style>
 
 <script>
@@ -3169,7 +3181,7 @@ const IC={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="Plus feature">Plus</span>`;
 const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">Plus</span>`;
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const NAVGROUP={ach:'me',pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',online:'play',onlinewait:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
+const NAVGROUP={roadmap:'home',ach:'me',pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',online:'play',onlinewait:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
 function avatarHtml(){const n=signedIn()?meName():'';if(n&&CLOUD.profile.avatar_url)return `<img class="avatar" src="${esc(CLOUD.profile.avatar_url)}" alt="">`;return n?`<span class="avatar" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span>`:ico('me');}
 
@@ -3279,6 +3291,19 @@ function viewContact(){
       <input id="cth" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
       ${C.err?`<p class="note" style="color:#ff8a8a">${esc(C.err)}</p>`:''}
       <div class="row"><button class="go" data-a="ctsend">Send message</button></div></div>`}</div>`;
+}
+const ROADMAP=[
+ ['live','Live now','Beta',['Camera auto scoring for 501 and 301','Cricket, Around the Clock, 121, Bob’s 27 and Killer (2 to 10 players)','Play bots, practice, or friends at one board','Stats, highlights, achievements and friends','Remove darts and Throw darts prompts for smoother camera games']],
+ ['test','Testing','In progress',['Online games against friends, with a challenge link','More accurate camera scoring, from the darts you correct']],
+ ['next','Coming next','Next',['Watch your opponent’s board and player camera online','A free tournament for everyone','Link a TV, extra phones and a player camera','Alerts when a friend challenges you']],
+ ['then','After testing','A few weeks on',['A free league of 12 players, with a prize','Up to 10 divisions, with promotion and relegation','Playing dates and times agreed in the app','A winners board for every league and tournament','Shanghai and guided games that show you where to aim']],
+ ['later','Later','Further out',['Plus plan, with more recordings and advanced stats','Tournaments and leagues with entry fees and prizes','A monthly main tournament']],
+];
+function viewRoadmap(){
+  return `${topBar('Roadmap')}${homeNav()}<div class="setup home2 shell-page"><button class="link" data-a="nav" data-v="landing" style="margin:0 0 10px">← Home</button>
+    <div class="rmhead dk"><h2>Where we’re going</h2><p>Darts Auto Scoring is in beta. This is what we’re building and the order we’re planning it in. Plans change as testers tell us what matters most.</p></div>
+    <div class="rmline">${ROADMAP.map(([k,t,tag,l])=>`<section class="rmstage dk ${k}"><span class="rmdot"></span><div class="rmcard"><div class="rmh"><h3>${t}</h3><em>${tag}</em></div><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div></section>`).join('')}</div>
+    <div class="rmend dk"><b>Something missing?</b><span>Tell us what you’d like to see next.</span><button style="border:0!important;box-shadow:none!important" data-a="nav" data-v="contact">Contact us</button></div></div>`;
 }
 function viewUpdates(){
   return `${topBar('Updates')}${homeNav()}<div class="setup home2 shell-page"><button class="link" data-a="nav" data-v="landing" style="margin:0 0 10px">← Home</button>
@@ -6071,7 +6096,7 @@ function drawDebug(){
 function menuHtml(){
   const si=signedIn(),it=(a,v,l,i)=>`<button class="hp-mi" style="border:0!important;border-radius:0!important" data-a="${a}" ${v?`data-v="${v}"`:''}><small>${String(i).padStart(2,'0')}</small>${l}</button>`;
   const first=si?[['nav','home','Home'],['nav','play','Play'],['nav','stats','Stats'],['nav','recs','My highlights'],['nav','plan','Plans']]:[['hpgo','how','How it works'],['hpgo','modes','Game modes'],['hpgo','features','Features'],['hpgo','plans','Plans'],['hpgo','app-get','Get the app'],['hpgo','faq','FAQ']];
-  const rest=[['nav','updates','Updates'],['nav','contact','Contact'],['legal','privacy','Privacy'],['legal','terms','Terms']];
+  const rest=[['nav','roadmap','Roadmap'],['nav','updates','Updates'],['nav','contact','Contact'],['legal','privacy','Privacy'],['legal','terms','Terms']];
   const all=first.concat(rest);
   return `<div class="hp-mtop"><img src="das-header-icon.png" alt=""><button data-a="hpmenu" aria-label="Close menu">✕</button></div>
     <nav>${all.map((x,i)=>it(x[0],x[1],x[2],i+1)).join('')}</nav>
@@ -6091,9 +6116,9 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
-  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
+  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates','roadmap'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
   if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
   const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
@@ -6102,7 +6127,7 @@ function renderInner(){
   const scrTop=S._lastScreen!==S.screen;S._lastScreen=S.screen;
   app.innerHTML=(V[S.screen]||viewGame)();
   if(scrTop)try{window.scrollTo(0,0);}catch(e){}
-  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['landing','account','plan','guide','legal','contact','updates'].includes(S.screen));document.body.dataset.page=S.screen;
+  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['landing','account','plan','guide','legal','contact','updates','roadmap'].includes(S.screen));document.body.dataset.page=S.screen;
   Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
