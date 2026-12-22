@@ -2001,6 +2001,7 @@ html body.pol #app .mend .h2h{filter:none!important}
 html body.pol #app .mend .rv .go:disabled{opacity:.4!important}
 .zrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}.zrow b{min-width:64px;text-align:center;font:800 22px var(--fd)}.zrow button{width:52px;height:46px;border-radius:12px;font:800 26px/1 var(--fu);padding:0}.zrow button:disabled{opacity:.35}
 #lastfix{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:9997;display:flex;align-items:center;gap:10px;width:max-content;max-width:94vw;padding:8px 8px 8px 14px;border-radius:999px;background:rgba(8,16,32,.96);border:1px solid rgba(90,174,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e8f0ff;font:700 13px var(--fu)}#lastfix span{white-space:normal;line-height:1.2;font-size:12.5px}#lastfix button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:0;background:linear-gradient(135deg,#1E7BFF,#0B4FC4);color:#fff;font:800 13px var(--fu)}
+.walk .vsn{font-size:clamp(26px,8vw,44px);line-height:1.1;margin:6px 0 2px}.walk .vsn i{font-style:normal;opacity:.55;font-weight:700;font-size:.62em}.walk .cdn{font:900 clamp(88px,34vw,190px)/1 var(--fd);color:#fff;text-shadow:0 0 40px rgba(30,123,255,.85);margin-top:14px;animation:cdpop .9s ease both}.walk .cdn.pop{animation:none;animation:cdpop .9s ease both}@keyframes cdpop{0%{transform:scale(1.5);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:1}}
 </style>
 
 <script>
@@ -2599,7 +2600,7 @@ function startMatch(o){
   if(!g0.training)store.set(monthKey(),gamesThisMonth()+1);
   cancelBot();
   S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);S.camStat={};
-  S.walk=null;if(Object.keys(S.g.bots||{}).length)startWalk(0);else if(!S.silent)setTimeout(()=>say('Game on!'),300);
+  S.walk=null;startWalk(0);
   S.legs=[{starter:0,visits:[],winner:null}];
   Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});
   CV.ref=null;
@@ -3924,10 +3925,9 @@ function reopenLast(){
 }
 setInterval(()=>{try{lastFixTick();
   const nowT=Date.now(),cam=S.mode==='cam'||(S.cfg&&S.cfg.scoring==='cam');
-  /* hands-free: walk-on moves on once the announcer has finished */
-  if(cam&&S.walk&&S.walk.step===0&&S.screen==='game'){const el=nowT-(S.walk.t0||nowT);if(el>6500&&((!VC.busy&&!VC.q.length)||el>16000)){stopWalkOn();vCancel();S.walk=null;say('Game on!');CV.ref=null;render();}}
+  walkTick();
   /* hands-free: next leg starts itself a few seconds after a checkout (not after the match) */
-  if(cam&&S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training&&!S.walk&&!S.menu&&leg().winner!=null&&matchWinner()<0){
+  if(cam&&S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training&&!S.walk&&!S.menu&&leg().winner!=null&&matchWinner()<0&&!S.g.pg){
     const key=S.legs.length+':'+leg().visits.length;if(S.legEnd!==key){S.legEnd=key;S.legEndT=nowT;}
     else if(nowT-S.legEndT>9000){S.legEnd=null;nextLeg();render();}
   }
@@ -5776,23 +5776,35 @@ const firstName=n=>String(n).replace(/\s*'[^']+'\s*/,' ').trim().split(/\s+/)[0]
 const nickOf=n=>{const m=String(n).match(/'([^']+)'/);return m?m[1]:'';};
 const plainName=n=>String(n).replace(/\s*'[^']+'\s*/,' ').trim();
 function pickBotName(lv){const pool=BOT_NAMES[Math.max(0,Math.min(3,Math.floor((lv-1)/2.5)))];return pool[Math.floor(Math.random()*pool.length)];}
+/* the walk-on is gone: "A v B", then 5 4 3 2 1 GAME ON, for every game mode */
+const CD_FROM=5;
 function startWalk(step){
-  S.walk={step,t0:Date.now()};
-  const bi=Object.keys(S.g.bots).map(Number)[0],nm=step===0?S.g.names[bi]:S.g.names[0];
-  if(step===0){playWalkOn(nm);const nk=nickOf(nm);setTimeout(()=>{say('Ladies and gentlemen! Walking on now...',{rate:.88,pitch:.95});if(nk){say(plainName(nm).split(' ')[0]+',',{rate:.88});say(nk+'...',{rate:.88});say(nm.replace(/^.*'[^']+'\s*/,'')+'!',{rate:.88});}else say(spoken(nm)+'!',{rate:.88});},900);}
-  else{playWalkOn(nm+'#me',SND.myStyle);setTimeout(()=>{say('And the challenger...',{rate:.88,pitch:.95});say(spoken(nm)+'!',{rate:.88});},900);}
+  S.walk={step:0,t0:Date.now(),count:1,n:CD_FROM+1};vCancel();
+}
+function walkNames(){
+  const ns=(S.g.names||[]).map(n=>plainName(n)||n);
+  if(ns.length>1)return{big:ns.map(esc).join('<br><i>v</i><br>'),sub:fmtText?esc(fmtText(true)):''};
+  const pg=S.g.pg&&PGM[S.g.pg];
+  return{big:esc(ns[0]||'Player'),sub:esc(pg?pg.name:S.g.training==='checkout'?'Checkout practice':S.g.training?'Practice':fmtText?fmtText(true):'')};
 }
 function walkView(){
-  const bi=Object.keys(S.g.bots).map(Number)[0],me=S.walk.step===1,nm=me?S.g.names[0]:S.g.names[bi];
-  const nk=me?'':nickOf(nm),lv=S.g.bots[bi];
+  const w=S.walk,n=w.n,wn=walkNames();
   return `<div class="walk"><div class="beams"></div><div class="wc">
-    <small>${me?'And the challenger':'Walking on now'}</small>
-    ${nk?`<h2>${esc(nk)}</h2><h3>${esc(plainName(nm))}</h3>`:`<h2>${esc(nm)}</h2>`}
-    <p>${me?`Walk-on: ${STYLES[SND.myStyle]}`:`Plays like ${BOT_LEVELS[Math.max(0,Math.round(lv)-1)].name.toLowerCase()} · averages about ${Math.round(levelAvg(lv))}`}</p>
-    ${me?`<div class="seg">${STYLES.map((t,i)=>`<button data-a="mystyle" data-v="${i}" class="${SND.myStyle===i?'on':''}">${t}</button>`).join('')}</div>`:''}
-    <div class="row">${me?'':'<button data-a="walkme">Your walk-on</button>'}<button class="go" data-a="walkgo">Game on!</button></div>
+    <small>${wn.sub}</small>
+    <h2 class="vsn">${wn.big}</h2>
+    <div class="cdn" id="cdn">${n>0?n:'GAME ON'}</div>
     ${!SND.fx&&!SND.caller?'<p class="note">Sound is off. Turn it on in the menu.</p>':''}
   </div></div>`;
+}
+function walkTick(){
+  const w=S.walk;if(!w||!w.count||S.screen!=='game')return;
+  const el=Date.now()-w.t0,n=Math.max(0,CD_FROM-Math.floor(el/1000));
+  if(n!==w.n){
+    w.n=n;const e=document.getElementById('cdn');if(e){e.textContent=n>0?n:'GAME ON';e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}
+    try{vCancel();if(n>0)say(numWords(n),{rate:1.1});else{say('Game on!');sndDing();}}catch(x){}
+    try{navigator.vibrate&&navigator.vibrate(n>0?15:[30,40,60]);}catch(x){}
+  }
+  if(el>=CD_FROM*1000+900){stopWalkOn();S.walk=null;CV.ref=null;render();}
 }
 
 
