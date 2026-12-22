@@ -1963,6 +1963,16 @@ html body.pol #app .adm .atabs button.on{background:linear-gradient(180deg,#3D95
 .adm .kvs .kv{padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
 .adm .kvs .kv small{display:block;color:var(--dim)}
 .pdrow{padding:10px 0;border-top:1px solid var(--line)}.pdrow:first-of-type{border-top:0}.pdrow p{margin:4px 0 0;font-size:14px;line-height:1.4}
+/* stats page: brand blues */
+html body.pol #app .dash :is(.bar,.vsr .bar){filter:invert(1) hue-rotate(180deg)}
+html body.pol #app .dash .bar{height:10px;background:#12213A;border-radius:6px;overflow:hidden}
+html body.pol #app .dash .bar i{background:linear-gradient(90deg,#1E7BFF,#5AAEFF);border-radius:0 6px 6px 0}
+html body.pol #app .dash .drow .bar i{background:linear-gradient(90deg,#12B8E8,#5AAEFF)}
+html body.pol #app .dash .drow{display:grid;grid-template-columns:44px minmax(0,1fr) 46px 40px;gap:8px;align-items:center;padding:5px 0;background:none!important;border:0!important;border-radius:0}
+html body.pol #app .dash .kv{background:linear-gradient(180deg,#e1eafc,#e7efff)!important;border:1px solid #cedbf0!important}
+html body.pol #app .dash .heat svg{filter:invert(1) hue-rotate(180deg) drop-shadow(0 8px 24px rgba(30,123,255,.18))}
+html body.pol #app .dash table{border-collapse:collapse;width:100%}
+html body.pol #app .dash table td,html body.pol #app .dash table th{border-bottom:1px solid #cedbf0}
 </style>
 
 <script>
@@ -5290,16 +5300,16 @@ function heatBoard(segs){
   const k=92/170,pt=(r,deg)=>{const t=deg*Math.PI/180;return[(r*k*Math.sin(t)).toFixed(2),(-r*k*Math.cos(t)).toFixed(2)];};
   const wedge=(r0,r1,a0,a1)=>{const p0=pt(r0,a0),p1=pt(r1,a0),p2=pt(r1,a1),p3=pt(r0,a1);return `M${p0}L${p1}A${(r1*k).toFixed(2)} ${(r1*k).toFixed(2)} 0 0 1 ${p2}L${p3}A${(r0*k).toFixed(2)} ${(r0*k).toFixed(2)} 0 0 0 ${p0}Z`;};
   const max=Math.max(1,...Object.values(segs)),tot=Object.values(segs).reduce((a,b)=>a+b,0)||1;
-  const fill=n=>n?`rgba(30,123,255,${(.18+.82*Math.sqrt(n/max)).toFixed(3)})`:'#1a1e24';
+  const fill=n=>n?`rgba(46,150,255,${(.22+.78*Math.sqrt(n/max)).toFixed(3)})`:'#10213A';
   const tip=(lab,n)=>`<title>${lab}: ${n||0} dart${n===1?'':'s'} (${((n||0)/tot*100).toFixed(1)}%)</title>`;
-  let o=`<circle r="100" fill="#0d0f12"/>`;
+  let o=`<circle r="100" fill="#081326"/>`;
   ORDER.forEach((num,i)=>{const a0=i*18-9,a1=a0+18,S1=segs['S'+num],D=segs['D'+num],T=segs['T'+num];
-    o+=`<path d="${wedge(RING.ob,RING.ti,a0,a1)}" fill="${fill(S1)}" stroke="#0d0f12" stroke-width=".6">${tip(String(num),S1)}</path>`;
-    o+=`<path d="${wedge(RING.ti,RING.to,a0,a1)}" fill="${fill(T)}" stroke="#0d0f12" stroke-width=".6">${tip('T'+num,T)}</path>`;
-    o+=`<path d="${wedge(RING.to,RING.di,a0,a1)}" fill="${fill(S1)}" stroke="#0d0f12" stroke-width=".6">${tip(String(num),S1)}</path>`;
-    o+=`<path d="${wedge(RING.di,RING.do,a0,a1)}" fill="${fill(D)}" stroke="#0d0f12" stroke-width=".6">${tip('D'+num,D)}</path>`;
-    const[x,y]=pt(183,i*18);o+=`<text x="${x}" y="${y}" fill="#c9d1dc" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Nunito Sans,Arial,sans-serif">${num}</text>`;});
-  o+=`<circle r="${(RING.ob*k).toFixed(2)}" fill="${fill(segs['25'])}" stroke="#0d0f12" stroke-width=".6">${tip('25',segs['25'])}</circle><circle r="${(RING.ib*k).toFixed(2)}" fill="${fill(segs.Bull)}" stroke="#0d0f12" stroke-width=".6">${tip('Bull',segs.Bull)}</circle>`;
+    o+=`<path d="${wedge(RING.ob,RING.ti,a0,a1)}" fill="${fill(S1)}" stroke="#081326" stroke-width=".6">${tip(String(num),S1)}</path>`;
+    o+=`<path d="${wedge(RING.ti,RING.to,a0,a1)}" fill="${fill(T)}" stroke="#081326" stroke-width=".6">${tip('T'+num,T)}</path>`;
+    o+=`<path d="${wedge(RING.to,RING.di,a0,a1)}" fill="${fill(S1)}" stroke="#081326" stroke-width=".6">${tip(String(num),S1)}</path>`;
+    o+=`<path d="${wedge(RING.di,RING.do,a0,a1)}" fill="${fill(D)}" stroke="#081326" stroke-width=".6">${tip('D'+num,D)}</path>`;
+    const[x,y]=pt(183,i*18);o+=`<text x="${x}" y="${y}" fill="#9FB4D3" font-size="9" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Nunito Sans,Arial,sans-serif">${num}</text>`;});
+  o+=`<circle r="${(RING.ob*k).toFixed(2)}" fill="${fill(segs['25'])}" stroke="#081326" stroke-width=".6">${tip('25',segs['25'])}</circle><circle r="${(RING.ib*k).toFixed(2)}" fill="${fill(segs.Bull)}" stroke="#081326" stroke-width=".6">${tip('Bull',segs.Bull)}</circle>`;
   return `<svg viewBox="-100 -100 200 200" role="img" aria-label="Heat map of where your darts landed">${o}</svg>`;
 }
 function delta(now,prev,unit){
