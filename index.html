@@ -1917,6 +1917,10 @@ html body #app section.blk.achgrp.dk>h3,html body.pol #app section.blk.achgrp.dk
 .rmend{margin-top:8px;border-radius:18px;padding:18px;background:#0A1220;border:1px solid rgba(255,255,255,.08);color:#fff;text-align:center;display:grid;gap:6px;justify-items:center}.rmend b{font:800 17px var(--fu)}.rmend span{color:#9bb0cf;font:500 13px var(--fu)}
 .rmend button{margin-top:8px;border-radius:999px!important;padding:11px 24px!important;font:800 14px var(--fu)!important;color:#fff!important;background:linear-gradient(180deg,#3d94ff,#1565d8)!important}
 html body #app .rmhead h2,html body #app .rmh h3,html body.pol #app .rmhead h2,html body.pol #app .rmh h3{color:#fff!important}
+body.pol #app .appbar .appback{order:-1;margin-right:2px}
+html body.pol #app .loginback button{color:#fff!important;background:#12306b!important;border-radius:999px!important;padding:8px 16px!important;border:1px solid rgba(124,182,255,.5)!important;font-weight:800}
+html body.pol #app .appbar .brandb{outline:0}
+html body.pol #app .appbar .brandb,html body.pol #app .appbar .brandb img{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;border-radius:0!important}
 </style>
 
 <script>
@@ -3193,7 +3197,7 @@ const timg=cls=>TILE_IMG[cls]?` style="--img:url('${TILE_IMG[cls]}')"`:'';
 function themePref(){return 'dark';}
 function setTheme(v){document.documentElement.dataset.pref='dark';document.documentElement.dataset.theme='dark';}
 const themeBtn=()=>'';
-function topBar(sub){return `<header class="top appbar"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1><button data-a="hpmenu" class="achip hp-mbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
+function topBar(sub){return `<header class="top appbar">${backBtn()}<div class="brand num"><button data-a="gohome" class="brandb" aria-label="Home" style="border:0!important;background:none!important;box-shadow:none!important;padding:0!important;min-height:0!important;width:auto!important;border-radius:0!important;cursor:pointer;display:flex"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"></button><small>${sub}</small></div><h1 class="pagetitle">${sub}</h1><button data-a="hpmenu" class="achip hp-mbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>${themeBtn()}${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}<button data-a="nav" data-v="account" class="achip ${signedIn()?'in':''}" aria-label="Account">${avatarHtml()}<span>${signedIn()?esc(meName()):'Log in'}</span></button></header>`;}
 function dlSection(){
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const t=S.dl||(ios?'ios':'and');
@@ -6108,8 +6112,23 @@ function mountMenu(){
   if(!m){m=document.createElement('div');m.id='hpmenu';m.className='hp-menu';m.hidden=true;document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=document.createElement('button');c.dataset.a=b.dataset.a;if(b.dataset.v!=null)c.dataset.v=b.dataset.v;c.style.display='none';app.appendChild(c);c.click();c.remove();});}
   const h=m.hidden;m.innerHTML=menuHtml();m.hidden=h;
 }
+const NAV={h:[],cur:null};
+const NAV_ROOT=['home','landing'];
+function navTrack(){
+  if(S.screen===NAV.cur)return;
+  if(NAV.cur&&NAV.cur!=='game'&&!NAV.popping&&NAV.h[NAV.h.length-1]!==NAV.cur)NAV.h.push(NAV.cur);
+  if(NAV_ROOT.includes(S.screen))NAV.h=[];
+  if(NAV.h.length>25)NAV.h.shift();
+  NAV.cur=S.screen;NAV.popping=false;
+}
+function navBack(){
+  let t=null;while(NAV.h.length){const x=NAV.h.pop();if(x!==S.screen){t=x;break;}}
+  NAV.popping=true;S.planWhy=null;S.screen=t||(signedIn()?'home':'landing');
+}
+const navHome=()=>{NAV.h=[];S.planWhy=null;S.screen=signedIn()?'home':'landing';};
+const backBtn=()=>NAV.h.length&&!NAV_ROOT.includes(S.screen)&&S.screen!=='game'?`<button data-a="navback" class="achip hp-mbtn appback" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
 function render(){
-  try{renderInner();mountMenu();}
+  try{navTrack();renderInner();mountMenu();}
   catch(e){
     logErr('render',e);
     try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
@@ -6234,6 +6253,8 @@ app.addEventListener('click',e=>{
     case 'trial':S.guest=true;S.screen=S.afterLogin&&S.afterLogin!=='landing'?S.afterLogin:'home';if(S.screen==='game'&&(!S.g||!S.legs.length))S.screen='home';break;
     case 'auth':doAuth(v);return;
     case 'hpmode':{document.querySelectorAll('.hp-chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const im=document.getElementById('hpmimg');if(im)im.src='hp-m-'+v+'.jpg';const d=document.getElementById('hpmdesc');if(d)d.textContent=HPM[v]||'';return;}
+    case 'navback':navBack();break;
+    case 'gohome':navHome();break;
     case 'hpmenu':{const m=document.getElementById('hpmenu');if(m)m.hidden=!m.hidden;return;}
     case 'hpgo':{const m=document.getElementById('hpmenu');if(m)m.hidden=true;const go=()=>{const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};if(S.screen!=='landing'){S.screen='landing';render();setTimeout(go,60);return;}go();return;}
     case 'ctsend':ctSend();return;
