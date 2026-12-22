@@ -4226,7 +4226,30 @@ function viewBeta(){
 }
 
 /* ---------- DAS Tournament (you against 15 bots, knockout) ---------- */
-const TOUR_NAMES=['Liam Littlewood','Gary Pryce','Martin Van Gerven','Luke Humphrey','Peter Wrightman','Mike Smithe','Nathan Aspinwall','Rob Crosse','Dave Chisnell','Johnny Claydon','Steve Buntin','D. Van den Berg','Josh Roche','Ross Smythe','Danny Noppart'];
+const TOUR_POOL=[
+["Liam 'The Nuclear' Littlewood",'ENG',10,'#8a2be2','#1a0630'],["Martin 'Mighty' van Gerven",'NL',9.8,'#19c25a','#04160c'],
+["Luke 'Cool Hand' Humphrey",'ENG',9.6,'#1E7BFF','#0a1330'],["Gary 'Iceberg' Pryce",'WAL',9.2,'#e0262c','#2a0610'],
+["Mike 'Bully' Smithe",'ENG',9,'#ff3b3b','#2a0a0a'],["Peter 'Snakebite' Wrightman",'SCO',8.8,'#ff7a00','#2a1200'],
+["Rob 'Volt' Crosse",'ENG',8.8,'#16c1c1','#04282a'],["Nathan 'The Asp' Aspinwall",'ENG',8.6,'#ffcc00','#111'],
+["Chris 'Hollybush' Dobby",'ENG',8.6,'#2f6bff','#0a1330'],["Gian 'Gigantic' van Vene",'NL',8.6,'#ff7a00','#2a1200'],
+["Jonny 'The Ferret' Claydon",'WAL',8.5,'#d4143a','#2a0610'],["Dave 'Chizzy' Chisnell",'ENG',8.4,'#e8eef8','#1b2740'],
+["Dimi 'Dreamer' van den Berg",'BE',8.4,'#ff9d00','#2a1500'],["Steve 'Bullet' Buntin",'ENG',8.3,'#c8102e','#111'],
+["Josh 'Rocky' Roche",'NIR',8.2,'#19a85a','#04160c'],["Damon 'The Heater' Heita",'AU',8.1,'#00a86b','#ffd23f'],
+["Ross 'Smudge' Smythe",'ENG',8,'#3dd6ff','#0a2a3a'],["Danny 'The Freezer' Noppart",'NL',7.9,'#bfe3ff','#0b2a55'],
+["Ryan 'Heavy Rock' Searl",'ENG',7.8,'#9aa4b2','#111'],["Jim 'The Mechanic' Wademan",'ENG',7.8,'#2a64ff','#05102a'],
+["Mick 'Decker' de Dekker",'BE',7.8,'#ffd23f','#7a1020'],["Joe 'Rockstar' Cullin",'ENG',7.8,'#b05cff','#1a0630'],
+["Gary 'Flying Scot' Andersen",'SCO',7.6,'#1b6bff','#0a1330'],["Marty 'Shotgun' Schindlen",'DE',7.6,'#ffcc00','#111'],
+["Kris 'The Rat' Ratajski",'PL',7.5,'#f0f0f0','#c8102e'],["Callum 'Riot' Rydzik",'ENG',7.5,'#ff3b3b','#111'],
+["Jermaine 'Wattie' Wattimeno",'NL',7.4,'#ff7a00','#2a1200'],["Cammy 'The Scot' Menzie",'SCO',7.4,'#1b3b8f','#0a1330'],
+["Andy 'Goldfinger' Gilden",'ENG',7.3,'#ffcc33','#2a2000'],["Wessel 'Wes' Nijmann",'NL',7.3,'#ff7a00','#2a1200'],
+["Gabe 'German Giant' Clemens",'DE',7.2,'#ffcc00','#111'],["Raymond 'Barney' van Barnefeld",'NL',7.2,'#ff7a00','#2a1200'],
+["Niels 'Sunny' Zonnevelt",'NL',7.2,'#ffd23f','#2a1a00'],["Daryl 'Superchin' Gurny",'NIR',7,'#19a85a','#04160c'],
+["Ricky 'Pika' Pietrecko",'DE',7,'#ffe14a','#2a2200'],["Kevin 'Dutchy' Doetz",'NL',7,'#ff7a00','#2a1200'],
+["Ritchie 'Ed' Edhouze",'ENG',7,'#e0262c','#2a0610'],["Alan 'Soot' Sooter",'SCO',7.1,'#1b3b8f','#0a1330'],
+["Scott 'The Wizard' Willams",'ENG',6.8,'#8a2be2','#1a0630'],["Mervyn 'Kingpin' Kinge",'ENG',6.8,'#e0262c','#111'],
+["Ryan 'Rocket' Joyes",'ENG',6.8,'#2f6bff','#0a1330'],["Mensur 'Mr Gent' Suljovic",'AT',6.8,'#e0262c','#2a0610'],
+["Willie 'Bill' O'Connel",'IE',6.6,'#19a85a','#04160c'],["Flo 'The Hempel' Hemple",'DE',6.5,'#ffcc00','#111'],
+["Haupai 'Kiwi' Puhar",'NZ',6,'#222a3a','#e8eef8'],["Matt 'The Maple' Campbel",'CA',6.2,'#e0262c','#2a0610']];
 const TOUR_ROUNDS=['Last 16','Quarter-final','Semi-final','Final'];
 const tourKey=()=>'das-tour-'+(CLOUD.user&&CLOUD.user.id||'x');
 const tourStatKey=()=>'das-tourstat-'+(CLOUD.user&&CLOUD.user.id||'x');
@@ -4235,22 +4258,21 @@ const tourPut=t=>store.set(tourKey(),t);
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const tourLv=p=>Math.max(1,Math.min(10,Math.round(p.s)));
 const tourLegs=k=>k===3?3:2;
-const TOUR_FIELDS=[{n:'Open draw',d:-1.5},{n:'Standard field',d:0},{n:'Stacked field',d:.8}];
+const TOUR_FIELDS=[{n:'Open draw',d:-.8},{n:'Standard field',d:0},{n:'Stacked field',d:.4}];
 function tourDraw(){
-  const nm=shuf(TOUR_NAMES),fld=TOUR_FIELDS[Math.floor(Math.random()*TOUR_FIELDS.length)];
-  const base=[10,9.5,9,8.5,8,7.5,7,6.5,6,5.5,5,4.5,4,3.5,3,2.5];
-  const ss=base.map(b=>Math.max(1.5,Math.min(10,b+fld.d+(Math.random()-.5)*.8))).sort((a,b)=>b-a);
+  const fld=TOUR_FIELDS[Math.floor(Math.random()*TOUR_FIELDS.length)];
+  const byR=TOUR_POOL.slice().sort((a,b)=>b[2]-a[2]),bots=byR.slice(0,10).concat(shuf(byR.slice(10)).slice(0,5)).map(p=>({n:p[0],s:Math.max(1.5,Math.min(10,p[2]+fld.d+(Math.random()-.5)*.3))})).sort((a,b)=>b.s-a.s);
   const mySeed=1+Math.floor(Math.random()*16);
   const me={n:(meName()||S.cfg.friends[0]||'You').trim().slice(0,16)||'You',seed:mySeed<=8?mySeed:0,s:0,you:1,rank:mySeed};
-  let ni=0;const ranked=[];
-  for(let r=1;r<=16;r++){ranked.push(r===mySeed?me:{n:nm[ni++],seed:r<=8?r:0,s:ss[r-1],rank:r});}
+  let bi=0;const ranked=[];
+  for(let r=1;r<=16;r++){if(r===mySeed)ranked.push(me);else{const b=bots[bi++];ranked.push({n:b.n,seed:r<=8?r:0,s:b.s,rank:r});}}
   const seeds=ranked.slice(0,8),uns=shuf(ranked.slice(8));
   const all=seeds.concat(uns),you=all.findIndex(p=>p.you);
   const order=[1,8,4,5,3,6,2,7];
   return {id:Date.now().toString(36),field:fld.n,mySeed,P:all,you,round:0,status:'play',rounds:[order.map((sd,i)=>({a:sd-1,b:8+i}))]};
 }
 const tourMine=(T,k)=>T.rounds[k].find(m=>m.a===T.you||m.b===T.you);
-function tourSimMatch(T,m){const sa=T.P[m.a].s,sb=T.P[m.b].s;m.w=Math.random()<1/(1+Math.exp(-(sa-sb)*.8))?m.a:m.b;const ls=tourLegs(0);m.sc=m.w===m.a?[3,Math.floor(Math.random()*3)]:[Math.floor(Math.random()*3),3];}
+function tourSimMatch(T,m){const sa=T.P[m.a].s,sb=T.P[m.b].s;m.w=Math.random()<1/(1+Math.exp(-(sa-sb)*1.1))?m.a:m.b;const ls=tourLegs(0);m.sc=m.w===m.a?[3,Math.floor(Math.random()*3)]:[Math.floor(Math.random()*3),3];}
 function tourNextRound(T,k){const ms=T.rounds[k],nx=[];for(let i=0;i<ms.length;i+=2)nx.push({a:ms[i].w,b:ms[i+1].w});T.rounds[k+1]=nx;}
 function tourFinish(){
   const t=S.g&&S.g.tour,T=tourGet();if(!t||!T||T.id!==t.id||T.round!==t.round||T.status!=='play')return;
@@ -4276,15 +4298,15 @@ function tourPlay(){
 const TROPHY='<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>';
 function viewTour(){
   const T=tourGet(),sc=S.cfg.scoring||(CV.cal?'cam':'manual');
-  const nl=(T,i)=>{const p=T.P[i];return (p.seed?`(${p.seed}) `:'')+esc(p.n);};
+  const nl=(T,i)=>{const p=T.P[i];return (p.seed?`(${p.seed}) `:'')+esc(plainName(p.n));};
   const dkc='class="blk dk" style="background:linear-gradient(135deg,#0F2E6B,#0A1220)!important;border:1px solid rgba(124,182,255,.4)!important"';
   let body;
   if(!T){
-    body=`<section ${dkc}><div style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#F6C453" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${TROPHY}</svg><div><h3 style="color:#fff!important;margin:0">DAS Tournament</h3><p class="note" style="color:#C9D6EC!important;margin:4px 0 0">Knockout against 15 bots, World Championship style.</p></div></div></section>
+    body=`<section ${dkc}><div style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#F6C453" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${TROPHY}</svg><div><h3 style="color:#fff!important;margin:0">DAS Tournament</h3><p class="note" style="color:#C9D6EC!important;margin:4px 0 0">Knockout against 15 look-alikes of the big names, World Championship style.</p></div></div></section>
     <div class="blk"><h3>How it works</h3><ol class="gsteps">
       <li><b>16 players, 4 rounds</b><span>Last 16, quarter-final, semi-final and the final.</span></li>
       <li><b>First to 3 sets</b><span>501, double out. Each set is first to 2 legs (3 in the final).</span></li>
-      <li><b>A different draw every time</b><span>Your seed is random, from top seed to last qualifier, and the field can be an open draw, standard or stacked. A high seed gets an easier start. A low seed meets a top seed straight away.</span></li>
+      <li><b>Seeds like the real thing</b><span>The ten biggest names are always in, and the best eight are seeded. Liam Littlewood is the one to beat. Your own seed is random each time, so a high seed gets an easier start and a low seed meets a top seed straight away.</span></li>
       <li><b>Win the trophy</b><span>Win all four rounds and the DAS Champion trophy is yours, in Achievements.</span></li></ol></div>
     <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
     <button class="go" data-a="tstart">Start the tournament</button>`;
@@ -4292,9 +4314,9 @@ function viewTour(){
     const you=T.P[T.you],rs=T.rounds.map((ms,k)=>`<div class="blk"><h3>${TOUR_ROUNDS[k]}</h3>${ms.map(m=>{const mine=m.a===T.you||m.b===T.you;return `<div class="tmrow" style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid ${mine?'#2a6bd6':'var(--line)'};${mine?'background:rgba(30,123,255,.12);':''}font-size:14px"><span style="${m.w===m.a?'font-weight:800':'opacity:.7'}">${nl(T,m.a)}</span><em style="font-style:normal;font-weight:800;opacity:.8">${m.sc?m.sc.join('–'):'v'}</em><span style="text-align:right;${m.w===m.b?'font-weight:800':'opacity:.7'}">${nl(T,m.b)}</span></div>`;}).join('')}</div>`).join('');
     let top;
     if(T.status==='won')top=`<section ${dkc.replace('style="','style="text-align:center;')}><svg viewBox="0 0 24 24" width="110" height="110" fill="none" stroke="#FFC83D" stroke-width="1.5" fill="rgba(255,200,61,.18)" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 18px rgba(246,196,83,.55))">${TROPHY}</svg><h2 style="color:#fff!important;margin:6px 0 2px">DAS Champion</h2><p class="note" style="color:#C9D6EC!important">You won the DAS Tournament. The trophy is in your Achievements.</p><div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px"><button class="go" data-a="nav" data-v="ach">See achievements</button><button data-a="tnew">New tournament</button></div></section>`;
-    else if(T.status==='out')top=`<section class="blk"><h3>Knocked out in the ${TOUR_ROUNDS[T.outAt]}</h3><p class="note">${esc(T.P[T.by].n)} beat you. ${esc(T.P[T.champ].n)} won the tournament. Have another go.</p><div class="row"><button class="go" data-a="tnew">New tournament</button></div></section>`;
+    else if(T.status==='out')top=`<section class="blk"><h3>Knocked out in the ${TOUR_ROUNDS[T.outAt]}</h3><p class="note">${esc(plainName(T.P[T.by].n))} beat you. ${esc(plainName(T.P[T.champ].n))} won the tournament. Have another go.</p><div class="row"><button class="go" data-a="tnew">New tournament</button></div></section>`;
     else{const m=tourMine(T,T.round),oi=m.a===T.you?m.b:m.a,o=T.P[oi],lv=BOT_LEVELS[tourLv(o)-1];
-      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(o.n)}</h2><p class="note" style="color:#C9D6EC!important">${T.field?esc(T.field)+' · you are '+(T.mySeed<=8?'seed '+T.mySeed:'a qualifier')+'<br>':''}${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">Play match</button></div></section>`;}
+      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(plainName(o.n))}</h2><p class="note" style="color:#C9D6EC!important">${T.field?esc(T.field)+' · you are '+(T.mySeed<=8?'seed '+T.mySeed:'a qualifier')+'<br>':''}${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">Play match</button></div></section>`;}
     body=top+rs;
   }
   return `${topBar('DAS Tournament')}${homeNav()}<div class="setup home2 shell-page">${body}</div>`;
@@ -5241,6 +5263,7 @@ const BOT_NAT={"Terry 'Two Sheds' Mallon":'ENG',"Wes 'Wobbly' Tennant":'ENG',"Do
 const BOT_COL={"Mike 'The Machine' van Dael":['#ff7a00','#2a1200'],"Lewis 'Lightning' Hartley":['#1E7BFF','#ffd23f'],"Gareth 'Frostbite' Pryor":['#d6e9ff','#0b2a55'],"Paddy 'The Cobra' Gallagher":['#19a85a','#04160c'],"Dirk 'The Tank' Hoffmann":['#ffcc00','#111'],"Callum 'Highland' Fraser":['#1b3b8f','#0a1330'],"Marco 'Matador' Rinaldi":['#d4143a','#2a0610'],"Dylan 'Outback' Mercer":['#00a86b','#ffd23f'],"Raymond 'The Baron' Vanhoute":['#8a2be2','#16062a'],"Viktor 'Iron Curtain' Novak":['#e8e8e8','#222']};
 const botNat=n=>BOT_NAT[String(n)]||'';
 const botCols=n=>BOT_COL[String(n)]||['#ff2e4d','#4a0a14'];
+TOUR_POOL.forEach(p=>{BOT_COL[p[0]]=[p[3],p[4]];BOT_NAT[p[0]]=p[1];});
 let L=store.get(LKEY);
 const saveL=()=>store.set(LKEY,L);
 function newSeason(you,div,first,season){
