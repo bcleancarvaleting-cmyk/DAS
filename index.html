@@ -5894,7 +5894,8 @@ const autoRecOn=()=>S.cfg.autoRec!==false;
 function visitHighlight(lg,v){
   if(!v||v.bust)return null;
   /* only the player's own camera-read visits. A dart the player corrected still counts: the clip shows the real darts and the score is right. */
-  if(isBot(v.p)||!v.darts||!v.darts.length||!v.darts.every(d=>d&&d.cam&&!d.bot))return null;
+  /* the camera was filming (autoRec only runs then), so a visit the player typed or fixed by hand still has real footage */
+  if(isBot(v.p)||(v.darts&&v.darts.some(d=>d&&d.bot)))return null;
   const nm=S.g.names[v.p]||'';
   if(v.checkout){
     const darts=lg.visits.filter(x=>x.p===v.p).reduce((a,x)=>a+x.n,0);
@@ -5923,6 +5924,7 @@ function autoRec(){
     const prev=REC.hlKey;REC.hlKey=key;
     if(prev){
       const[pl]=prev.split(':').map(Number),lg=S.legs[pl-1],v=lg&&lg.visits[lg.visits.length-1],hl=visitHighlight(lg,v),r=REC.hl;REC.hl=null;
+      if(!r&&v&&!isBot(v.p)&&(v.checkout||v.total>=140)){try{logCal('report','Highlight missed: visit '+v.total+(v.checkout?' checkout':'')+' had no recorder running',0,{total:v.total,rec:REC.live.map(q=>q.kind),stream:!!REC.stream,mime:REC.mime});}catch(e){}}
       if(r){if(hl){r.keep=true;Object.assign(r.meta,hl);setTimeout(()=>startOutro(hl,v),1300);}setTimeout(()=>{endRec(r);if(!REC.hl&&!over)REC.hl=newRec('hl',{},4e6);},hl?1300+OUTRO_MS+150:0);}
       else if(!over)REC.hl=newRec('hl',{},4e6);
       return;
