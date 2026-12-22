@@ -5650,7 +5650,7 @@ function drawOutro(x,W,H){
 }
 function startOutro(hl,v){
   const nm=S.g.names[v.p]||'';const big=hl.slug==='180'?'180!':hl.slug==='nine-darter'?'NINE-DARTER':String(v.total);
-  REC.outro={t0:performance.now(),big,who:isBot(v.p)?plainName(nm):nm,sub:hl.slug==='180'?'One hundred and eighty':hl.slug==='nine-darter'?'Perfection':`${v.total} checkout`};
+  REC.outro={t0:performance.now(),big,who:isBot(v.p)?plainName(nm):nm,sub:hl.slug==='180'?'One hundred and eighty':hl.slug==='nine-darter'?'Perfection':hl.slug==='big-score'?'Big score':`${v.total} checkout`};
 }
 
 function recFrame(){
@@ -5721,15 +5721,17 @@ const autoRecOn=()=>S.cfg.autoRec!==false;
 /* what makes a visit a highlight */
 function visitHighlight(lg,v){
   if(!v||v.bust)return null;
-  /* only keep clips the camera read accurately: every dart camera-read and never edited by the player */
-  if(isBot(v.p)||!v.darts||!v.darts.length||!v.darts.every(d=>d&&d.cam&&!d.fx&&!d.bot))return null;
+  /* only the player's own camera-read visits. A dart the player corrected still counts: the clip shows the real darts and the score is right. */
+  if(isBot(v.p)||!v.darts||!v.darts.length||!v.darts.every(d=>d&&d.cam&&!d.bot))return null;
   const nm=S.g.names[v.p]||'';
   if(v.checkout){
     const darts=lg.visits.filter(x=>x.p===v.p).reduce((a,x)=>a+x.n,0);
     if(darts<=9&&(S.g.start||501)===501)return {label:'Nine-darter',title:`Nine-darter · ${nm}`,slug:'nine-darter'};
     if(v.total>=100)return {label:`${v.total} finish`,title:`${v.total} checkout · ${nm}`,slug:'ton-plus-finish'};
+    return {label:`${v.total} checkout`,title:`${v.total} checkout · ${nm}`,slug:'finish'};
   }
   if(v.total===180)return {label:'180',title:`180 · ${nm}`,slug:'180'};
+  if(v.total>=140)return {label:`${v.total}`,title:`${v.total} · ${nm}`,slug:'big-score'};
   return null;
 }
 function autoRec(){
