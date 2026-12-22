@@ -5919,7 +5919,15 @@ function autoRec(){
   if(REC.full)REC.full.meta.title='Full match · '+scoreLine();
   /* highlight clips: one recorder per visit */
   const key=S.legs.length+':'+(live?leg().visits.length:0);
-  if(!on){if(REC.hl){endRec(REC.hl);REC.hl=null;}REC.hlKey=key;return;}
+  if(!on){
+    if(REC.hl){
+      /* the visit just finished but recording conditions dropped in the same moment (screen change, camera tab): still judge it and keep a highlight */
+      let hl=null,r=REC.hl;
+      try{if(REC.hlKey&&REC.hlKey!==key){const[pl]=REC.hlKey.split(':').map(Number),lg=S.legs[pl-1],v=lg&&lg.visits[lg.visits.length-1];hl=visitHighlight(lg,v);}}catch(e){}
+      REC.hl=null;
+      if(hl){r.keep=true;Object.assign(r.meta,hl);setTimeout(()=>endRec(r),1500);}else endRec(r);
+    }
+    REC.hlKey=key;return;}
   if(REC.hlKey!==key){
     const prev=REC.hlKey;REC.hlKey=key;
     if(prev){
