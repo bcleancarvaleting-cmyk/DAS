@@ -1959,6 +1959,9 @@ function solveH(src,dst){
   const h=b.map((v,i)=>v/A[i][i]);h.push(1);return h;
 }
 function applyH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];}
+/* Measured on real games (Dec 2026): the detected tip lands about 2 mm too far from the bull, which flips darts sitting on a ring wire (T20 read as 20, doubles read as miss). Pull it back in. */
+const TIP_PULL=2.2;
+function tipAdj(det){const r=Math.hypot(det.bx,det.by);if(r>TIP_PULL+8){const k=(r-TIP_PULL)/r;det.bx*=k;det.by*=k;}}
 /* D: Uint8Array change mask (PW x PH). Returns tip in processing pixels or null. */
 function findTip(D,PW,PH,minPx,mergeR,prefer){
   const n=D.length,E=new Uint8Array(n);
@@ -2726,7 +2729,7 @@ function settled(g){
     const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
     const det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]));
     CV.ref=g;if(!det||S.cs.darts.length>=3)return;
-    det.vx=det.px/CV.s;det.vy=det.py/CV.s;[det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
+    det.vx=det.px/CV.s;det.vy=det.py/CV.s;[det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);tipAdj(det);
     const sc=scoreAt(det.bx,det.by);CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
     S.cs.darts.push({...sc,cam:1,bx:det.bx,by:det.by,sid:saveSample(sc,det),ok:null});
     showFlash(label(sc),sc.m);render();return;
@@ -2742,6 +2745,7 @@ function settled(g){
   if(!det){idleStatus();return;}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
+  tipAdj(det);
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
