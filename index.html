@@ -5740,9 +5740,9 @@ function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','vide
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
 function drawBugCanvas(x,W,H){
   if(!S.g||!S.legs.length)return;
-  const k=H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',sets=!!S.g.sets;
-  const rowH=46*k,headH=32*k,footH=28*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=Math.min(W*.46,(sets?500:460)*k);
-  const X=W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
+  const sq=W<=H*1.1,k=sq?H/720:H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',sets=!!S.g.sets;
+  const rowH=46*k,headH=32*k,footH=28*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=sq?Math.min(W*.94,(sets?640:600)*k):Math.min(W*.46,(sets?500:460)*k);
+  const X=sq?(W-w)/2:W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
   const sm=BRAND_IMG.smoke,smoke=(bx,by,bw,bh,a)=>{if(sm&&sm.complete&&sm.naturalWidth){x.save();x.globalAlpha=a;x.drawImage(sm,bx,by,bw,bh);x.restore();}};
   const shadow=(c,b)=>{x.shadowColor=c||'rgba(0,0,0,.75)';x.shadowBlur=b||4*k;x.shadowOffsetY=1.5*k;};
   x.save();x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=24*k;rr(x,X,Y,w,boxH,10*k);x.fillStyle='#04070D';x.fill();x.restore();
@@ -5824,7 +5824,10 @@ function recFrame(){
   const c=REC.cv,x=REC.cx,W=c.width,H=c.height;
   x.fillStyle='#000';x.fillRect(0,0,W,H);
   const el=linkPlayerCam()&&S.view!=='board'?LINK.pvideo:CV.src&&S.mode==='cam'?CV.src.el:null;
-  if(el&&(el.videoWidth||el.naturalWidth)){const sw=el.videoWidth||el.naturalWidth,sh=el.videoHeight||el.naturalHeight,sc=Math.min(W/sw,H/sh);x.drawImage(el,(W-sw*sc)/2,(H-sh*sc)/2,sw*sc,sh*sc);}
+  if(el&&(el.videoWidth||el.naturalWidth)){const sw=el.videoWidth||el.naturalWidth,sh=el.videoHeight||el.naturalHeight;if(W<=H*1.1&&sh>sw){/* portrait phone: square crop centred on the board, no black bars */
+    let cy=sh/2;try{if(CV.cal&&CV.cal.pts&&CV.cal.pts.length){const kk=sh/CV.cal.h;cy=CV.cal.pts.reduce((a,q)=>a+q[1],0)/CV.cal.pts.length*kk;}}catch(e){}
+    const side=sw,sy=Math.max(0,Math.min(sh-side,cy-side/2));x.drawImage(el,0,sy,side,side,0,0,W,H);}
+  else{const sc=Math.min(W/sw,H/sh);x.drawImage(el,(W-sw*sc)/2,(H-sh*sc)/2,sw*sc,sh*sc);}}
   else{
     const key=JSON.stringify(S.cur.map(d=>[d.s,d.m,d.bx|0,d.by|0]));
     if(key!==REC.boardKey){REC.boardKey=key;const im=new Image();im.onload=()=>{REC.boardImg=im;};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(miniBoard(null,S.cur.map(dartPos)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" '));}
@@ -5845,9 +5848,11 @@ function recFrame(){
    - hl:   one visit at a time; kept only when it's a highlight (180, ton-plus finish, nine-darter), otherwise thrown away
    - man:  the Record button, any time */
 function ensureComp(){
+  const portrait=(CV.src&&S.mode==='cam'?CV.src.h>CV.src.w:innerHeight>innerWidth*1.1)&&!isWide(),cw=portrait?960:1280,ch=portrait?960:720;
+  if(REC.stream&&REC.cv&&REC.cv.width!==cw&&!REC.live.length){clearTimeout(REC.raf);REC.stream=null;}
   if(REC.stream)return true;
   if(!recMime()||!HTMLCanvasElement.prototype.captureStream)return false;
-  REC.cv=document.createElement('canvas');REC.cv.width=1280;REC.cv.height=720;REC.cx=REC.cv.getContext('2d');
+  REC.cv=document.createElement('canvas');REC.cv.width=cw;REC.cv.height=ch;REC.cx=REC.cv.getContext('2d');
   const vs=REC.cv.captureStream(30),tracks=[...vs.getVideoTracks()];
   try{const c=ac();if(c){const d=c.createMediaStreamDestination();aout(c).connect(d);REC.adest=d;tracks.push(...d.stream.getAudioTracks());}}catch(e){}
   REC.stream=new MediaStream(tracks);REC.mime=recMime();
