@@ -5539,7 +5539,7 @@ const SKEY='darts-sound-v1';
 const SND=Object.assign({fx:true,caller:true,myStyle:0},store.get(SKEY)||{});
 const STYLES=['Stadium rock','Disco','Big brass','Arcade'];
 let AC=null,NB=null,walkBus=null;
-function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
+function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='closed'){AC=null;OUTN=null;return ac();}if(AC.state!=='running')AC.resume();return AC;}catch(e){return null;}}
 let OUTN=null;
 function aout(c){if(!OUTN){OUTN=c.createGain();OUTN.connect(c.destination);}return OUTN;}
 /* iPhone: Web Audio is muted by the silent switch and stays suspended until a tap. Switch the audio session to playback and unlock on the first touch. */
