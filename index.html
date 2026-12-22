@@ -6015,6 +6015,14 @@ function camHelp(){
   }else{title='The camera couldn’t start';how='Tap Try again. If it keeps happening, use photo mode below or switch to Each dart scoring.';}
   return `<div class="camhelp"><b>${title}</b><p>${how}</p><div class="row tight">${framed||inApp?`<a class="btn go" href="${SITE_URL}" target="_blank" rel="noopener">Open in ${ios?'Safari':'browser'}</a>`:''}<button data-a="retrycam">Try again</button></div></div>`;
 }
+let camFloatRaf=0;
+function camFloatPlace(){
+  const sl=document.getElementById('camslot'),w=CV.wrap;
+  if(!sl||w.parentNode!==document.body){camFloatRaf=0;return;}
+  const r=sl.getBoundingClientRect();
+  Object.assign(w.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'10',aspectRatio:'auto'});
+  if(!camFloatRaf)camFloatRaf=requestAnimationFrame(()=>{camFloatRaf=0;camFloatPlace();});
+}
 function camView(stage){
   if(!CV.src)return `<div class="camempty">${CV.err?camHelp():'Opening camera…'}</div>`;
   const ar=CV.src.w/CV.src.h;
@@ -6340,7 +6348,13 @@ function renderInner(){
   Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
-  if(slot){slot.replaceWith(CV.wrap);CV.wrap.style.cssText=slot.style.cssText;if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();}
+  if(slot&&S.screen!=='game'&&document.documentElement.dataset.theme==='dark'){
+    /* dark mode inverts the page with filters, which mangles live video on iPhone. Float the camera above the page, outside the filtered tree, over this placeholder. */
+    slot.style.background='transparent';slot.style.borderColor='transparent';
+    if(CV.wrap.parentNode!==document.body)document.body.appendChild(CV.wrap);
+    camFloatPlace();if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();
+  }else if(slot){slot.replaceWith(CV.wrap);CV.wrap.style.cssText=slot.style.cssText;if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();}
+  else if(CV.wrap.parentNode===document.body){CV.wrap.remove();}
   if(S.calib)requestAnimationFrame(hookCal);
   if(S.debug)drawDebug();
   const ps=document.getElementById('pslot');
