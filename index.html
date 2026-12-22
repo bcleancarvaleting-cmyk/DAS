@@ -3139,7 +3139,7 @@ function viewSetup(){
   ${homeNav()}
   <div class="setup">
     <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
-    <div class="blk"><h3>Opponent</h3><div class="seg"><button data-a="opp" data-v="0" class="${!bot?'on':''}">Friends &amp; family</button><button data-a="opp" data-v="1" class="${bot?'on':''}">Play a bot</button></div></div>
+    <div class="blk"><h3>Opponent</h3><div class="seg"><button data-a="opp" data-v="0" class="${!bot?'on':''}">Friends &amp; family</button><button data-a="opp" data-v="1" class="${bot?'on':''}">Play a bot</button></div><button class="ghost" data-a="nav" data-v="tour" style="margin-top:8px;width:100%">Or enter the DAS Tournament</button></div>
     <div class="blk"><h3>${bot?'Your name':'Players'}</h3>
       ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i%4]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="${bot?'Your name':'Player '+(i+1)+' name'}" maxlength="16">${!bot&&list.length>1?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
       ${!bot&&list.length<4?`<button class="ghost" data-a="addp">+ Add player</button>`:''}
@@ -3185,7 +3185,7 @@ const IC={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="Plus feature">Plus</span>`;
 const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">Plus</span>`;
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const NAVGROUP={beta:'me',roadmap:'home',ach:'me',pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',online:'play',onlinewait:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
+const NAVGROUP={tour:'play',beta:'me',roadmap:'home',ach:'me',pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',online:'play',onlinewait:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
 function avatarHtml(){const n=signedIn()?meName():'';if(n&&CLOUD.profile.avatar_url)return `<img class="avatar" src="${esc(CLOUD.profile.avatar_url)}" alt="">`;return n?`<span class="avatar" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span>`:ico('me');}
 
@@ -3361,6 +3361,7 @@ function viewPlay(){
     <section><h2 class="sec">Play</h2><div class="tiles">
       ${card('gosetup','friends','t-friend','Friendly','Two players, one board, same room')}
       ${card('gosetup','bot','t-solo','Play a bot','Pub league player to world class')}
+      ${card('nav','tour','t-league','DAS Tournament','16 players, seeds, a trophy to win')}
       ${card('train','solo','t-dash','Practice','Solo 501 on your own')}
       ${CLOUD.onlineOk?card('nav','online','t-friend','Online','Head-to-head on your own boards'):card('','','t-off','Online','Head-to-head on your own boards',1)}
       ${v1Hide('league')?card('','','t-league','League','Seasons, divisions and promotion',1):card('nav','league','t-league','League',L?`${DIVS[L.div].name} · season ${L.season}`:'Eight players, promotion and relegation')}
@@ -4223,6 +4224,76 @@ function viewBeta(){
     </div>
   </div>`;
 }
+
+/* ---------- DAS Tournament (you against 15 bots, knockout) ---------- */
+const TOUR_NAMES=['Jake Mercer','Ollie Grant','Rob Valdez','Kit Doran','Sam Okoro','Lee Harker','Max Tolliver','Joe Brennan','Ray Castell','Tom Ainsley','Vic Salmon','Ned Fairley','Pat Lowry','Ian Bexley','Cal Whitlock'];
+const TOUR_ROUNDS=['Last 16','Quarter-final','Semi-final','Final'];
+const tourKey=()=>'das-tour-'+(CLOUD.user&&CLOUD.user.id||'x');
+const tourStatKey=()=>'das-tourstat-'+(CLOUD.user&&CLOUD.user.id||'x');
+const tourGet=()=>store.get(tourKey())||null;
+const tourPut=t=>store.set(tourKey(),t);
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const tourLv=p=>Math.max(1,Math.min(10,Math.round(p.s)));
+const tourLegs=k=>k===3?3:2;
+function tourDraw(){
+  const nm=shuf(TOUR_NAMES),seedS=[10,9.5,9,8.5,8,7.5,7,6.5],uns=shuf([3,3.5,4,4.5,5,5.5,6]);
+  const P=seedS.map((s,i)=>({n:nm[i],seed:i+1,s}));
+  const me={n:(meName()||S.cfg.friends[0]||'You').trim().slice(0,16)||'You',seed:0,s:0,you:1};
+  const un=shuf(uns.map((s,i)=>({n:nm[8+i],seed:0,s})).concat([me]));
+  const all=P.concat(un),you=all.findIndex(p=>p.you);
+  const order=[1,8,4,5,3,6,2,7];
+  return {id:Date.now().toString(36),P:all,you,round:0,status:'play',rounds:[order.map((sd,i)=>({a:sd-1,b:8+i}))]};
+}
+const tourMine=(T,k)=>T.rounds[k].find(m=>m.a===T.you||m.b===T.you);
+function tourSimMatch(T,m){const sa=T.P[m.a].s,sb=T.P[m.b].s;m.w=Math.random()<1/(1+Math.exp(-(sa-sb)*.8))?m.a:m.b;const ls=tourLegs(0);m.sc=m.w===m.a?[3,Math.floor(Math.random()*3)]:[Math.floor(Math.random()*3),3];}
+function tourNextRound(T,k){const ms=T.rounds[k],nx=[];for(let i=0;i<ms.length;i+=2)nx.push({a:ms[i].w,b:ms[i+1].w});T.rounds[k+1]=nx;}
+function tourFinish(){
+  const t=S.g&&S.g.tour,T=tourGet();if(!t||!T||T.id!==t.id||T.round!==t.round||T.status!=='play')return;
+  const mw=matchWinner();if(mw<0)return;
+  const k=T.round,m=tourMine(T,k),youWon=mw===0,opp=m.a===T.you?m.b:m.a;
+  m.w=youWon?T.you:opp;m.sc=m.a===T.you?[setsWon(0),setsWon(1)]:[setsWon(1),setsWon(0)];
+  T.rounds[k].forEach(x=>{if(x.w==null)tourSimMatch(T,x);});
+  const ts=store.get(tourStatKey())||{qf:0,fin:0,cup:0};
+  if(youWon&&k===0)ts.qf++;if(youWon&&k===2)ts.fin++;
+  if(!youWon){T.status='out';T.outAt=k;T.by=opp;
+    for(let r=k;r<3;r++){tourNextRound(T,r);T.rounds[r+1].forEach(x=>tourSimMatch(T,x));}}
+  else if(k===3){T.status='won';ts.cup++;}
+  else{tourNextRound(T,k);T.round=k+1;}
+  if(T.status==='out')T.champ=T.rounds[3][0].w;
+  store.set(tourStatKey(),ts);tourPut(T);
+  try{if(achEval())setTimeout(achShow,600);}catch(e){}
+}
+function tourPlay(){
+  const T=tourGet();if(!T||T.status!=='play')return;
+  const m=tourMine(T,T.round),o=T.P[m.a===T.you?m.b:m.a];
+  startMatch({names:[T.P[T.you].n,o.n],bots:{1:tourLv(o)},start:501,dbl:true,first:tourLegs(T.round),sets:3,tour:{id:T.id,round:T.round}});
+}
+const TROPHY='<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>';
+function viewTour(){
+  const T=tourGet(),sc=S.cfg.scoring||(CV.cal?'cam':'manual');
+  const nl=(T,i)=>{const p=T.P[i];return (p.seed?`(${p.seed}) `:'')+esc(p.n);};
+  const dkc='class="blk dk" style="background:linear-gradient(135deg,#0F2E6B,#0A1220)!important;border:1px solid rgba(124,182,255,.4)!important"';
+  let body;
+  if(!T){
+    body=`<section ${dkc}><div style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#F6C453" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${TROPHY}</svg><div><h3 style="color:#fff!important;margin:0">DAS Tournament</h3><p class="note" style="color:#C9D6EC!important;margin:4px 0 0">Knockout against 15 bots, World Championship style.</p></div></div></section>
+    <div class="blk"><h3>How it works</h3><ol class="gsteps">
+      <li><b>16 players, 4 rounds</b><span>Last 16, quarter-final, semi-final and the final.</span></li>
+      <li><b>First to 3 sets</b><span>501, double out. Each set is first to 2 legs (3 in the final).</span></li>
+      <li><b>Seeds</b><span>Eight seeded players are the strongest. You are unseeded, so you start against one of them. They get tougher each round.</span></li>
+      <li><b>Win the trophy</b><span>Win all four rounds and the DAS Champion trophy is yours, in Achievements.</span></li></ol></div>
+    <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
+    <button class="go" data-a="tstart">Start the tournament</button>`;
+  }else{
+    const you=T.P[T.you],rs=T.rounds.map((ms,k)=>`<div class="blk"><h3>${TOUR_ROUNDS[k]}</h3>${ms.map(m=>{const mine=m.a===T.you||m.b===T.you;return `<div class="tmrow" style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid ${mine?'#2a6bd6':'var(--line)'};${mine?'background:rgba(30,123,255,.12);':''}font-size:14px"><span style="${m.w===m.a?'font-weight:800':'opacity:.7'}">${nl(T,m.a)}</span><em style="font-style:normal;font-weight:800;opacity:.8">${m.sc?m.sc.join('–'):'v'}</em><span style="text-align:right;${m.w===m.b?'font-weight:800':'opacity:.7'}">${nl(T,m.b)}</span></div>`;}).join('')}</div>`).join('');
+    let top;
+    if(T.status==='won')top=`<section ${dkc.replace('style="','style="text-align:center;')}><svg viewBox="0 0 24 24" width="110" height="110" fill="none" stroke="#FFC83D" stroke-width="1.5" fill="rgba(255,200,61,.18)" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 18px rgba(246,196,83,.55))">${TROPHY}</svg><h2 style="color:#fff!important;margin:6px 0 2px">DAS Champion</h2><p class="note" style="color:#C9D6EC!important">You won the DAS Tournament. The trophy is in your Achievements.</p><div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px"><button class="go" data-a="nav" data-v="ach">See achievements</button><button data-a="tnew">New tournament</button></div></section>`;
+    else if(T.status==='out')top=`<section class="blk"><h3>Knocked out in the ${TOUR_ROUNDS[T.outAt]}</h3><p class="note">${esc(T.P[T.by].n)} beat you. ${esc(T.P[T.champ].n)} won the tournament. Have another go.</p><div class="row"><button class="go" data-a="tnew">New tournament</button></div></section>`;
+    else{const m=tourMine(T,T.round),oi=m.a===T.you?m.b:m.a,o=T.P[oi],lv=BOT_LEVELS[tourLv(o)-1];
+      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(o.n)}</h2><p class="note" style="color:#C9D6EC!important">${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">Play match</button></div></section>`;}
+    body=top+rs;
+  }
+  return `${topBar('DAS Tournament')}${homeNav()}<div class="setup home2 shell-page">${body}</div>`;
+}
 function viewGuide(){
   const step=(n,t,d)=>`<li><b>${t}</b><span>${d}</span></li>`;
   return `${topBar('Phone camera setup')}${homeNav()}<div class="setup home2">
@@ -4705,7 +4776,7 @@ function achCtx(){
   let ws=0,wl=0;real.forEach(x=>{if(x.won){wl++;ws=Math.max(ws,wl);}else wl=0;});
   const avgs=real.filter(x=>x.darts>=30).map(x=>x.pts/x.darts*3);
   return{games:real.length,wins:real.filter(x=>x.won).length,train:E.length-real.length,t180:sum('t180'),t140:sum('t140'),hi:Math.max(0,...E.map(x=>x.hi||0)),
-    bestAvg:avgs.length?Math.max(...avgs):0,nine:real.some(x=>x.start===501&&x.best&&x.best<=9),longest,cur,winStreak:ws};
+    bestAvg:avgs.length?Math.max(...avgs):0,nine:real.some(x=>x.start===501&&x.best&&x.best<=9),longest,cur,winStreak:ws,...(()=>{const t=store.get(tourStatKey())||{};return{tqf:t.qf||0,tfin:t.fin||0,tcup:t.cup||0};})()};
 }
 const ACH=[
  ['first','Getting started','1','First game','Finish a game',2,c=>c.games>=1],
@@ -4729,9 +4800,12 @@ const ACH=[
  ['st3','Streaks','3d','Three in a row','Play three days in a row',4,c=>c.longest>=3,c=>[Math.min(c.longest,3),3]],
  ['st7','Streaks','7d','Week streak','Play seven days in a row',10,c=>c.longest>=7,c=>[Math.min(c.longest,7),7]],
  ['st30','Streaks','30d','Month streak','Play thirty days in a row',40,c=>c.longest>=30,c=>[Math.min(c.longest,30),30]],
+ ['tqf','Tournaments','QF','Quarter-finalist','Win your first round in the DAS Tournament',8,c=>c.tqf>=1],
+ ['tfin','Tournaments','Fin','Finalist','Reach the DAS Tournament final',15,c=>c.tfin>=1],
+ ['tcup','Tournaments','Cup','DAS Champion','Win the DAS Tournament',40,c=>c.tcup>=1],
  ['ws3','Streaks','×3','Hot streak','Win three games in a row',6,c=>c.winStreak>=3,c=>[Math.min(c.winStreak,3),3]],
 ];
-const ACHI={"first": "<path d=\"M7 4v16M7 5h11l-3 4 3 4H7\"/>", "win1": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8\"/>", "train1": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 12l6-6\"/>", "g10": "<path d=\"M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5\"/>", "g50": "<circle cx=\"12\" cy=\"9\" r=\"5\"/><path d=\"M9 13l-2 7 5-3 5 3-2-7\"/>", "g100": "<path d=\"M4 8l4 4 4-7 4 7 4-4-2 11H6z\"/>", "w10": "<path d=\"M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8z\"/>", "s180": "<path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/>", "s180x10": "<path d=\"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z\"/>", "s140": "<path d=\"M5 19V11M12 19V6M19 19v-9M3 19h18\"/>", "fish": "<path d=\"M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3zM7.5 11.5h.01\"/>", "co100": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/>", "nine": "<path d=\"M6 4h12l3 5-9 11L3 9z M3 9h18M9 4l3 16M15 4l-3 16\"/>", "a40": "<path d=\"M5 19v-4M3 19h18\"/>", "a50": "<path d=\"M5 19v-4M10 19v-7M3 19h18\"/>", "a60": "<path d=\"M5 19v-4M10 19v-7M15 19V9M3 19h18\"/>", "a70": "<path d=\"M5 19v-4M10 19v-7M15 19V9M20 19V5M3 19h18\"/>", "a80": "<path d=\"M4 19v-3M8 19v-6M12 19V9M16 19V6M20 19V3\"/>", "st3": "<path d=\"M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M9 15l2 2 4-4\"/>", "st7": "<path d=\"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z\"/>", "st30": "<path d=\"M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 15h8\"/>", "ws3": "<path d=\"M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8z\"/>"};
+const ACHI={"first": "<path d=\"M7 4v16M7 5h11l-3 4 3 4H7\"/>", "win1": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8\"/>", "train1": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 12l6-6\"/>", "g10": "<path d=\"M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5\"/>", "g50": "<circle cx=\"12\" cy=\"9\" r=\"5\"/><path d=\"M9 13l-2 7 5-3 5 3-2-7\"/>", "g100": "<path d=\"M4 8l4 4 4-7 4 7 4-4-2 11H6z\"/>", "w10": "<path d=\"M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8z\"/>", "s180": "<path d=\"M13 3L5 14h6l-1 7 8-11h-6z\"/>", "s180x10": "<path d=\"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z\"/>", "s140": "<path d=\"M5 19V11M12 19V6M19 19v-9M3 19h18\"/>", "fish": "<path d=\"M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3zM7.5 11.5h.01\"/>", "co100": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/>", "nine": "<path d=\"M6 4h12l3 5-9 11L3 9z M3 9h18M9 4l3 16M15 4l-3 16\"/>", "a40": "<path d=\"M5 19v-4M3 19h18\"/>", "a50": "<path d=\"M5 19v-4M10 19v-7M3 19h18\"/>", "a60": "<path d=\"M5 19v-4M10 19v-7M15 19V9M3 19h18\"/>", "a70": "<path d=\"M5 19v-4M10 19v-7M15 19V9M20 19V5M3 19h18\"/>", "a80": "<path d=\"M4 19v-3M8 19v-6M12 19V9M16 19V6M20 19V3\"/>", "st3": "<path d=\"M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M9 15l2 2 4-4\"/>", "st7": "<path d=\"M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z\"/>", "st30": "<path d=\"M4 5h16v15H4zM4 10h16M9 3v4M15 3v4M8 15h8\"/>", "tqf": "<path d=\"M5 21V4M5 5h13l-3 4 3 4H5\"/>", "tfin": "<path d=\"M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8z\"/>", "tcup": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8\"/>", "ws3": "<path d=\"M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8z\"/>"};
 const achI=a=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">${ACHI[a[0]]||''}</svg>`;
 const ACH_Q=[];
 const monthStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime();};
@@ -5420,7 +5494,7 @@ function drawBugCanvas(x,W,H){
   /* header: blue and black smoke */
   const g=x.createLinearGradient(X,0,X+w,0);g.addColorStop(0,'#1E7BFF');g.addColorStop(.25,'#0B2352');g.addColorStop(.55,'#04070D');g.addColorStop(.85,'#0B2352');g.addColorStop(1,'#1E7BFF');
   x.fillStyle=g;x.fillRect(X,Y,w,headH);smoke(X,Y,w,headH,.5);
-  const lg=S.g.league&&L?L:null,head=`${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
+  const lg=S.g.league&&L?L:null,head=`${S.g.tour?TOUR_ROUNDS[S.g.tour.round]+' – ':''}${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
   x.save();shadow();x.fillStyle='#fff';x.font=`700 ${16*k}px ${F}`;x.textBaseline='middle';x.textAlign='left';x.fillText(head,X+14*k,Y+headH/2+1);
   x.textAlign='center';x.font=`700 ${13*k}px ${F}`;
   if(sets)x.fillText('SETS',X+w-numW+colW/2,Y+headH/2+1);
@@ -5736,7 +5810,7 @@ function scoreLine(){
 }
 function bug(){
   const p=curP(),lg=S.g.league&&L?L:null,sets=!!S.g.sets;
-  const head=`${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
+  const head=`${S.g.tour?TOUR_ROUNDS[S.g.tour.round]+' – ':''}${lg?`Round ${S.g.league.round+1} – `:''}${fmtText(true)}`;
   const foot=lg?`${DIVS[L.div].name} · Season ${L.season}`:`${S.g.start} · ${S.g.dbl?'double out':'straight out'}${sets?` · Set ${curSet()+1}`:''}`;
   const pos=i=>{if(!lg){const st=stats(i);return st.darts?`(${st.avg.toFixed(1)})`:'';}const t=leagueTable(),nm=S.g.names[i];const k=t.findIndex(r=>(r.i===0?L.you:r.p.name)===nm);return k>=0?`(${k+1})`:'';};
   const cap=captionText();
@@ -6075,7 +6149,7 @@ function overlay2(l){
   if(S.menu)return `<div class="ov"><div class="card"><h2>${S.g.pg?PGDEF[S.g.pg].name:'Match stats'}</h2>${S.g.pg?'':statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
     <div class="row">${S.g.pg?'':'<button data-a="sumcard">Match summary</button>'}${S.mode==='cam'?'<button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
-    <div class="row"><button data-a="closemenu">Back to game</button>${S.g.rr?'<button data-a="rrleave">Back to round robin</button>':S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
+    <div class="row"><button data-a="closemenu">Back to game</button>${S.g.tour?'<button data-a="tleave">Back to tournament</button>':S.g.rr?'<button data-a="rrleave">Back to round robin</button>':S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
   if(S.ask)return `<div class="ov"><div class="card"><h2>Checked out ${S.ask.total}</h2><p class="note">How many darts did the finish take?</p>
     <div class="row">${[1,2,3].map(k=>`<button class="num" data-a="askn" data-v="${k}" ${k<S.ask.min?'disabled':''} style="font-size:22px">${k} dart${k>1?'s':''}</button>`).join('')}</div>
     <div class="row"><button data-a="undo">Cancel</button></div></div></div>`;
@@ -6088,7 +6162,7 @@ function overlay2(l){
       S.g.training==='solo'?`Checked out ${last.total} · average ${stats(0).avg.toFixed(2)}`:`Checkout rate ${Math.round(hit/S.g.first*100)}%`,
       `<button class="go" data-a="rematch">Go again</button><button data-a="setup">Home</button>`);}
     if(mw>=0)return matchEndView(`${esc(isBot(mw)?plainName(S.g.names[mw]):S.g.names[mw])} wins`,`Game shot on ${last.total} in ${dl} darts · ${S.g.names.map((n,i)=>(S.g.sets?setsWon(i):legsWon(i))).join('–')} ${S.g.sets?'sets':'legs'}`,
-      `${S.g.league?'<button class="go" data-a="lback">Save result</button>':S.g.rr?'<button class="go" data-a="rrback">Save result</button>':'<button class="go" data-a="rematch">Rematch</button><button data-a="setup">Home</button>'}<button data-a="sumcard">Share</button><button data-a="undo">Undo</button>`);
+      `${S.g.tour?'<button class="go" data-a="tback">Continue</button>':S.g.league?'<button class="go" data-a="lback">Save result</button>':S.g.rr?'<button class="go" data-a="rrback">Save result</button>':'<button class="go" data-a="rematch">Rematch</button><button data-a="setup">Home</button>'}<button data-a="sumcard">Share</button><button data-a="undo">Undo</button>`);
     if(S.g.sets&&setWinner(curSet())===w)return `<div class="ov"><div class="card"><h2>Set to <span style="color:var(--yellow)">${esc(S.g.names[w])}</span></h2>
       <p class="note">Sets: ${S.g.names.map((n,i)=>`${esc(n)} ${setsWon(i)}`).join(' · ')}. Checked out ${last.total}.</p>
       <div class="row"><button data-a="undo">Undo last visit</button><button class="go" data-a="next">Next set</button></div></div></div>`;
@@ -6171,7 +6245,7 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={beta:viewBeta,roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={tour:viewTour,beta:viewBeta,roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
   if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates','roadmap'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
@@ -6289,6 +6363,11 @@ app.addEventListener('click',e=>{
     case 'auth':doAuth(v);return;
     case 'hpmode':{document.querySelectorAll('.hp-chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const im=document.getElementById('hpmimg');if(im)im.src='hp-m-'+v+'.jpg';const d=document.getElementById('hpmdesc');if(d)d.textContent=HPM[v]||'';return;}
     case 'admcap':{const n=+((document.getElementById('admcapv')||{}).value||0);if(n>0)CLOUD.sb.rpc('das_admin_set_cap',{p_cap:n}).then(()=>{ADM.spD=0;render();});return;}
+    case 'tstart':tourPut(tourDraw());break;
+    case 'tnew':tourPut(null);break;
+    case 'tplay':preGame(()=>tourPlay());break;
+    case 'tback':tourFinish();cancelBot();S.screen='tour';break;
+    case 'tleave':S.menu=false;cancelBot();S.screen='tour';break;
     case 'fbgroup':window.open(FB_GROUP,'_blank','noopener');return;
     case 'fbposted':if(CLOUD.sb&&CLOUD.user){CLOUD.sb.from('feedback').insert({user_id:CLOUD.user.id,topic:'shared',message:'Posted in the beta Facebook group',device:navigator.userAgent.slice(0,200)}).then(()=>{});}store.set('das-fb-done',1);break;
     case 'fbskip':store.set('das-fb-skip',Date.now());break;
