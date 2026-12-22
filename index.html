@@ -3208,6 +3208,10 @@ function calQuality(){
   if(!CAL||CAL.pts.length<4)return '';
   const Hbi=solveH(CAL_BOARD,CAL.pts);if(!Hbi)return 'Those points don’t make a board shape. Reset and try again.';
   const c0=applyH(Hbi,0,0),c1=applyH(Hbi,0,170),rr=Math.hypot(c1[0]-c0[0],c1[1]-c0[1])*Math.min(1,640/CAL.frame.width);
+  /* is the whole double ring inside the picture? sample the outer edge all the way round */
+  {const fw=CAL.frame.width,fh=CAL.frame.height;let out=0;
+   for(let i=0;i<24;i++){const t=i/24*Math.PI*2,p=applyH(Hbi,Math.sin(t)*170,Math.cos(t)*170);if(!p||p[0]<2||p[1]<2||p[0]>fw-2||p[1]>fh-2)out++;}
+   if(out)return out>=6?'Part of the board is cut off. Zoom out or move the phone back so the whole board, right out to the outer edge of the doubles, is in view.':'The edge of the board is touching or just outside the picture. Zoom out a little so all of the doubles are in view.';}
   return rr<55?'The board looks small: move the phone closer, so the board fills more of the picture, for better scoring.':'';
 }
 function saveCal(){
