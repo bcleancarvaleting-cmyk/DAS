@@ -1899,6 +1899,7 @@ html body #app section.blk.achgrp.dk>h3,html body.pol #app section.blk.achgrp.dk
 .achmeta{display:flex;gap:8px;margin-top:12px}.achmeta span{flex:1;background:#111c30;border-radius:12px;padding:9px 10px;color:#9bb0cf;font:600 12px var(--fu)}.achmeta b{display:block;color:#fff;font:800 18px var(--fu)}
 .phd-link h3{font-size:18px!important}.phd-link small{display:block;margin-top:2px}
 .phd-btns{margin-top:14px}
+.achshare{display:block;width:100%;margin-top:10px;border-radius:14px;padding:12px;font:800 15px var(--fu);color:#fff;background:#111c30;border:1px solid rgba(124,182,255,.4);cursor:pointer}
 </style>
 
 <script>
@@ -4678,19 +4679,23 @@ function achShow(){
   const ids=ACH_Q.splice(0),list=ids.map(id=>ACH.find(a=>a[0]===id)).filter(Boolean);
   const tot=list.reduce((a,x)=>a+x[5],0);
   const o=document.createElement('div');o.id='achov';
-  o.innerHTML=`<div class="achcard"><small>Achievement${list.length>1?'s':''} unlocked</small>${list.map(a=>`<div class="achrow"><span class="achbadge">${achI(a)}</span><div><b>${a[3]}</b><span>${a[4]}</span></div><em class="achcoin">+${a[5]}</em></div>`).join('')}<p class="achtot">You earned <b>${tot} coins</b> · ${achCoins()} this month</p><button type="button" class="achgo">Nice</button><button type="button" class="achview">See all achievements</button></div>`;
-  o.addEventListener('click',e=>{if(e.target.closest('.achview')){o.remove();S.screen='ach';render();return;}if(e.target.closest('.achgo')||e.target===o)o.remove();});
+  o.innerHTML=`<div class="achcard"><small>Achievement${list.length>1?'s':''} unlocked</small>${list.map(a=>`<div class="achrow"><span class="achbadge">${achI(a)}</span><div><b>${a[3]}</b><span>${a[4]}</span></div></div>`).join('')}<button type="button" class="achgo">Nice</button><button type="button" class="achshare">Share</button><button type="button" class="achview">See all achievements</button></div>`;
+  o.addEventListener('click',e=>{if(e.target.closest('.achshare')){achShare(list);return;}if(e.target.closest('.achview')){o.remove();S.screen='ach';render();return;}if(e.target.closest('.achgo')||e.target===o)o.remove();});
   document.body.appendChild(o);
+}
+function achShare(list){
+  const t=list.length===1?`I just unlocked “${list[0][3]}” on Darts Auto Scoring`:`I just unlocked ${list.length} achievements on Darts Auto Scoring`,u=location.origin+'/';
+  if(navigator.share){navigator.share({title:'Darts Auto Scoring',text:t,url:u}).catch(()=>{});}
+  else{try{navigator.clipboard.writeText(t+' '+u);toast('Copied to share');}catch(e){}}
 }
 function viewAch(){
   achEval();const own=achOwned(),c=achCtx(),coins=achCoins(),groups=[...new Set(ACH.map(a=>a[1]))];
   const got=ACH.filter(a=>own[a[0]]).length,nf=nextFirst().toLocaleDateString('en-GB',{day:'numeric',month:'long'});
   return `${topBar('Achievements')}${homeNav()}<div class="setup home2 shell-page"><div class="achsum dk">
-    <div class="achc"><span class="achcn">${coins}</span><small>Coins this month</small></div>
-    <div class="achs"><div><b>${c.cur}</b><small>Day streak</small></div><div><b>${c.longest}</b><small>Best streak</small></div><div><b>${got}/${ACH.length}</b><small>Badges</small></div></div>
-    <p class="achnote">Coins reset on ${nf}. Use them or lose them.</p></div>
-    <div class="achredeem dk"><div><b>Redeem coins for Plus</b><span>100 coins = £1 off. Save up to £5 a month, then pay the rest.</span><i class="achbar" style="margin-top:8px"><u style="width:${Math.min(100,coins/5)}%"></u></i><span>${Math.min(coins,500)} of 500 coins · £${(Math.min(coins,500)/100).toFixed(2)} off this month</span></div><em class="soonb">Coming soon</em></div>
-    ${groups.map(g=>`<section class="blk achgrp dk"><h3>${g}</h3><div class="achgrid">${ACH.filter(a=>a[1]===g).map(a=>{const o=own[a[0]],pr=!o&&a[7]?a[7](c):null;return `<div class="achtile ${o?'on':''}"><span class="achbadge">${achI(a)}</span><b>${a[3]}</b><small>${o?'Unlocked · +'+a[5]+' coins':a[4]}</small>${pr?`<i class="achbar"><u style="width:${Math.round(pr[0]/pr[1]*100)}%"></u></i><small>${pr[0]} of ${pr[1]}</small>`:o?'':`<small class="achwin">+${a[5]} coins</small>`}</div>`;}).join('')}</div></section>`).join('')}
+    <div class="achc"><span class="achcn" style="color:#fff">${got}<small style="display:inline;font-size:22px;color:#b9c9e3"> / ${ACH.length}</small></span><small>Badges unlocked</small></div>
+    <div class="achs" style="grid-template-columns:repeat(2,1fr)"><div><b>${c.cur}</b><small>Day streak</small></div><div><b>${c.longest}</b><small>Best streak</small></div></div>
+    <p class="achnote">Just for fun. Unlock them all and share your best.</p></div>
+    ${groups.map(g=>`<section class="blk achgrp dk"><h3>${g}</h3><div class="achgrid">${ACH.filter(a=>a[1]===g).map(a=>{const o=own[a[0]],pr=!o&&a[7]?a[7](c):null;return `<div class="achtile ${o?'on':''}"><span class="achbadge">${achI(a)}</span><b>${a[3]}</b><small>${o?'Unlocked':a[4]}</small>${pr?`<i class="achbar"><u style="width:${Math.round(pr[0]/pr[1]*100)}%"></u></i><small>${pr[0]} of ${pr[1]}</small>`:o?'':``}</div>`;}).join('')}</div></section>`).join('')}
   </div>`;
 }
 
@@ -4715,7 +4720,7 @@ function acHead(p){
   </section>
   <section class="phd dk"><button class="phd-link" style="border:0!important;box-shadow:none!important;outline:0" data-a="nav" data-v="ach"><div><h3>Achievements</h3><small>${got} of ${ACH.length} unlocked</small></div>${ico('chev','chev')}</button>
     <i class="achbar big"><u style="width:${Math.round(got/ACH.length*100)}%"></u></i>
-    <div class="achmeta"><span><b>${achCoins()}</b> coins this month</span><span><b>${cx.cur}</b> day streak</span></div>
+    <div class="achmeta"><span><b>${cx.cur}</b> day streak</span><span><b>${cx.longest}</b> best streak</span></div>
     <div class="abadges">${ACH.slice(0,12).map(a=>`<span class="achbadge ${own[a[0]]?'on':''}" title="${a[3]}">${achI(a)}</span>`).join('')}</div></section>
   <section class="phd dk"><div class="phd-lbh"><h3>Friends leaderboard</h3><div class="lbseg">${[['avg','Average'],['t180','180s'],['n','Games']].map(([k2,t])=>`<button style="border:0!important;box-shadow:none!important;outline:0" data-a="lbsort" data-v="${k2}" class="${by===k2?'on':''}">${t}</button>`).join('')}</div></div>
     ${rows.map((r,i)=>`<div class="lbrow ${r.mine?'me':''}"><span class="lbn">${i+1}</span><b>${esc(r.nm)}${r.mine?' (you)':''}</b><em>${val(r)}</em></div>`).join('')}
