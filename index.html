@@ -1885,10 +1885,15 @@ html body #app section.blk.achgrp.dk>h3,html body.pol #app section.blk.achgrp.dk
 .achbadge svg{display:block}.achbadge{width:46px;height:46px}
 #cue{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:9998;pointer-events:none;opacity:0;display:flex;align-items:center;gap:8px;padding:7px 15px 7px 11px;border-radius:999px;font:800 14px var(--fu,system-ui);letter-spacing:.03em;color:#fff;white-space:nowrap;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #cue::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
-#cue.throw{background:rgba(5,8,15,.88);color:#fff;border-color:rgba(124,182,255,.6)}
-#cue.throw::before{color:#5aa2ff}
-#cue.remove{background:rgba(255,184,0,.92);color:#1b1400;border-color:rgba(255,255,255,.4)}
+#cue.throw{background:rgba(24,160,92,.94);color:#fff;border-color:rgba(255,255,255,.35)}
+#cue.remove{background:rgba(214,40,57,.94);color:#fff;border-color:rgba(255,255,255,.35)}
 @keyframes cueShow{0%{opacity:0;transform:translateX(-50%) translateY(-6px)}14%{opacity:1;transform:translateX(-50%)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-4px)}}
+#cue.stay{opacity:1}
+#cue.bot{background:rgba(5,8,15,.88);color:#fff;border-color:rgba(124,182,255,.5)}#cue.bot::before{display:none}
+#cue.botscore{background:rgba(5,8,15,.92);color:#fff;border-color:rgba(255,255,255,.35)}#cue.botscore::before{color:#ffd24a}
+.cdots{display:inline-flex;gap:3px}.cdots u{width:5px;height:5px;border-radius:50%;background:#5aa2ff;animation:cdot 1s infinite}.cdots u:nth-child(2){animation-delay:.15s}.cdots u:nth-child(3){animation-delay:.3s}
+@keyframes cdot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@keyframes cueIn{from{opacity:0;transform:translateX(-50%) translateY(-6px)}to{opacity:1;transform:translateX(-50%)}}
 </style>
 
 <script>
@@ -3689,20 +3694,28 @@ function olRecvFull(p){
 }
 let olAdv=null;
 /* big "Remove darts" / "Throw darts" cue, camera games only */
-let CUE_PREV=null,CUE_T=null;
+let CUE_PREV=null;
 function cueTick(){
-  let k=null;
-  if(S.screen==='game'&&S.mode==='cam'&&S.legs&&S.legs.length&&S.g&&leg()&&leg().winner==null&&!S.calib&&!S.debug&&!isBot(curP())&&!(S.walk)){
-    k=S.await?'remove':(S.cur.length===0?'throw':'mid');
+  let k=null,txt='';
+  if(S.screen==='game'&&S.mode==='cam'&&S.legs&&S.legs.length&&S.g&&leg()&&leg().winner==null&&!S.calib&&!S.debug&&!(S.walk)){
+    if(isBot(curP())){
+      const nm=esc(plainName(S.g.names[curP()])),sum=S.cur.reduce((a,d)=>a+(d.v||0),0);
+      if(S.botDone){const e=evalDarts(S.cur,remOf(curP()));k='botscore';txt=e&&e.type==='bust'?nm+' bust':e&&e.type==='checkout'?nm+' checks out':nm+' scored '+sum;}
+      else{k='bot';txt=nm+' is throwing';}
+    }else k=S.await?'remove':(S.cur.length===0?'throw':'mid');
   }
   if(k==='mid')return;            /* darts being thrown: keep whatever state we were in */
-  if(k&&k!==CUE_PREV){
-    let el=document.getElementById('cue');if(!el){el=document.createElement('div');el.id='cue';document.body.appendChild(el);}
-    el.className=k;el.textContent=k==='remove'?'Remove darts':'Throw darts';
-    el.style.animation='none';void el.offsetWidth;el.style.animation='cueShow 1.6s ease both';
-    try{if(!S.silent)say(k==='remove'?'Remove darts':'Throw darts',{rate:1.08});}catch(e){}
+  const sig=k?k+'|'+txt:null;
+  let el=document.getElementById('cue');
+  if(sig!==CUE_PREV){
+    if(k){
+      if(!el){el=document.createElement('div');el.id='cue';document.body.appendChild(el);}
+      const stay=k==='bot'||k==='botscore';
+      el.className=k+(stay?' stay':'');el.innerHTML=stay?txt+(k==='bot'?'<i class="cdots"><u></u><u></u><u></u></i>':''):(k==='remove'?'Remove darts':'Throw darts');
+      el.style.animation='none';void el.offsetWidth;el.style.animation=stay?'cueIn .25s ease both':'cueShow 1.6s ease both';
+    }else if(el){el.style.animation='none';el.style.opacity=0;}
   }
-  CUE_PREV=k;
+  CUE_PREV=sig;
 }
 function olTick(){
   if(!olOn()||!OL.ch||S.screen!=='game'||!S.legs.length)return;
@@ -5507,7 +5520,7 @@ let botTimer=null;
 const isBot=p=>!!(S.g&&S.g.bots&&S.g.bots[p]!=null);
 function botPending(){return S.screen==='game'&&S.legs.length&&leg().winner==null&&isBot(curP())&&!S.ask&&!S.menu&&!S.walk&&S.fix==null&&!S.calib&&!S.debug;}
 function cancelBot(){clearTimeout(botTimer);botTimer=null;S.botDone=false;}
-function scheduleBot(){if(botTimer||!botPending())return;botTimer=setTimeout(botStep,S.cur.length?620:900);}
+function scheduleBot(){if(botTimer||!botPending())return;const cam=S.mode==='cam';botTimer=setTimeout(botStep,cam?(S.cur.length?850:1800):(S.cur.length?620:900));}
 function botStep(){
   botTimer=null;if(!botPending())return;
   const p=curP(),rem0=remOf(p),d=botDart(S.g.bots[p],rem0-curSum(),3-S.cur.length,S.g.dbl);
@@ -5515,8 +5528,9 @@ function botStep(){
   if(S.mode==='cam')showFlash(label(d),d.m);
   const e=evalDarts(S.cur,rem0);
   if(e){
-    S.botDone=true;render();
-    botTimer=setTimeout(()=>{botTimer=null;S.botDone=false;if(isBot(curP())&&S.cur.length){const e2=evalDarts(S.cur,remOf(curP()));if(e2)finishOutcome(e2);}CV.ref=null;render();},950);
+    S.botDone=true;
+    botTimer=setTimeout(()=>{botTimer=null;S.botDone=false;if(isBot(curP())&&S.cur.length){const e2=evalDarts(S.cur,remOf(curP()));if(e2)finishOutcome(e2);}CV.ref=null;render();},S.mode==='cam'?3200:950);
+    render();
     return;
   }
   render();
