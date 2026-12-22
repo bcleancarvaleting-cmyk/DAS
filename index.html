@@ -4235,14 +4235,19 @@ const tourPut=t=>store.set(tourKey(),t);
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const tourLv=p=>Math.max(1,Math.min(10,Math.round(p.s)));
 const tourLegs=k=>k===3?3:2;
+const TOUR_FIELDS=[{n:'Open draw',d:-1.5},{n:'Standard field',d:0},{n:'Stacked field',d:.8}];
 function tourDraw(){
-  const nm=shuf(TOUR_NAMES),seedS=[10,9.5,9,8.5,8,7.5,7,6.5],uns=shuf([3,3.5,4,4.5,5,5.5,6]);
-  const P=seedS.map((s,i)=>({n:nm[i],seed:i+1,s}));
-  const me={n:(meName()||S.cfg.friends[0]||'You').trim().slice(0,16)||'You',seed:0,s:0,you:1};
-  const un=shuf(uns.map((s,i)=>({n:nm[8+i],seed:0,s})).concat([me]));
-  const all=P.concat(un),you=all.findIndex(p=>p.you);
+  const nm=shuf(TOUR_NAMES),fld=TOUR_FIELDS[Math.floor(Math.random()*TOUR_FIELDS.length)];
+  const base=[10,9.5,9,8.5,8,7.5,7,6.5,6,5.5,5,4.5,4,3.5,3,2.5];
+  const ss=base.map(b=>Math.max(1.5,Math.min(10,b+fld.d+(Math.random()-.5)*.8))).sort((a,b)=>b-a);
+  const mySeed=1+Math.floor(Math.random()*16);
+  const me={n:(meName()||S.cfg.friends[0]||'You').trim().slice(0,16)||'You',seed:mySeed<=8?mySeed:0,s:0,you:1,rank:mySeed};
+  let ni=0;const ranked=[];
+  for(let r=1;r<=16;r++){ranked.push(r===mySeed?me:{n:nm[ni++],seed:r<=8?r:0,s:ss[r-1],rank:r});}
+  const seeds=ranked.slice(0,8),uns=shuf(ranked.slice(8));
+  const all=seeds.concat(uns),you=all.findIndex(p=>p.you);
   const order=[1,8,4,5,3,6,2,7];
-  return {id:Date.now().toString(36),P:all,you,round:0,status:'play',rounds:[order.map((sd,i)=>({a:sd-1,b:8+i}))]};
+  return {id:Date.now().toString(36),field:fld.n,mySeed,P:all,you,round:0,status:'play',rounds:[order.map((sd,i)=>({a:sd-1,b:8+i}))]};
 }
 const tourMine=(T,k)=>T.rounds[k].find(m=>m.a===T.you||m.b===T.you);
 function tourSimMatch(T,m){const sa=T.P[m.a].s,sb=T.P[m.b].s;m.w=Math.random()<1/(1+Math.exp(-(sa-sb)*.8))?m.a:m.b;const ls=tourLegs(0);m.sc=m.w===m.a?[3,Math.floor(Math.random()*3)]:[Math.floor(Math.random()*3),3];}
@@ -4279,7 +4284,7 @@ function viewTour(){
     <div class="blk"><h3>How it works</h3><ol class="gsteps">
       <li><b>16 players, 4 rounds</b><span>Last 16, quarter-final, semi-final and the final.</span></li>
       <li><b>First to 3 sets</b><span>501, double out. Each set is first to 2 legs (3 in the final).</span></li>
-      <li><b>Seeds</b><span>Eight seeded players are the strongest. You are unseeded, so you start against one of them. They get tougher each round.</span></li>
+      <li><b>A different draw every time</b><span>Your seed is random, from top seed to last qualifier, and the field can be an open draw, standard or stacked. A high seed gets an easier start. A low seed meets a top seed straight away.</span></li>
       <li><b>Win the trophy</b><span>Win all four rounds and the DAS Champion trophy is yours, in Achievements.</span></li></ol></div>
     <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
     <button class="go" data-a="tstart">Start the tournament</button>`;
@@ -4289,7 +4294,7 @@ function viewTour(){
     if(T.status==='won')top=`<section ${dkc.replace('style="','style="text-align:center;')}><svg viewBox="0 0 24 24" width="110" height="110" fill="none" stroke="#FFC83D" stroke-width="1.5" fill="rgba(255,200,61,.18)" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 18px rgba(246,196,83,.55))">${TROPHY}</svg><h2 style="color:#fff!important;margin:6px 0 2px">DAS Champion</h2><p class="note" style="color:#C9D6EC!important">You won the DAS Tournament. The trophy is in your Achievements.</p><div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px"><button class="go" data-a="nav" data-v="ach">See achievements</button><button data-a="tnew">New tournament</button></div></section>`;
     else if(T.status==='out')top=`<section class="blk"><h3>Knocked out in the ${TOUR_ROUNDS[T.outAt]}</h3><p class="note">${esc(T.P[T.by].n)} beat you. ${esc(T.P[T.champ].n)} won the tournament. Have another go.</p><div class="row"><button class="go" data-a="tnew">New tournament</button></div></section>`;
     else{const m=tourMine(T,T.round),oi=m.a===T.you?m.b:m.a,o=T.P[oi],lv=BOT_LEVELS[tourLv(o)-1];
-      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(o.n)}</h2><p class="note" style="color:#C9D6EC!important">${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">Play match</button></div></section>`;}
+      top=`<section ${dkc}><small style="color:#7CB6FF;font-weight:800;letter-spacing:.1em;text-transform:uppercase">${TOUR_ROUNDS[T.round]}</small><h2 style="color:#fff!important;margin:4px 0">${esc(you.n)} v ${esc(o.n)}</h2><p class="note" style="color:#C9D6EC!important">${T.field?esc(T.field)+' · you are '+(T.mySeed<=8?'seed '+T.mySeed:'a qualifier')+'<br>':''}${o.seed?`Seed ${o.seed}`:'Qualifier'} · ${lv.name}, averages about ${lv.avg}<br>First to 3 sets, each set first to ${tourLegs(T.round)} legs.</p><div class="row" style="margin-top:14px"><button class="go" data-a="tplay">Play match</button></div></section>`;}
     body=top+rs;
   }
   return `${topBar('DAS Tournament')}${homeNav()}<div class="setup home2 shell-page">${body}</div>`;
