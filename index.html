@@ -1967,7 +1967,11 @@ function solveH(src,dst){
 function applyH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];}
 /* Measured on real games (Dec 2026): the detected tip lands about 2 mm too far from the bull, which flips darts sitting on a ring wire (T20 read as 20, doubles read as miss). Pull it back in. */
 const TIP_PULL=2.2;
-function tipAdj(det){const r=Math.hypot(det.bx,det.by);if(r>TIP_PULL+8){const k=(r-TIP_PULL)/r;det.bx*=k;det.by*=k;}}
+function tipAdj(det){
+  /* a dart that is in the board never has its point off the board: if the 'tip' is outside the double but the other end of the blob is inside, that other end is the point (we picked the flight) */
+  if(det.alt&&Math.hypot(det.bx,det.by)>RING.do+4){const q=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);
+    if(Math.hypot(q[0],q[1])<=RING.do-1){det.px=det.alt[0];det.py=det.alt[1];det.vx=det.px/CV.s;det.vy=det.py/CV.s;det.bx=q[0];det.by=q[1];det.altUsed=1;}}
+  const r=Math.hypot(det.bx,det.by);if(r>TIP_PULL+8){const k=(r-TIP_PULL)/r;det.bx*=k;det.by*=k;}}
 /* D: Uint8Array change mask (PW x PH). Returns tip in processing pixels or null. */
 function findTip(D,PW,PH,minPx,mergeR,prefer){
   const n=D.length,E=new Uint8Array(n);
@@ -2032,7 +2036,10 @@ function findTip(D,PW,PH,minPx,mergeR,prefer){
   tip=chooseTip(cand,feat,mergeR)||[mx+.5,my+.5];
   /* thresholding makes the blob reach ~0.4px past the real tip */
   if(prefer)tip=[tip[0]+prefer[0]*.4,tip[1]+prefer[1]*.4];
-  return{cand,feat,px:tip[0],py:tip[1],comp:best,area:P.length,len,axis:[ux*dir,uy*dir],centre:[mx+.5,my+.5]};
+  /* the opposite end of the blob along its long axis: used when the chosen 'tip' turns out to be off the board */
+  let alt=null;if(len>=6){const proj=p=>(p%PW-mx)*ux+((p/PW|0)-my)*uy;const tp=(tip[0]-mx)*ux+(tip[1]-my)*uy,far=tp>=0?tmin:tmax,e=Math.max(1.5,len*.03);
+    const sel=P.filter(p=>Math.abs(proj(p)-far)<=e);if(sel.length)alt=[sel.reduce((a,p)=>a+p%PW,0)/sel.length+.5,sel.reduce((a,p)=>a+(p/PW|0),0)/sel.length+.5];}
+  return{cand,feat,alt,px:tip[0],py:tip[1],comp:best,area:P.length,len,axis:[ux*dir,uy*dir],centre:[mx+.5,my+.5]};
 }
 /* Pick the tip from the candidate cues. */
 function chooseTip(c,f,mergeR){
