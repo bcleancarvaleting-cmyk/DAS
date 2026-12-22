@@ -1932,6 +1932,14 @@ html body.pol #app .dash .hero4 .h1{background:linear-gradient(135deg,#1E7BFF,#0
 html body.pol #app .dash .hero4 .h1 small{color:#DCE9FF!important}
 html body.pol #app .dash .hero4 .h1 b,html body.pol #app .dash .hero4 .h1 .dl{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
 html body.pol #app .dash .hero4 b{background:none!important}
+/* phone held sideways: picture on the left filling the height, scores and controls on the right */
+@media (orientation:landscape) and (max-height:540px){
+ body[data-page=game] .gtop{padding-top:max(2px,env(safe-area-inset-top));padding-bottom:2px}
+ .gphone{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-auto-rows:min-content;column-gap:12px;align-items:start;padding:4px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
+ .gphone>*{grid-column:2}
+ .gphone>.gst.mstage.stage,.gphone.manual>.gst.mstage.stage{grid-column:1;grid-row:1/span 14;position:sticky;top:4px;height:calc(100dvh - 58px)!important;align-self:start}
+ .gphone>.gtabs{order:0}
+}
 </style>
 
 <script>
@@ -6705,7 +6713,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e;if(S&
 addEventListener('appinstalled',()=>{INSTALL.ev=null;store.set('darts-install-logged',1);appEvent('install');if(S)render();});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 let wasWide=null;
-window.addEventListener('resize',()=>{const w=isWide();if(S&&S.screen==='game'&&wasWide!==null&&w!==wasWide)render();wasWide=w;});
+let wasLand=null;
+window.addEventListener('resize',()=>{const w=isWide(),l=innerWidth>innerHeight;if(S&&(S.screen==='game'||S.screen==='camsetup')&&((wasWide!==null&&w!==wasWide)||(wasLand!==null&&l!==wasLand)))render();wasWide=w;wasLand=l;});
+window.addEventListener('orientationchange',()=>setTimeout(()=>{if(S&&(S.screen==='game'||S.screen==='camsetup'))render();},350));
 window.addEventListener('resize',()=>{if(S&&S.calib)drawCal();if(S&&S.screen==='stats')drawAvgChart();});
 
 function exportData(){
