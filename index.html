@@ -2771,25 +2771,28 @@ function tickInner(){
   if(CV.still===CV.set.settle)settled(g);
 }
 /* keep a picture of the empty board; if the phone gets knocked, re-align the calibration automatically */
-function checkMoved(g){
+function checkMoved(g,force){
   if(!CV.src||CV.src.kind!=='live'||S.calib)return;
   const now=Date.now();
   if(!CV.calSnap||CV.calSnap.length!==g.length){CV.calSnap=g;CV.snapAt=now;return;}
-  if(now-(CV.movedAt||0)<4000)return;CV.movedAt=now;
-  const r=estShift(g,CV.calSnap,CV.PW,CV.PH,CV.mask);
+  if(!force&&now-(CV.movedAt||0)<4000)return;CV.movedAt=now;
+  let r=estShift(g,CV.calSnap,CV.PW,CV.PH,CV.mask);
+  /* forced (thin flicker along the wires seen): the shift is under a pixel or two, so re-fit to the rings instead of measuring it */
+  if(force&&(!r||Math.hypot(r.dx,r.dy)<2||r.gain<.3))r={dx:0,dy:0,gain:1,s0:0};
   if(!r)return;
-  if(Math.hypot(r.dx,r.dy)<2||r.gain<.3){if(now-CV.snapAt>60000&&r.gain<.1){CV.calSnap=g;CV.snapAt=now;}return;}
+  if(!force&&(Math.hypot(r.dx,r.dy)<2||r.gain<.3)){if(now-CV.snapAt>60000&&r.gain<.1){CV.calSnap=g;CV.snapAt=now;}return;}
   /* moved: slide the calibration by the shift, then snap it to the ring again */
   const k=CV.src.w/CV.cal.w,s=CV.s;
   let pts=CV.cal.pts.map(([x,y])=>[x*k*s+r.dx,y*k*s+r.dy]);
   const ref=CV.rgba?refineCal2(CV.rgba,CV.PW,CV.PH,pts):{fail:'no picture'},okFit=ref&&ref.pts;
   const shiftMm=Math.hypot(r.dx,r.dy)/(CV.rpx||100)*170;
+  if(force&&!okFit)return;
   if(okFit)pts=ref.pts;
   if(okFit||Math.hypot(r.dx,r.dy)<5){
     logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
     CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
     CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
-    toast('Camera was nudged: re-aligned automatically');
+    toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
   }else{
     logCal('knock_fail',`Camera moved ${shiftMm.toFixed(1)} mm and couldn’t re-align (${ref.fail}). Player asked to calibrate again.`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fail:ref.fail},calSnapFromGray(null,null));
     CV.needCal=true;setStatus('The camera has moved: please calibrate again','warn');toast('The camera has moved. Tap Calibrate to line it up again.',6000);
@@ -2828,7 +2831,10 @@ function settled(g){
   const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
   const det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]));
   const pre=CV.ref;CV.ref=g;
-  if(!det){idleStatus();return;}
+  if(!det){
+    /* only thin lines changed, the signature of the picture shifting a hair: re-check the alignment (twice in a minute) */
+    if(findTip.lastThin){const t=Date.now();CV.thinHits=(CV.thinHits||[]).filter(x=>t-x<60000).concat([t]);if(CV.thinHits.length>=2&&t-(CV.thinFix||0)>20000){CV.thinFix=t;CV.thinHits=[];try{checkMoved(g,true);}catch(e){logErr('thin',e);}}findTip.lastThin=null;}
+    idleStatus();return;}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
   tipAdj(det);
