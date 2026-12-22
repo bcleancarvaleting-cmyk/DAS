@@ -2387,12 +2387,12 @@ try{const sp=JSON.parse(localStorage.getItem('das-price')||'null');if(sp){PRICE=
 const priceBlock=(c1,c2,c3)=>PRICE?`<${c1} class="${c2}">${PRICE} <small>a month</small></${c1}>${PRICE_Y?`<p class="${c3}">or ${PRICE_Y} a year</p>`:''}`:'';
 /* Free tier: play fully for free. Pro: the extras. While PAY_ON is false (Stripe not connected yet) nobody is limited. */
 const plusGrant=()=>!!(CLOUD.plusUntil&&new Date(CLOUD.plusUntil)>Date.now());
-const isPro=()=>{const s=CLOUD.sub;if(plusGrant())return true;if(!s)return true;if(s.status==='active'||s.status==='lifetime')return true;return s.status==='trialing'&&new Date(s.trial_ends_at)>Date.now();};
+const isPro=()=>{const s=CLOUD.sub;if(plusGrant())return true;if(!s)return false;return s.status==='active'||s.status==='lifetime';};
 const BETA=true;
 /* Beta V1: friendlies, bots and practice. League, round robin and linked screens stay hidden (admins can still open them). */
 const V1=true;const v1Hide=v=>V1&&['league','rr'].includes(v);            /* while in beta: unlimited games for everyone */
 const FREE_GAMES=10;        /* after beta: free accounts get 10 games a month, Pro is unlimited */
-const proOK=()=>BETA||isPro();   /* in beta everything is open; after beta the extras need Pro */
+const proOK=()=>isPro();   /* beta runs on the Free plan; Plus features need Plus or a free-access code */
 const monthKey=()=>{const d=new Date();return 'darts-games-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+(CLOUD.user?CLOUD.user.id:'guest');};
 const gamesThisMonth=()=>store.get(monthKey())||0;
 const gamesLeft=()=>BETA||isPro()?Infinity:Math.max(0,FREE_GAMES-gamesThisMonth());
@@ -3091,8 +3091,8 @@ const IC={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
 };
-const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="${BETA?'Plus feature, free during beta':'Plus feature'}">Plus</span>`;
-const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">${BETA?'Plus · free in beta':'Plus'}</span>`;
+const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="Plus feature">Plus</span>`;
+const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">Plus</span>`;
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
 const NAVGROUP={pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',online:'play',onlinewait:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
@@ -3180,7 +3180,7 @@ function viewLanding(){
       <div class="hp-eye">Plans</div><h2>Free to play. Plus when you want more</h2>
       <div class="hp-plans">
         <div class="hp-plan"><h3>Free</h3><div class="hp-pr">£0 <small>forever</small></div><ul>${tick('Unlimited auto scoring (X01)')}${tick('Unlimited friendlies and practice')}${tick('Cricket, 121 and more')}${tick('Manual scoring and basic stats')}</ul></div>
-        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3>${priceBlock('div','hp-pr','hp-yr')}<ul>${tick('Unlimited solo, league and online games')}${tick('Advanced stats and full history')}${tick('Shanghai and more guided games')}${tick('Monthly tournaments with prizes')}</ul></div>
+        <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3>${priceBlock('div','hp-pr','hp-yr')}<ul>${tick('Unlimited solo, league and online games')}${tick('Recordings and highlight clips')}${tick('Advanced stats and full history')}${tick('Bots up to level 10 and checkout practice')}${tick('Shanghai and more guided games')}${tick('Monthly tournaments with prizes')}</ul></div>
       </div>
       <p class="hp-fine">Free plan always. Plus is optional and not available yet.</p>
     </section>
@@ -3231,7 +3231,7 @@ function viewHome(){
   const kpi=(label,val,sub)=>`<div class="kpi"><span>${label}</span><b class="num">${val}</b>${sub?`<small>${sub}</small>`:''}</div>`;
   const tile=(a,v,cls,t,d,soon)=>`<button class="tile ${cls}" data-a="${a}" data-v="${v}"${soon?' disabled':''}${timg(cls)}>${soon?'<span class="soon">Coming soon</span>':''}<span class="tt">${t}</span><span class="ts">${d}</span></button>`;
   return `${topBar('Home')}${homeNav()}<div class="setup home2 shell-page">
-    <section class="hello smoke"><img class="hlogo" src="das-mark.png" alt=""><h2>${greet()}${me?', '+esc(me.split(' ')[0]):''}</h2><p>${BETA?'Beta · everything unlocked':CLOUD.sub?planLabel():'Ready when you are'}</p>
+    <section class="hello smoke"><img class="hlogo" src="das-mark.png" alt=""><h2>${greet()}${me?', '+esc(me.split(' ')[0]):''}</h2><p>${BETA?(isPro()?planLabel():'Free plan · beta'):CLOUD.sub?planLabel():'Ready when you are'}</p>
       <div class="hstats"><div><b>${c&&c.avg?c.avg.toFixed(1):'–'}</b><span>Average</span></div><div><b>${c?c.t180:'–'}</b><span>180s</span></div><div><b>${c&&c.hi?c.hi:'–'}</b><span>Best out</span></div></div>
     </section>
     <div class="quick">
@@ -4028,15 +4028,15 @@ function viewPGSetup(){
 }
 
 function viewPlan(){
-  const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime';
-  const F=[['Camera auto scoring (X01) and manual scoring',1,1],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Advanced stats and match history',0,1],['League games',0,1],['Guided games (Shanghai and more)',0,1],['Killer, Cricket, 121 and more',1,1],['Online games','Limited','Unlimited'],['Monthly main tournament entry',0,'1 free entry'],['Extra tournament entries',0,'Paid']];
+  const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime'||plusGrant();
+  const F=[['Camera auto scoring (X01) and manual scoring',1,1],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Recordings and highlight clips',0,1],['Advanced stats and match history',0,1],['Bot levels 6 to 10 and checkout practice',0,1],['Link a TV, phones or a player camera',0,1],['League games',0,1],['Guided games (Shanghai and more)',0,1],['Killer, Cricket, 121 and more',1,1],['Online games','Limited','Unlimited'],['Monthly main tournament entry',0,'1 free entry'],['Extra tournament entries',0,'Paid']];
   const cell=v=>v===1?'<span class="yes" aria-label="Included">✓</span>':v===0?'<span class="no" aria-label="Not included">–</span>':`<span class="txt">${v}</span>`;
   return `${topBar('Plans')}${homeNav()}<div class="setup home2 shell-page">
     ${S.planWhy?`<div class="amsg">${esc(S.planWhy)}</div>`:''}
-    ${BETA?`<div class="betanote">${ico('stats')}<span><b>Everyone in beta is on the Free plan.</b> Everything you need to play is unlocked.</span></div>`:''}
+    ${BETA?`<div class="betanote">${ico('stats')}<span><b>Everyone in beta is on the Free plan.</b> Plus is coming soon. Got a code? Enter it below to try Plus free.</span></div>`:''}
     <section class="lplans">
       <div class="lplan ${!pro?'cur':''}"><h3>Free</h3><span class="pr">£0</span><p class="note" style="margin:0">Free forever.</p><ul><li>Unlimited solo auto scoring (X01)</li><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul>${!pro?'<span class="curtag" style="justify-self:start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">Your plan</span>':''}</div>
-      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3>${PRICE?`<span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span>${PRICE_Y?`<p class="yr">or ${PRICE_Y} per year</p>`:''}`:''}<ul><li>Unlimited solo, league and online games</li><li>Advanced stats and match history</li><li>Shanghai and more guided games, where the board shows you where to aim</li><li>One free entry into the monthly main tournament</li></ul>
+      <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3>${PRICE?`<span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span>${PRICE_Y?`<p class="yr">or ${PRICE_Y} per year</p>`:''}`:''}<ul><li>Unlimited solo, league and online games</li><li>Recordings and highlight clips</li><li>Advanced stats and match history</li><li>Bots up to level 10 and checkout practice</li><li>Shanghai and more guided games, where the board shows you where to aim</li><li>One free entry into the monthly main tournament</li></ul>
         <hr class="glowline"><b>Tournaments</b><ul><li>Monthly competitive tournaments</li><li>Head-to-head against real players</li><li>Automatic results and leaderboards</li><li>Extra paid entries, cash and darts kit prizes</li></ul>
         ${s.status==='lifetime'?'<b>Plus for life</b>':s.status==='active'?'<b>Your plan</b>':''}
         ${pro?'':`<button class="go" ${PAY_ON?'data-a="subscribe"':'disabled'} style="margin-top:8px">${PAY_ON?'Get Plus':'Coming soon'}</button>`}</div>
@@ -4202,7 +4202,7 @@ async function cloudLoadPlan(){
   try{
     const uid=CLOUD.user.id;
     const[a,b]=await Promise.all([CLOUD.sb.from('subscriptions').select('status,trial_ends_at,current_period_end').eq('user_id',uid).maybeSingle(),CLOUD.sb.from('admins').select('user_id').eq('user_id',uid).maybeSingle()]);
-    CLOUD.sub=a.data||{status:'trialing',trial_ends_at:new Date(Date.now()+30*864e5).toISOString()};CLOUD.isAdmin=!!b.data;
+    CLOUD.sub=a.data&&['active','lifetime'].includes(a.data.status)?a.data:{status:'free'};CLOUD.isAdmin=!!b.data;
     try{const g=await CLOUD.sb.rpc('das_my_plus');CLOUD.plusUntil=g.data||null;}catch(e){}
   }catch(e){}
 }
