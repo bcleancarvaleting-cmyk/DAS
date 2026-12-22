@@ -2000,6 +2000,7 @@ html body.pol #app .mend .wd button.rep small{color:#FF8090!important}
 html body.pol #app .mend .h2h{filter:none!important}
 html body.pol #app .mend .rv .go:disabled{opacity:.4!important}
 .zrow{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}.zrow b{min-width:64px;text-align:center;font:800 22px var(--fd)}.zrow button{width:52px;height:46px;border-radius:12px;font:800 26px/1 var(--fu);padding:0}.zrow button:disabled{opacity:.35}
+#lastfix{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:9997;display:flex;align-items:center;gap:10px;width:max-content;max-width:94vw;padding:8px 8px 8px 14px;border-radius:999px;background:rgba(8,16,32,.96);border:1px solid rgba(90,174,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e8f0ff;font:700 13px var(--fu)}#lastfix span{white-space:normal;line-height:1.2;font-size:12.5px}#lastfix button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:0;background:linear-gradient(135deg,#1E7BFF,#0B4FC4);color:#fff;font:800 13px var(--fu)}
 </style>
 
 <script>
@@ -2615,6 +2616,7 @@ function commit(total,n,bust,checkout,darts){
   const p=curP(),from=remOf(p),[da,dh]=doubleTries(from,darts,n,checkout);
   leg().visits.push({p,from,total:bust?0:total,n,bust,checkout,darts:darts||null,da,dh});
   if(checkout)leg().winner=p;
+  if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
@@ -2700,6 +2702,7 @@ function setStatus(t,k){
 function idleStatus(){
   if(S.legs&&S.legs.length&&isBot(curP()))return setStatus(`${S.g.names[curP()]} is throwing…`,'move');
   if(!CV.mask)return setStatus('Calibrate the board to start','warn');
+  if(CV.alignWarn)return setStatus(CV.alignWarn,'warn');
   if(S.await)return setStatus('Pull the darts out to confirm the visit','warn');
   const left=3-S.cur.length;
   setStatus(CV.src&&CV.src.kind==='photo'?`Throw, then snap a photo · ${left} to throw`:`Ready · ${left} dart${left===1?'':'s'} to throw`,'');
@@ -2711,7 +2714,7 @@ function setSource(el,w,h,kind){
     {const sv=store.get(calKey(w,h));if(!CV.cal||Math.abs(CV.cal.w/CV.cal.h-w/h)>.02)CV.cal=sv&&Math.abs(sv.w/sv.h-w/h)<=.02?sv:null;}
     CV.s=Math.min(1,(CV.procW||640)/w);CV.PW=Math.round(w*CV.s);CV.PH=Math.round(h*CV.s);
     CV.proc.width=CV.PW;CV.proc.height=CV.PH;
-    buildMask();CV.ref=null;CV.prev=null;
+    buildMask();CV.ref=null;CV.prev=null;CV.alignOK=false;CV.alignAt=0;CV.alignFails=0;CV.alignWarn='';
   }
   CV.wrap.replaceChildren(el,CV.ovc,CV.flash);
 }
@@ -2773,6 +2776,30 @@ function tickInner(){
   if(CV.still===CV.set.settle)settled(g);
 }
 /* keep a picture of the empty board; if the phone gets knocked, re-align the calibration automatically */
+/* is the saved lining-up still on the board's rings? Fits the rings to the picture on an empty board: once at the start, then about every 90 s.
+   Re-aligns itself when it is clearly off (2.5 mm or more) and the fit is clean; warns when it can't see the board. */
+function verifyAlign(g){
+  if(!CV.src||CV.src.kind!=='live'||S.calib||!CV.cal||!CV.rgba||S.cur.length)return;
+  const now=Date.now();
+  if(CV.alignAt&&now-CV.alignAt<(CV.alignOK?90000:12000))return;
+  CV.alignAt=now;
+  const k=CV.src.w/CV.cal.w,s=CV.s;
+  let pts=CV.cal.pts.map(([x,y])=>[x*k*s,y*k*s]),ref=null;
+  try{ref=refineCal2(CV.rgba,CV.PW,CV.PH,pts);}catch(e){logErr('align',e);return;}
+  if(ref&&ref.pts&&ref.rms<=1.6&&ref.cover>=17){
+    CV.alignFails=0;CV.alignWarn='';
+    if(ref.moved>=2.5){
+      CV.cal={pts:ref.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
+      CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
+      try{logCal('knock',`Alignment check: the lining-up was ${ref.moved.toFixed(1)} mm off the board's rings, so it was re-aligned. Fit ${ref.rms.toFixed(1)} mm from ${ref.used} edges, ring in ${ref.cover}/20.`,ref.moved,{check:1});}catch(e){}
+      if(ref.moved>=6)toast('Board re-aligned automatically');
+    }
+    CV.alignOK=true;
+  }else{
+    CV.alignFails=(CV.alignFails||0)+1;
+    if(CV.alignFails>=3){CV.alignWarn='Can’t see the board clearly. Make sure the whole board is in view and well lit.';if(CV.alignFails===3){try{logCal('knock_fail','Alignment check could not fit the rings: '+((ref&&ref.fail)||'no result'),null,{check:1});}catch(e){}}}
+  }
+}
 function checkMoved(g,force){
   if(!CV.src||CV.src.kind!=='live'||S.calib)return;
   const now=Date.now();
@@ -2807,7 +2834,7 @@ function settled(g){
   for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-CV.ref[i]-o)>T){D[i]=1;c++;}
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
-  if(c<minPx){CV.ref=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length)checkMoved(g);return;}
+  if(c<minPx){CV.ref=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;CV.vd=[];
     if(csTest()){csTakeout();return;}
@@ -2948,7 +2975,7 @@ async function setZoom(z){
   CV.zoom=z;store.set(ZKEY,z);
   /* a different zoom is a different picture: use the lining-up saved for it, or ask for a new one */
   const sv=store.get(calKey(CV.src.w,CV.src.h));CV.cal=sv&&Math.abs(sv.w/sv.h-CV.src.w/CV.src.h)<=.02?sv:null;
-  buildMask();CV.ref=null;CV.prev=null;CV.calSnap=null;CV.needCal=false;
+  buildMask();CV.ref=null;CV.prev=null;CV.calSnap=null;CV.needCal=false;CV.alignOK=false;CV.alignAt=0;CV.alignWarn='';
   setTimeout(lockCamera,1200);
   if(!CV.cal)toast('Zoom changed. Line the board up again.',5000);
   render();
@@ -3031,6 +3058,8 @@ function calAutoRun(){
   if(r.ok){
     CAL.pts=r.pts;CAL.taps=r.rough;CAL.auto=r.auto;CAL.applied=true;CAL.autoDone=true;CAL.dragged=false;CAL.state='lock';CAL.anim=performance.now();
     CAL.autoMsg='';sndDing();try{navigator.vibrate&&navigator.vibrate([30,40,60]);}catch(e){}
+    /* a clean green lock needs no tap: save it after a moment unless the player starts dragging points */
+    {const c0=CAL;if(r.auto&&r.auto.pts&&r.auto.rms<=1.5&&r.auto.cover>=19)setTimeout(()=>{if(CAL===c0&&S.calib&&c0.state==='lock'&&!c0.dragged&&c0.drag<0){try{saveCal();}catch(e){logErr('autosave',e);}render();}},2200);}
     render();calAnimate();return;
   }
   CAL.tries++;CAL.lastFail=r.fail;CAL.rough=r.rough||r.pts||CAL.rough;
@@ -3068,7 +3097,7 @@ function drawCal(){
       const rr=170*e;x.strokeStyle='rgba(255,255,255,.85)';x.beginPath();for(let a=0;a<=360;a+=4){const[u,v]=P(rr,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();
       if(p>=1){drawWires(x,Hbi,lw*.7,'rgba(43,255,138,.75)');x.lineWidth=lw*2.2;x.strokeStyle='#2BFF8A';x.beginPath();for(let a=0;a<=360;a+=3){const[u,v]=P(RING.do+6,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();}
       x.restore();}
-    const hint=document.getElementById('calhint');if(hint){const a=CAL.auto||{};hint.innerHTML=`<b style="color:#2BFF8A">✓ Board locked in</b> · lined up to within ${Math.max(.5,a.rms||0).toFixed(1)} mm. Tap <b>Save</b> to play.${calQuality()?`<br><small>${esc(calQuality())}</small>`:''}`;}
+    const hint=document.getElementById('calhint');if(hint){const a=CAL.auto||{};hint.innerHTML=`<b style="color:#2BFF8A">✓ Board locked in</b> · lined up to within ${Math.max(.5,a.rms||0).toFixed(1)} mm. Saving in a moment, or tap <b>Save</b>.${calQuality()?`<br><small>${esc(calQuality())}</small>`:''}`;}
     const sb=document.getElementById('calsave');if(sb)sb.disabled=false;
     return;
   }
@@ -3231,7 +3260,7 @@ function saveCal(){
   }catch(e){logErr('callog',e);}
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
   if(S.screen==='camsetup'&&S.cs){const a=CAL.auto;S.cs.cal={ok:!!(a&&a.pts),rms:a&&a.rms,fail:a&&a.fail,taps:CAL.taps,small:calQuality()};S.cs.step=3;S.cs.darts=[];}
-  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;S.calib=false;CAL=null;lockCamera();
+  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;CAL=null;lockCamera();
 }
 
 /* ---------- views ---------- */
@@ -3873,6 +3902,39 @@ function olRecvFull(p){
 let olAdv=null;
 /* big "Remove darts" / "Throw darts" cue, camera games only */
 let CUE_PREV=null;
+/* the last visit can be fixed for a few seconds while the bot is throwing, so nothing is lost */
+function lastFixTick(){
+  let el=document.getElementById('lastfix');const lf=S.lastFix;
+  const ok=lf&&S.screen==='game'&&S.legs&&S.legs.length&&Date.now()<lf.until&&S.legs.length===lf.legs&&leg().visits.length>=lf.n&&!S.cur.length&&!S.menu&&S.fix==null&&!S.ask&&leg().winner==null&&!S.walk;
+  if(!ok){if(el)el.remove();return;}
+  const app=document.getElementById('app');if(!app)return;
+  if(!el){el=document.createElement('div');el.id='lastfix';app.appendChild(el);}
+  const h=`<span>${esc(lf.text)}</span><button data-a="lastfix">Wrong? Fix it</button>`;if(el.innerHTML!==h)el.innerHTML=h;
+}
+function reopenLast(){
+  const lf=S.lastFix;if(!lf||S.screen!=='game'||S.cur.length)return;
+  cancelBot();vCancel();
+  const L=leg();let v=null;
+  while(L.visits.length){const x=L.visits[L.visits.length-1];if(isBot(x.p)){L.visits.pop();continue;}v=x;break;}
+  if(!v||!v.darts||v.checkout)return;
+  L.visits.pop();L.winner=null;
+  S.cur=v.darts.map(d=>({...d}));S.mult=1;S.typed='';S.lastFix=null;
+  S.await=!!evalDarts(S.cur,remOf(curP()));CV.ref=null;
+  toast('Tap a dart to correct it, then Next');
+}
+setInterval(()=>{try{lastFixTick();
+  const nowT=Date.now(),cam=S.mode==='cam'||(S.cfg&&S.cfg.scoring==='cam');
+  /* hands-free: walk-on moves on once the announcer has finished */
+  if(cam&&S.walk&&S.walk.step===0&&S.screen==='game'){const el=nowT-(S.walk.t0||nowT);if(el>6500&&((!VC.busy&&!VC.q.length)||el>16000)){stopWalkOn();vCancel();S.walk=null;say('Game on!');CV.ref=null;render();}}
+  /* hands-free: next leg starts itself a few seconds after a checkout (not after the match) */
+  if(cam&&S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training&&!S.walk&&!S.menu&&leg().winner!=null&&matchWinner()<0){
+    const key=S.legs.length+':'+leg().visits.length;if(S.legEnd!==key){S.legEnd=key;S.legEndT=nowT;}
+    else if(nowT-S.legEndT>9000){S.legEnd=null;nextLeg();render();}
+  }
+  /* hands-free: after the board check, start the game without a tap */
+  const C=S.cs;
+  if(S.screen==='camsetup'&&C&&C.pre&&C.step===3&&!S.calib&&!C.darts.length&&!C.hist.length&&!C.auto&&CV.alignOK&&CV.src&&CV.src.kind==='live'){C.auto=1;toast('Board checked. Starting the game.');csStart();render();}
+}catch(e){}},500);
 function cueTick(){
   let k=null,txt='';
   if(S.screen==='game'&&S.mode==='cam'&&S.legs&&S.legs.length&&S.g&&leg()&&leg().winner==null&&!S.calib&&!S.debug&&!(S.walk)){
@@ -4708,6 +4770,7 @@ function viewCamSetup(){
     body=`<div class="blk"><h3>${C.pre?'Test six darts before you play':'Test three darts'}</h3>
       ${cal.ok?`<p class="note">Board lined up to within about ${Math.max(.5,cal.rms||0).toFixed(1)} mm.</p>`:cal.fail?`<p class="note warn">Auto-align didn’t work (${esc(cal.fail)}), so your taps are being used. If darts read wrong, line up again.</p>`:''}
       ${cal.small?`<p class="note warn">${esc(cal.small)}</p>`:''}
+      ${C.pre?(CV.alignWarn?`<p class="note warn">${esc(CV.alignWarn)}</p>`:CV.alignOK?'':'<p class="note">Checking the board is lined up. The game starts by itself when it is.</p>'):''}
       <p class="note">Throw a dart anywhere, wait for it to show, then say if it’s right. After three, pull them out and throw three more.${C.pre?' Six darts check the camera is reading accurately. If it misses, line the board up again before you play. Pull the test darts out before you start.':''}</p>
       <div class="csview">${CV.src?camView(false):`<div class="camempty">${CV.err?camHelp():'<button class="go" data-a="cscam">Turn on camera</button>'}</div>`}</div>
       <div class="csdarts">${[0,1,2].map(i=>slot(C.darts[i],i)).join('')}</div>
@@ -5714,7 +5777,7 @@ const nickOf=n=>{const m=String(n).match(/'([^']+)'/);return m?m[1]:'';};
 const plainName=n=>String(n).replace(/\s*'[^']+'\s*/,' ').trim();
 function pickBotName(lv){const pool=BOT_NAMES[Math.max(0,Math.min(3,Math.floor((lv-1)/2.5)))];return pool[Math.floor(Math.random()*pool.length)];}
 function startWalk(step){
-  S.walk={step};
+  S.walk={step,t0:Date.now()};
   const bi=Object.keys(S.g.bots).map(Number)[0],nm=step===0?S.g.names[bi]:S.g.names[0];
   if(step===0){playWalkOn(nm);const nk=nickOf(nm);setTimeout(()=>{say('Ladies and gentlemen! Walking on now...',{rate:.88,pitch:.95});if(nk){say(plainName(nm).split(' ')[0]+',',{rate:.88});say(nk+'...',{rate:.88});say(nm.replace(/^.*'[^']+'\s*/,'')+'!',{rate:.88});}else say(spoken(nm)+'!',{rate:.88});},900);}
   else{playWalkOn(nm+'#me',SND.myStyle);setTimeout(()=>{say('And the challenger...',{rate:.88,pitch:.95});say(spoken(nm)+'!',{rate:.88});},900);}
@@ -6560,6 +6623,7 @@ function renderInner(){
   if(S.screen==='stats')drawAvgChart();
   if(LINK.role==='host')linkSendState();
   try{cueTick();}catch(e){}
+  try{lastFixTick();}catch(e){}
   try{olTick();if(OL.started&&S.screen!=='game'&&S.screen!=='camsetup'&&S.screen!=='onlinewait')olLeave();mountOL();}catch(e){logErr('online',e);}
   if(LINK.role&&LINK.role!=='host')return;
   try{autoRec();}catch(e){logErr('autorec',e);}
@@ -6768,6 +6832,7 @@ app.addEventListener('click',e=>{
     case 'enter':enterTotal(+(S.typed||'0'));break;
     case 'askn':{const t=S.ask.total;S.ask=null;commit(t,+v,false,true);break;}
     case 'next':nextLeg();break;
+    case 'lastfix':reopenLast();break;
     case 'menu':S.menu=true;break;
     case 'closemenu':S.menu=false;break;
     case 'rematch':S.menu=false;startMatch(S.g);break;
