@@ -4447,8 +4447,8 @@ function tourSnapSave(){
 function tourResume(){
   const T=tourGet(),sn=store.get(tourSnapKey());
   if(!T||T.gone||!sn||sn.id!==T.id||sn.round!==T.round||T.status!=='play')return false;
-  cancelBot();S.rv=null;S.mhp=null;S.mfix=null;S.camStat={};S.walk=null;S.g=sn.g;S.legs=sn.legs;S.matchId=sn.mid||Date.now().toString(36);
-  Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});CV.ref=null;tourSnapN=-1;return true;
+  tourAudio();cancelBot();S.rv=null;S.mhp=null;S.mfix=null;S.camStat={};S.walk=null;S.g=sn.g;S.legs=sn.legs;S.matchId=sn.mid||Date.now().toString(36);
+  Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});CV.ref=null;tourSnapN=-1;setTimeout(()=>say('Game on!'),300);return true;
 }
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const tourLv=p=>Math.max(1,Math.min(10,Math.round(p.s)));
@@ -4485,8 +4485,9 @@ function tourFinish(){
   store.set(tourStatKey(),ts);store.set(tourSnapKey(),null);tourPut(T);
   try{if(achEval())setTimeout(achShow,600);}catch(e){}
 }
+function tourAudio(){try{vCancel();const c=ac();if(c&&c.state!=='running')c.resume();if(SND.fx===undefined)SND.fx=true;if(SND.caller===undefined)SND.caller=true;}catch(e){}}
 function tourPlay(){
-  const T=tourGet();if(!T||T.status!=='play')return;
+  const T=tourGet();if(!T||T.status!=='play')return;tourAudio();
   const m=tourMine(T,T.round),o=T.P[m.a===T.you?m.b:m.a];
   startMatch({names:[T.P[T.you].n,o.n],bots:{1:tourLv(o)},start:501,dbl:true,first:tourLegs(T.round),sets:3,tour:{id:T.id,round:T.round}});
 }
