@@ -5030,6 +5030,7 @@ async function cloudDelClip(r){try{await CLOUD.sb.storage.from('recordings').rem
 async function doAuth(kind){
   const v=id=>(document.getElementById(id)?.value||'').trim();
   if(!CLOUD.sb){CLOUD.msg='Can’t reach the account service. Check the internet connection.';render();return;}
+  const pickCtry=(document.getElementById('actry')||{}).value||null,pickFav=+(document.getElementById('afav')||{}).value||20;
   CLOUD.busy=true;CLOUD.msg='';render();
   try{
     if(kind==='login'){const{error}=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});if(error)throw error;}
@@ -5039,9 +5040,9 @@ async function doAuth(kind){
       if(!/^[A-Za-z0-9_]{3,20}$/.test(u))throw new Error('Username: 3–20 letters, numbers or _');
       if(!loc)throw new Error('Please add your location (town or city).');
       if(ref&&!/^[A-Za-z0-9_]{3,20}$/.test(ref))throw new Error('Referred by: that doesn’t look like a username.');
-      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d,first_name:fn,last_name:ln,location:loc,referred_by:ref||null,fav_double:+(document.getElementById('afav')||{}).value||20,country:(document.getElementById('actry')||{}).value||null},emailRedirectTo:location.origin+location.pathname}});
+      const{data,error}=await CLOUD.sb.auth.signUp({email:v('aemail'),password:document.getElementById('apass').value,options:{data:{username:u,display_name:d,first_name:fn,last_name:ln,location:loc,referred_by:ref||null,fav_double:pickFav,country:pickCtry},emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
-      store.set('das-fav',+(document.getElementById('afav')||{}).value||20);store.set('das-country',(document.getElementById('actry')||{}).value||'');
+      store.set('das-fav',pickFav);store.set('das-country',pickCtry||'');
       if(!data.session){
         const r2=await CLOUD.sb.auth.signInWithPassword({email:v('aemail'),password:document.getElementById('apass').value});
         if(r2.error){CLOUD.tab='login';CLOUD.msg='Account created. We’ve sent a confirmation link to '+v('aemail')+'. Open it, then log in here. Check your junk folder if it doesn’t arrive in a minute.';}
@@ -6645,13 +6646,13 @@ function renderInner(){
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
   if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
   const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
-  ['aemail','apass','auser','adisp','afirst','alast','aloc','aref','fsearch','lcode','admq','rvmsg','pfirst','plast','ploc'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value)keep[id]=el.value;});
+  ['aemail','apass','auser','adisp','afirst','alast','aloc','aref','fsearch','lcode','admq','rvmsg','pfirst','plast','ploc','actry','afav'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value)keep[id]=el.value;});
   SHELL=false;
   const scrTop=S._lastScreen!==S.screen;S._lastScreen=S.screen;
   app.innerHTML=(V[S.screen]||viewGame)();
   if(scrTop)try{window.scrollTo(0,0);}catch(e){}
   document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['landing','account','plan','guide','legal','contact','updates','roadmap'].includes(S.screen));document.body.dataset.page=S.screen;
-  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&!el.value)el.value=v;});
+  Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&(!el.value||el.tagName==='SELECT')){el.value=v;if(id==='actry'){const pv=document.getElementById('actryprev');if(pv)pv.innerHTML=ctryPrev(v);}}});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
   if(slot&&S.screen!=='game'&&document.documentElement.dataset.theme==='dark'){
