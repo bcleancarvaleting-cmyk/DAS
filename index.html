@@ -1816,6 +1816,17 @@ html body .hp-menu nav button.hp-mi:first-child{color:#4c8dff!important}
 html body .hp-mtop button{background:#12203f!important;color:#fff!important;border:1px solid #2b5db0!important;border-radius:999px;width:44px;height:44px;font-size:18px}
 html body.pol #app .keepnote{display:grid;gap:4px;padding:14px 16px;border-radius:14px;background:rgba(255,184,0,.12);border:1px solid rgba(255,184,0,.55);color:#ffe3a3;font:500 13px/1.45 var(--fu)}
 html body.pol #app .keepnote b{font:800 15px var(--fu);color:#ffd45e}
+
+html body #olinv{position:fixed;left:12px;right:12px;top:70px;z-index:60;display:grid;gap:8px}
+html body #olinv .olcard{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#0A1226;border:1px solid #2f6bdc;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+html body #olinv .olcard div{flex:1;display:grid}html body #olinv small{color:#9db6e8}
+html body #olinv .olgo{background:linear-gradient(180deg,#3b8bff,#1e63d6)!important;color:#fff!important;border:0!important;border-radius:12px;padding:10px 18px;font:800 14px var(--fu)}
+html body #olinv .olno{background:none!important;border:0!important;color:#8da2cc!important;font-size:18px}
+.odot{width:10px;height:10px;border-radius:50%;background:#3a4560;display:inline-block;margin-right:8px;flex:none}.odot.on{background:#2fd27a;box-shadow:0 0 8px #2fd27a}
+.olcode{font:800 34px var(--fd);letter-spacing:.2em;text-align:center;padding:12px 0}
+#app .olbar{text-align:center;font:800 13px var(--fu);padding:8px 12px;border-radius:10px;background:rgba(47,123,255,.18);color:#bcd3ff;letter-spacing:.04em}
+#app .olbar.wait{background:rgba(255,184,0,.14);color:#ffd45e}#app .olbar.gone{background:rgba(255,70,90,.18);color:#ffb3bd}
+#app .gphone.olwait .gpad,#app .gphone.olwait .gbar{opacity:.35;pointer-events:none}
 </style>
 
 <script>
@@ -2426,7 +2437,7 @@ function finishOutcome(e){
   else commit(e.total,3,false,false,d);
 }
 function addDart(s,m){
-  if(S.screen!=='game'||leg().winner!=null||S.ask)return;
+  if(S.screen!=='game'||leg().winner!=null||S.ask||olBlocked())return;
   if(S.g.pg){pgDart(s,m);return;}
   S.cur.push({s,m:s===0?0:m,v:s===0?0:s*m});
   S.mult=1;
@@ -2435,13 +2446,14 @@ function addDart(s,m){
   if(e)finishOutcome(e);
 }
 function confirmVisit(){
-  if(!S.cur.length||leg().winner!=null)return;
+  if(!S.cur.length||leg().winner!=null||olBlocked())return;
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
   else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
 }
 function enterTotal(t){
+  if(olOn())return;
   if(isNaN(t)||t>180||IMPOSSIBLE.has(t)){S.err=true;return;}
   const rem=remOf(curP());
   if(t>rem||(S.g.dbl&&rem-t===1))return commit(0,3,true,false);
@@ -2454,6 +2466,7 @@ function enterTotal(t){
   commit(t,3,false,false);
 }
 function undo(){
+  if(olOn()&&!S.cur.length)return;
   cancelBot();
   if(S.g&&S.g.pg){S.fix=null;pgUndo();return;}
   if(S.ask){S.ask=null;return;}
@@ -2540,7 +2553,7 @@ function grab(){
   return o;
 }
 const csTest=()=>S.screen==='camsetup'&&S.cs&&S.cs.step===3&&S.cs.fix==null;
-const camPaused=()=>csTest()?false:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.menu||S.calib||S.debug;
+const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
   const t0=performance.now();
@@ -3075,7 +3088,7 @@ const IC={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
 const proMini=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag mini" title="${BETA?'Plus feature, free during beta':'Plus feature'}">Plus</span>`;
 const proTag=()=>['active','lifetime'].includes((CLOUD.sub||{}).status)?'':`<span class="protag">${BETA?'Plus · free in beta':'Plus'}</span>`;
 const ico=(n,cls)=>`<svg class="ic ${cls||''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
-const NAVGROUP={pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
+const NAVGROUP={pgsetup:'play',camsetup:'play',feedback:'me',profile:'me',home:'home',play:'play',solo:'play',friend:'play',online:'play',onlinewait:'play',setup:'play',league:'play',rr:'play',link:'play',stats:'stats',recs:'recs',account:'me',settings:'me',plan:'me',guide:'me',admin:'admin'};
 let SHELL=false;
 function avatarHtml(){const n=signedIn()?meName():'';if(n&&CLOUD.profile.avatar_url)return `<img class="avatar" src="${esc(CLOUD.profile.avatar_url)}" alt="">`;return n?`<span class="avatar" aria-hidden="true">${esc(n.trim()[0]||'?').toUpperCase()}</span>`:ico('me');}
 
@@ -3219,7 +3232,7 @@ function viewHome(){
       ${tile('gosetup','friends','t-friend','Friendly','Two players, one board')}
       ${tile('gosetup','bot','t-solo','Play a bot','Pub player to world class')}
       ${tile('train','solo','t-dash','Practice','Solo 501 on your own')}
-      ${tile('','','t-off','Online','Real players, their own board',1)}
+      ${CLOUD.onlineOk?tile('nav','online','t-friend','Online','Challenge a friend, their own board'):tile('','','t-off','Online','Real players, their own board',1)}
     </div>
     ${store.get(CSKEY)?'':`<button class="lrow csban" data-a="camsetup">${ico('target')}<div><b>Set up your camera</b><small>Point the phone at the board. It lines itself up and dings when ready.</small></div>${ico('chev','chev')}</button>`}
     <section class="blk"><div class="bhead"><h3>Your form</h3><button class="link" data-a="nav" data-v="stats">All stats ${ico('chev')}</button></div>
@@ -3239,7 +3252,7 @@ function viewPlay(){
       ${card('gosetup','friends','t-friend','Friendly','Two players, one board, same room')}
       ${card('gosetup','bot','t-solo','Play a bot','Pub league player to world class')}
       ${card('train','solo','t-dash','Practice','Solo 501 on your own')}
-      ${card('','','t-off','Online','Head-to-head on your own boards',1)}
+      ${CLOUD.onlineOk?card('nav','online','t-friend','Online','Head-to-head on your own boards'):card('','','t-off','Online','Head-to-head on your own boards',1)}
       ${v1Hide('league')?card('','','t-league','League','Seasons, divisions and promotion',1):card('nav','league','t-league','League',L?`${DIVS[L.div].name} · season ${L.season}`:'Eight players, promotion and relegation')}
     </div></section>
     <section class="blk"><h3>More games</h3><div class="lrows">
@@ -3276,7 +3289,7 @@ function viewFriend(){
     <div class="tiles">
       <button class="tile t-friend" data-a="gosetup" data-v="friends"${timg('t-friend')}><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
       ${v1Hide('rr')?'':`<button class="tile t-solo" data-a="nav" data-v="rr"${timg('t-solo')}><span class="tt">Round robin</span><span class="ts">Everyone plays everyone. Live table and fixtures.</span></button>`}
-      <button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming soon.</span></button>
+      ${CLOUD.onlineOk?`<button class="tile t-friend" data-a="nav" data-v="online"${timg('t-friend')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are.</span></button>`:`<button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Coming soon.</span></button>`}
     </div></div>`;
 }
 function viewSettings(){
@@ -3491,6 +3504,162 @@ function viewPlayerCam(){
 
 
 
+
+/* ---------- online play: two phones, one match. Each player scores their own throws and both stay in step ---------- */
+const OL={code:null,me:0,ch:null,lobby:null,presence:{},opp:null,oppInfo:null,started:false,vc:0,sentCur:'',inv:[],applying:false,status:'',cfg:{start:501,first:3},need:false,oppGone:0};
+const olGen=()=>Math.random().toString(36).replace(/[^a-z0-9]/g,'').slice(2,8);
+const olOn=()=>!!(S.g&&S.g.online);
+const olBlocked=()=>!!(S.g&&S.g.online&&!OL.applying&&S.legs&&S.legs.length&&curP()!==S.g.me);
+const olVisits=()=>S.legs.reduce((a,l)=>a+l.visits.length,0);
+const olLink=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'?play='+c;
+function olSend(event,payload){try{OL.ch&&OL.ch.send({type:'broadcast',event,payload:payload||{}});}catch(e){}}
+let olRT=null;const olRenderSoon=()=>{clearTimeout(olRT);olRT=setTimeout(()=>{if(['online','onlinewait','home','play','account'].includes(S.screen))render();else mountOL();},250);};
+async function olInit(){
+  try{
+    if(!CLOUD.sb||!CLOUD.user)return;
+    const r=await CLOUD.sb.rpc('das_online_ok');CLOUD.onlineOk=!!r.data;
+    if(!CLOUD.onlineOk)return;
+    olLobby();olPoll();
+    const pend=sessionStorage.getItem('das-play');
+    if(pend){sessionStorage.removeItem('das-play');olAccept(pend);}
+  }catch(e){}
+}
+function olLobby(){
+  if(!CLOUD.sb||!CLOUD.user||OL.lobby)return;
+  const uid=CLOUD.user.id,ch=CLOUD.sb.channel('das-lobby',{config:{presence:{key:uid}}});OL.lobby=ch;
+  ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState(),p={};Object.keys(st).forEach(k=>{if(st[k][0])p[k]=st[k][0];});OL.presence=p;olRenderSoon();});
+  ch.on('broadcast',{event:'challenge'},({payload})=>{if(payload&&payload.to===uid)olGotInvite(payload);});
+  ch.subscribe(st=>{if(st==='SUBSCRIBED')ch.track({uid,name:meName(),at:Date.now()});});
+}
+function olGotInvite(i){if(!i||!i.code||OL.inv.some(x=>x.code===i.code)||OL.code===i.code)return;OL.inv.push({code:i.code,fromName:i.fromName||'A player',game:i.game||{}});mountOL();}
+let olPT=null;
+function olPoll(){
+  clearInterval(olPT);
+  const go=async()=>{try{if(document.visibilityState!=='visible'||!CLOUD.user||!CLOUD.onlineOk)return;const{data}=await CLOUD.sb.rpc('das_my_challenges');(data||[]).forEach(r=>olGotInvite({code:r.code,fromName:r.from_name,game:r.game}));}catch(e){}};
+  go();olPT=setInterval(go,15000);
+}
+function mountOL(){
+  let m=document.getElementById('olinv');
+  if(!m){m=document.createElement('div');m.id='olinv';document.body.appendChild(m);m.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const c=document.createElement('button');c.dataset.a=b.dataset.a;if(b.dataset.v!=null)c.dataset.v=b.dataset.v;c.style.display='none';app.appendChild(c);c.click();c.remove();});}
+  const show=OL.inv.length&&S.screen!=='game'&&S.screen!=='onlinewait';
+  m.innerHTML=show?OL.inv.slice(0,2).map(i=>`<div class="olcard"><div><b>${esc(i.fromName)} challenges you</b><small>${esc((i.game&&i.game.start)||501)} · first to ${esc((i.game&&i.game.first)||3)}</small></div><button class="olgo" data-a="olaccept" data-v="${esc(i.code)}">Play</button><button class="olno" data-a="oldecline" data-v="${esc(i.code)}" aria-label="Decline">✕</button></div>`).join(''):'';
+}
+function olHost(){OL.code=olGen();OL.me=0;OL.started=false;OL.oppInfo=null;olJoinMatch();S.screen='onlinewait';}
+function olAccept(code){
+  if(!CLOUD.onlineOk){CLOUD.msg='Online play isn’t switched on for your account yet.';S.screen='account';render();return;}
+  OL.inv=OL.inv.filter(i=>i.code!==code);
+  OL.code=code;OL.me=1;OL.started=false;OL.oppInfo=null;olJoinMatch();S.screen='onlinewait';
+  try{CLOUD.sb.rpc('das_challenge_done',{p_code:code});}catch(e){}
+}
+function olChallenge(toId){
+  if(!OL.code||OL.me!==0||OL.started)olHost();
+  const game={start:OL.cfg.start,first:OL.cfg.first};
+  try{CLOUD.sb.rpc('das_send_challenge',{p_to:toId,p_code:OL.code,p_game:game});}catch(e){}
+  try{OL.lobby&&OL.lobby.send({type:'broadcast',event:'challenge',payload:{to:toId,code:OL.code,fromName:meName(),game}});}catch(e){}
+  OL.status='Challenge sent. Waiting for them to join…';
+}
+function olJoinMatch(){
+  olLeave(true);
+  const code=OL.code,uid=CLOUD.user.id;
+  const ch=CLOUD.sb.channel('das-match-'+code,{config:{broadcast:{self:false},presence:{key:uid}}});OL.ch=ch;
+  ch.on('presence',{event:'sync'},()=>{
+    if(OL.ch!==ch)return;
+    const st=ch.presenceState(),others=Object.entries(st).filter(([k])=>k!==uid).map(([k,a])=>a[0]).filter(Boolean);
+    const prev=OL.opp;OL.opp=others[0]||null;
+    if(OL.opp)OL.oppInfo={uid:OL.opp.uid,name:OL.opp.name};
+    if(OL.me===0&&OL.opp&&!OL.started&&OL.opp.me===1)olStart();
+    if(prev&&!OL.opp&&OL.started){OL.oppGone=Date.now();toast((OL.oppInfo?OL.oppInfo.name:'Your opponent')+' disconnected. Waiting for them to come back…',5000);}
+    if(!prev&&OL.opp&&OL.started){OL.oppGone=0;if(OL.me===0)olSendFull();}
+    olRenderSoon();
+  });
+  ch.on('broadcast',{event:'start'},({payload})=>{if(OL.me===1&&!OL.started)olBegin(payload);});
+  ch.on('broadcast',{event:'cur'},({payload})=>olRecvCur(payload));
+  ch.on('broadcast',{event:'visit'},({payload})=>olRecvVisit(payload));
+  ch.on('broadcast',{event:'full'},({payload})=>olRecvFull(payload));
+  ch.on('broadcast',{event:'need'},()=>olSendFull());
+  ch.on('broadcast',{event:'hb'},({payload})=>{if(olOn()&&payload&&payload.vc>olVisits()){OL.need=true;olSend('need',{});}});
+  ch.on('broadcast',{event:'bye'},()=>{OL.oppGone=-1;toast((OL.oppInfo?OL.oppInfo.name:'Your opponent')+' left the match.',6000);olRenderSoon();});
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'){ch.track({uid,name:meName(),me:OL.me,at:Date.now()});OL.status=OL.me===0?'Waiting for your opponent…':'Connected. Waiting for the host…';olRenderSoon();}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){OL.status='Connection lost. Reconnecting…';clearTimeout(OL.rt);OL.rt=setTimeout(()=>{if(OL.ch===ch&&OL.code){const was=OL.started;olJoinMatch();}},2500);}});
+}
+function olLeave(quiet){
+  if(OL.ch){try{if(!quiet&&OL.started)olSend('bye',{});OL.ch.unsubscribe();}catch(e){}}
+  OL.ch=null;OL.opp=null;if(!quiet){OL.code=null;OL.started=false;OL.status='';OL.oppGone=0;}
+}
+function olStart(){
+  const base=setupOpts(),names=[meName(),OL.opp.name||'Player 2'];
+  const g={...base,names,bots:{},start:OL.cfg.start,first:OL.cfg.first,dbl:true,sets:0,league:false,training:undefined};delete g.training;
+  const payload={g,matchId:OL.code};
+  olSend('start',payload);olBegin(payload);
+}
+function olBegin(p){
+  OL.started=true;
+  preGame(()=>{
+    if(startMatch({...p.g,online:true,me:OL.me})===false)return;
+    S.matchId=p.matchId;S.g.online=true;S.g.me=OL.me;
+    if(S.mode==='total')S.mode='dart';
+    OL.vc=0;OL.sentCur='';OL.need=false;
+    olSend('need',{});
+    render();
+  });
+}
+function olRecvCur(p){
+  if(!olOn()||S.screen!=='game'||!p||curP()===S.g.me||p.vc!==olVisits())return;
+  S.cur=(p.cur||[]).map(d=>({s:d.s,m:d.m,v:d.v}));render();
+}
+function olRecvVisit(p){
+  if(!olOn()||S.screen!=='game'||!p)return;
+  if(p.vc<olVisits())return;
+  if(p.vc>olVisits()||leg().winner!=null||curP()===S.g.me||!p.darts){OL.need=true;olSend('need',{});return;}
+  OL.applying=true;
+  try{S.cur=p.darts.map(d=>({s:d.s,m:d.m,v:d.v}));confirmVisit();}finally{OL.applying=false;}
+  OL.vc=olVisits();OL.sentCur='';render();
+}
+function olSendFull(){if(!olOn()||!S.legs.length)return;olSend('full',{matchId:S.matchId,legs:S.legs,vc:olVisits()});}
+function olRecvFull(p){
+  if(!olOn()||!p||!p.legs)return;
+  if(!(OL.need||p.vc>olVisits()))return;
+  OL.need=false;S.legs=p.legs;S.cur=[];OL.vc=olVisits();OL.sentCur='';S.await=false;render();
+}
+let olAdv=null;
+function olTick(){
+  if(!olOn()||!OL.ch||S.screen!=='game'||!S.legs.length)return;
+  const vc=olVisits();
+  if(vc>OL.vc){
+    const lv=leg().visits[leg().visits.length-1];
+    if(!OL.applying&&lv&&lv.p===S.g.me&&lv.darts)olSend('visit',{vc:OL.vc,darts:lv.darts.filter(d=>!d.bo).map(d=>({s:d.s,m:d.m,v:d.v}))});
+    OL.vc=vc;OL.sentCur='';
+  }else if(vc<OL.vc)OL.vc=vc;
+  if(curP()===S.g.me&&leg().winner==null){
+    const k=JSON.stringify(S.cur.map(d=>[d.s,d.m]));
+    if(k!==OL.sentCur){OL.sentCur=k;olSend('cur',{vc,cur:S.cur.map(d=>({s:d.s,m:d.m,v:d.v}))});}
+  }
+  if(leg().winner!=null&&matchWinner()<0&&!olAdv){olAdv=setTimeout(()=>{olAdv=null;if(olOn()&&S.screen==='game'&&leg().winner!=null&&matchWinner()<0){nextLeg();OL.vc=olVisits();render();}},3500);}
+}
+setInterval(()=>{if(olOn()&&OL.ch&&OL.started){OL.sentCur='';olSend('hb',{vc:olVisits()});}},4000);
+function viewOnline(){
+  if(!CLOUD.onlineOk)return `${topBar('Play online')}${homeNav()}<div class="setup home2"><div class="blk"><h3>Online play</h3><p class="note">Online play is in a private test. It isn’t switched on for your account yet.</p></div></div>`;
+  const C=OL.cfg,pres=OL.presence,fr=CLOUD.friends||[],sc=S.cfg.scoring||(CV.cal?'cam':'manual');
+  const seg=(a,vals,cur)=>vals.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('');
+  const rows=fr.map(f=>{const on=!!pres[f.id];return `<div class="frow"><span class="odot ${on?'on':''}"></span><b>${esc(f.display_name)}</b><small>${on?'Online now':'Offline'}</small><button class="ok" data-a="olchal" data-v="${f.id}">Challenge</button></div>`;}).join('');
+  const found=(CLOUD.search||[]).map(f=>`<div class="frow"><span class="odot ${pres[f.id]?'on':''}"></span><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="olchal" data-v="${f.id}">Challenge</button></div>`).join('');
+  return `${topBar('Play online')}${homeNav()}<div class="setup home2">
+    <div class="blk"><h3>Game</h3><div class="seg">${seg('olstart',[[501,'501'],[301,'301']],C.start)}</div><p class="note" style="margin:8px 0 6px">Legs to win</p><div class="seg">${seg('olfirst',[[1,'1'],[3,'3'],[5,'5']],C.first)}</div>
+      <p class="note" style="margin:8px 0 6px">Score with</p><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
+    <div class="blk"><h3>Challenge with a link</h3><p class="note">Create a match, then send the link to a friend or share it in your group chat. The first person to open it plays you.</p><button class="go" data-a="olcreate">Create challenge link</button></div>
+    <div class="blk"><h3>Challenge a friend</h3>${rows||'<p class="note">No friends yet. Search for a username below, then add them as a friend after your game.</p>'}
+      <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>${found}</div>
+    <div class="blk"><h3>Join with a code</h3><div class="row"><input id="olcode" placeholder="Match code" maxlength="12" autocapitalize="off" autocomplete="off"><button data-a="oljoin">Join</button></div></div>
+  </div>`;
+}
+function viewOnlineWait(){
+  const host=OL.me===0,link=OL.code?olLink(OL.code):'';
+  return `${topBar('Online match')}${homeNav()}<div class="setup home2">
+    <div class="blk"><h3>${host?'Waiting for your opponent':'Joining the match'}</h3><p class="note">${esc(OL.status||'Connecting…')}</p>
+    ${host?`<div class="olcode">${esc(OL.code||'')}</div><div class="row"><input readonly value="${esc(link)}" aria-label="Challenge link" onclick="this.select()"><button data-a="olshare">Share</button></div><p class="note">Send this link to your opponent. When they open it and sign in, the match starts automatically.</p>`:'<p class="note">The match starts as soon as the host is ready.</p>'}
+    <div class="row" style="margin-top:8px"><button data-a="olcancel">Cancel</button></div></div></div>`;
+}
+
 /* ---------- admin: users, activity, installs, plans ---------- */
 const ADM={ov:null,users:[],daily:[],q:'',f:'all',metric:'active',busy:false,err:''};
 async function admLoad(){
@@ -3500,6 +3669,7 @@ async function admLoad(){
     ADM.acc=(d&&d.data)||null;
     CLOUD.sb.rpc('das_admin_cover').then(r=>{ADM.cv=r.data||null;if(ADM.cv&&ADM.cv.code)try{localStorage.setItem('das-access',ADM.cv.code);}catch(e){}render();});
     CLOUD.sb.rpc('admin_feedback',{lim:150}).then(r=>{ADM.fb=r.data||[];render();});
+    CLOUD.sb.rpc('das_admin_online_list').then(r=>{ADM.onl=r.data||[];render();});
     CLOUD.sb.rpc('das_admin_contact').then(r=>{ADM.ct=r.data||[];render();});
     CLOUD.sb.rpc('admin_cal_log',{lim:150}).then(r=>{ADM.cl=r.data||[];ADM.clErr=r.error?r.error.message:'';render();});
     Promise.all([CLOUD.sb.rpc('das_admin_kpis'),CLOUD.sb.rpc('das_admin_users'),CLOUD.sb.rpc('das_admin_reviews',{lim:200})]).then(([k,u,r])=>{
@@ -3590,7 +3760,7 @@ function viewAdmin(){
   if(T==='users')body=`<section class="blk"><div class="bhead"><h3>Users <small class="dim">${list.length}</small></h3><div class="row tight"><button class="sm" data-a="admcsv">${ico('down')}CSV</button><button class="sm" data-a="admreload">${ADM.busy?'Loading…':'Refresh'}</button></div></div>
       <label class="searchbox">${ico('search')}<input id="admq" placeholder="Search name, username, email, location" value="${esc(ADM.q)}" aria-label="Search users"></label>
       <div class="ulist" role="table" aria-label="Users"><div class="uline uh" role="row">${th('first_name','Name')}${th('username','Username')}${th('location','Location')}${th('email','Email')}${th('avg','Avg')}${th('hi','High CO')}${th('referrals','Refs')}${th('games','Games')}${th('darts','Darts')}${th('joined','Joined')}${th('last_seen','Seen')}<span>Plan</span></div>
-        ${list.map(u=>`<div class="uline" role="row"><b>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.display_name||'–')}</b><span>@${esc(u.username||'?')}</span><span>${esc(u.location||'–')}</span><span class="em">${esc(u.email||'')}</span><span class="nm">${u.avg!=null?(+u.avg).toFixed(1):'–'}</span><span class="nm">${u.hi||'–'}</span><span class="nm">${u.referrals||0}</span><span class="nm">${u.games||0}</span><span class="nm">${num(u.darts||0)}</span><span>${fmtD(u.joined)}</span><span>${ago(u.last_seen)}</span><span class="pl"><button class="sm" data-a="admuser" data-v="${u.user_id}">${u.status==='lifetime'?'Plus for life':'Manage'}</button></span></div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users match.'}</p>`}
+        ${list.map(u=>`<div class="uline" role="row"><b>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.display_name||'–')}</b><span>@${esc(u.username||'?')}</span><span>${esc(u.location||'–')}</span><span class="em">${esc(u.email||'')}</span><span class="nm">${u.avg!=null?(+u.avg).toFixed(1):'–'}</span><span class="nm">${u.hi||'–'}</span><span class="nm">${u.referrals||0}</span><span class="nm">${u.games||0}</span><span class="nm">${num(u.darts||0)}</span><span>${fmtD(u.joined)}</span><span>${ago(u.last_seen)}</span><span class="pl"><button class="sm" data-a="admuser" data-v="${u.user_id}">${u.status==='lifetime'?'Plus for life':'Manage'}</button><button class="sm" data-a="admonline" data-v="${u.user_id}">Online: ${(ADM.onl||[]).includes(u.user_id)?'on':'off'}</button></span></div>`).join('')||`<p class="note">${ADM.busy?'Loading…':'No users match.'}</p>`}
       </div><p class="note">Scroll sideways for every column. Tap a heading to sort.</p></section>
       ${ADM.uopen?(()=>{const u=users.find(x=>x.user_id===ADM.uopen);if(!u)return '';return `<div class="ov"><div class="card"><h2>${esc([u.first_name,u.last_name].filter(Boolean).join(' ')||u.display_name||u.username)}</h2><p class="note">@${esc(u.username)} · ${esc(u.email||'')}${u.location?' · '+esc(u.location):''}</p><p class="note">Plan: ${esc(u.status||'free')}</p>
         <div class="row">${u.status==='lifetime'?`<button data-a="admplan" data-v="${u.user_id}|trialing|0">Remove Plus for life</button>`:`<button class="ok" data-a="admplan" data-v="${u.user_id}|lifetime|0">Give Plus for life</button><button data-a="admplan" data-v="${u.user_id}|trialing|30">+30 days Plus</button>`}</div><div class="row"><button data-a="admuserx">Close</button></div></div></div>`;})():''}`;
@@ -4006,6 +4176,7 @@ async function onSignedIn(){
   profileStatsSoon();
   appEvent('open',true);
   cloudPushAll();cloudLoadClips();
+  olInit();
   if(S.screen==='account'&&CLOUD.tab!=='newpass')S.screen='home';
   CLOUD.msg='';render();
 }
@@ -4535,7 +4706,7 @@ function recordMatch(){
   const mw=matchWinner();if(!S.matchId||!S.legs.some(l=>l.visits.length))return;
   const h=localHist(),now=new Date();
   S.g.names.forEach((nm,p)=>{
-    if(isBot(p))return;
+    if(isBot(p)||(S.g.online&&p!==S.g.me))return;
     const st=stats(p),others=S.g.names.map((_,i)=>i).filter(i=>i!==p);
     const e={id:S.matchId+'_'+p,date:now.toISOString(),name:nm.trim(),opp:others.map(i=>S.g.names[i]).join(', '),
       oppBot:others.length===1&&isBot(others[0])?S.g.bots[others[0]]:null,won:others.length>0&&mw===p,done:mw>=0,lf:legsWon(p),la:others.length?Math.max(...others.map(legsWon)):0,
@@ -5459,7 +5630,8 @@ function viewGamePhone(top,pad,tabs){
       <button class="gwrong" data-a="${S.cur.length?'fix':'report'}" data-v="${Math.max(0,S.cur.length-1)}">Wrong dart?</button>
       <button class="gnext ${S.cur.length?'ok':''}" data-a="confirm" ${S.cur.length?'':'disabled'}>Next</button>
     </div><div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span></div>`:'';
-  return `${top}<div class="gphone ${cam||bot?'':'manual'}">
+  const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
+  return `${top}<div class="gphone ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
     <div class="mstage stage gst">${stage}</div>
@@ -5548,11 +5720,11 @@ function wrongDartsBlock(){
     <div class="wd">${recent.map(x=>`<button data-a="mfopen" data-v="${x.li}|${x.vi}|${x.di}" class="${x.d.rep?'rep':''}"><b>${x.d.rep?esc(x.d.rep):label(x.d)}</b><small>${x.d.rep?'reported':`Leg ${x.li+1} · visit ${Math.floor(x.vi/np())+1}`}</small></button>`).join('')}</div></div>`;
 }
 function matchEndView(head,sub,btns){
-  const me=S.g.names.findIndex((_,i)=>!isBot(i));S.mhp=S.mhp==null?Math.max(0,me):S.mhp;
+  const me=S.g.online?S.g.me:S.g.names.findIndex((_,i)=>!isBot(i));S.mhp=S.mhp==null?Math.max(0,me):S.mhp;
   if(S.mfix){const x=S.mfix,d=S.legs[x.li].visits[x.vi].darts[x.di];return `<div class="ov"><div class="card"><h2>What was that dart?</h2><p class="note">Camera read <b>${label(d)}</b>. Tap what it really was.</p>${dartPad('mf',S.fixMult||1)}<div class="row"><button data-a="mfclose">Cancel</button></div></div></div>`;}
   return `<div class="mend"><div class="mend-in">
     <div class="mhero"><img src="das-mark.png" alt=""><h2>${head}</h2><p>${sub}</p></div>
-    <div class="mbtns">${btns}</div>
+    <div class="mbtns">${btns}</div>${S.g.online&&OL.oppInfo&&OL.oppInfo.uid&&!(CLOUD.friends||[]).some(f=>f.id===OL.oppInfo.uid)&&!(CLOUD.requests||[]).some(f=>f.id===OL.oppInfo.uid)?`<div class="mbtns"><button class="ok" data-a="fadd" data-v="${OL.oppInfo.uid}">Add ${esc(OL.oppInfo.name)} as a friend</button></div>`:''}
     ${reviewBlock()}
     ${S.g.pg?pgEndStats():`<div class="mcard"><h3>Match stats</h3>${mendStats()}</div>`}
     <div class="mcard"><div class="mhh"><h3>Where the darts landed</h3>${np()>1?`<div class="seg sm">${S.g.names.map((nm,i)=>`<button data-a="mhp" data-v="${i}" class="${S.mhp===i?'on':''}">${esc(isBot(i)?plainName(nm).split(' ').pop():nm)}</button>`).join('')}</div>`:''}</div><div class="mheat">${matchHeat(S.mhp)}</div></div>
@@ -5668,7 +5840,7 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
   if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
@@ -5690,6 +5862,7 @@ function renderInner(){
   if(ps){ps.replaceWith(LINK.pvideo);LINK.pvideo.className='camwrap pcam';LINK.pvideo.style.cssText=ps.style.cssText;LINK.pvideo.play().catch(()=>{});}
   if(S.screen==='stats')drawAvgChart();
   if(LINK.role==='host')linkSendState();
+  try{olTick();if(OL.started&&S.screen!=='game'&&S.screen!=='camsetup'&&S.screen!=='onlinewait')olLeave();mountOL();}catch(e){logErr('online',e);}
   if(LINK.role&&LINK.role!=='host')return;
   try{autoRec();}catch(e){logErr('autorec',e);}
   save();
@@ -5777,6 +5950,16 @@ app.addEventListener('click',e=>{
     case 'hpgo':{const m=document.getElementById('hpmenu');if(m)m.hidden=true;const go=()=>{const el=document.getElementById(v);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};if(S.screen!=='landing'){S.screen='landing';render();setTimeout(go,60);return;}go();return;}
     case 'ctsend':ctSend();return;
     case 'admctdone':{CLOUD.sb.rpc('das_admin_contact_done',{p_id:+v}).then(()=>admLoad());return;}
+    case 'olstart':OL.cfg.start=+v;break;
+    case 'olfirst':OL.cfg.first=+v;break;
+    case 'olcreate':olHost();break;
+    case 'olchal':olChallenge(v);break;
+    case 'olaccept':olAccept(v);break;
+    case 'oldecline':OL.inv=OL.inv.filter(i=>i.code!==v);try{CLOUD.sb.rpc('das_challenge_done',{p_code:v});}catch(e){}break;
+    case 'oljoin':{const c=(document.getElementById('olcode')||{}).value||'';const m=c.trim().match(/([a-z0-9]{4,12})\s*$/i);if(m)olAccept(m[1].toLowerCase());break;}
+    case 'olcancel':olLeave();S.screen='online';break;
+    case 'olshare':{const u=olLink(OL.code);if(navigator.share)navigator.share({title:'Darts Auto Scoring',text:'Play me at darts on Darts Auto Scoring',url:u}).catch(()=>{});else{try{navigator.clipboard.writeText(u);toast('Link copied');}catch(e){}}return;}
+    case 'admonline':{const on=!(ADM.onl||[]).includes(v);CLOUD.sb.rpc('das_admin_set_online',{p_user:v,p_on:on}).then(()=>admLoad());return;}
     case 'themetoggle':setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');break;
     case 'themeset':setTheme(v);break;
     case 'favsave':{const n=+document.getElementById('favsel').value||20,cc=document.getElementById('ctrysel').value||'';store.set('das-fav',n);store.set('das-country',cc);if(CLOUD.profile){CLOUD.profile.fav_double=n;CLOUD.profile.country=cc||null;}if(CLOUD.sb&&CLOUD.user)CLOUD.sb.from('profiles').update({fav_double:n,country:cc||null}).eq('id',CLOUD.user.id).then(()=>{});toast('Saved');break;}
@@ -5980,6 +6163,7 @@ function start(data){
   cloudLoad();
 }
 window.claude?.hot?.snapshot(()=>S);
+try{const pl=new URLSearchParams(location.search).get('play');if(pl&&/^[a-z0-9]{4,12}$/i.test(pl)){sessionStorage.setItem('das-play',pl.toLowerCase());history.replaceState(null,'',location.pathname);}}catch(e){}
 try{const rf=new URLSearchParams(location.search).get('ref');if(rf&&/^[A-Za-z0-9_]{3,20}$/.test(rf))store.set('das-ref',rf);}catch(e){}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
