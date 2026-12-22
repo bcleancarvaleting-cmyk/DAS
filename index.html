@@ -1937,8 +1937,19 @@ html body.pol #app .dash .hero4 b{background:none!important}
  body[data-page=game] .gtop{padding-top:max(2px,env(safe-area-inset-top));padding-bottom:2px}
  .gphone{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-auto-rows:min-content;column-gap:12px;align-items:start;padding:4px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left))}
  .gphone>*{grid-column:2}
- .gphone>.gst.mstage.stage,.gphone.manual>.gst.mstage.stage{grid-column:1;grid-row:1/span 14;position:sticky;top:4px;height:calc(100dvh - 58px)!important;align-self:start}
- .gphone>.gtabs{order:0}
+ .gphone>.gst.mstage.stage,.gphone.manual>.gst.mstage.stage{grid-column:1;grid-row:1/span 14;position:sticky;top:4px;height:calc(100dvh - 70px)!important;align-self:start}
+ .gphone .scard .srem{font-size:clamp(30px,11vh,44px)!important}
+ .gphone .scard{padding:7px 9px 9px}
+ .gphone .scard .sr{gap:4px}
+ .gphone .scard .slegs i{font-size:11px;min-width:16px}
+ .gphone .scard .sn b{font-size:12px}
+ .gphone .dslot{min-height:38px}
+ .gphone .gtabs .tabs button{min-height:36px;font-size:13px;padding:4px 6px}
+ .gphone .gbar button{min-height:38px}
+ #cue{left:28%;top:auto;bottom:14px}
+ body[data-page=game] #app{max-width:none}
+ .gphone .gbar{grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1fr)}
+ .gphone .gbar .gwrong{font-size:13px!important;padding:0 4px}
 }
 </style>
 
