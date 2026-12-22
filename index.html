@@ -3914,6 +3914,7 @@ function viewAdmin(){
   if(T==='over'&&!ADM.em&&!ADM.emBusy){ADM.emBusy=true;CLOUD.sb.rpc('das_admin_email_state').then(r=>{ADM.em=r.data||{saved:false};ADM.emBusy=false;render();});}
   if(T==='over'&&!ADM.spD&&!ADM.spB){ADM.spB=true;CLOUD.sb.rpc('das_beta_spots').then(r=>{CLOUD.spots=r.data||CLOUD.spots;ADM.spB=false;ADM.spD=1;render();});}
   if(T==='over'){const cn=CLOUD.coins||{},em=ADM.em||{};body=`<section class="blk"><div class="bhead"><h3>Email (Resend)</h3></div><p class="note">The key your emails are sent with. It is saved on the server and never shown again. ${em.saved?`<b>Key saved</b> (ends ${esc(em.last4)}).`:'<b>No key saved yet.</b>'}</p>${ADM.emMsg?`<div class="amsg">${esc(ADM.emMsg)}</div>`:''}<div class="aform"><label>Resend key<input id="emkey" type="password" autocomplete="off" placeholder="${em.saved?'Paste a new key to replace it':'re_…'}"></label><label>Send from<input id="emfrom" value="${esc(em.from||'Darts Auto Scoring <hello@dasautoscoring.com>')}"></label><div class="row"><button class="go" data-a="ademsave">Save</button><button data-a="ademtest" ${em.saved?'':'disabled'}>Send me a test email</button></div></div><p class="note">The sending domain must be verified in your Resend account first. Sign-up and password-reset emails also need the same key in Supabase’s email settings.</p></section>`;body+=`<section class="blk"><div class="bhead"><h3>Coins shop</h3></div><p class="note">Lets players buy coins (£1, £5 or £10, max £10 in a wallet). Needs Stripe connected first. Admins always see the card on their profile.</p><div class="row"><button class="go" data-a="admcoins" data-v="${cn.on?0:1}">${cn.on?'Turn off':'Turn on'} coin purchases</button><span class="note">Now: ${cn.on?'on':'off'}</span></div></section><section class="blk"><div class="bhead"><h3>Plus pricing</h3></div><p class="note">Shown on the homepage and the Plans page. Plus is still “Coming soon”. Leave both empty to show just “Coming soon” with no price.</p><div class="prcgrid"><label>Monthly<input id="admpm" maxlength="12" placeholder="e.g. £4.99" value="${esc(PRICE)}"></label><label>Yearly<input id="admpy" maxlength="12" placeholder="e.g. £39.99" value="${esc(PRICE_Y)}"></label></div><div class="row" style="margin-top:10px"><button class="go" data-a="admprice">Save pricing</button></div></section>`+body;}
+  if(T==='over'){body=`<section class="blk"><div class="bhead"><h3>Reset stats before launch</h3></div><p class="note">Wipes every player’s matches, averages, darts counts and achievements so launch starts at 0-0-0. Accounts, friends, plans and feedback are kept. You will be asked to type a phrase first.</p>${ADM.resetMsg?`<p class="note"><b>${esc(ADM.resetMsg)}</b></p>`:''}<div class="row"><button class="sm" data-a="resetall" style="color:#ff6b6b">Reset everyone’s stats</button></div></section>`+(body||'');}
   if(T==='over'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show in the Feedback tab.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
   if(T==='over'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
@@ -4469,6 +4470,7 @@ async function onSignedIn(){
     const h=localHist();h.forEach(x=>{if(x.name.toLowerCase()===old.toLowerCase())x.name=CLOUD.profile.display_name;});store.set(HKEY,h);
     if(L&&L.you&&L.you.toLowerCase()===old.toLowerCase()){L.you=CLOUD.profile.display_name;L.players[0].name=L.you;saveL();}
   }
+  await statsEpochSync();
   await Promise.all([cloudPullHistory(),cloudPullState(),cloudLoadFriends(),cloudLoadPlan()]);
   try{await sb.rpc('touch_seen');}catch(e){}
   profileStatsSoon();
@@ -4706,6 +4708,16 @@ async function cloudPullHistory(){
 }
 let pushT=null;
 function cloudPushSoon(){if(!signedIn())return;clearTimeout(pushT);pushT=setTimeout(cloudPushAll,2500);}
+function statsWipeLocal(upTo){
+  const keep=upTo?localHist().filter(x=>new Date(x.date).getTime()>upTo):[];
+  store.set(HKEY,keep);
+  try{store.set(achKey(),keep.length?store.get(achKey()):null);store.set(tourStatKey(),null);store.set(tourKey(),null);store.set(tourSnapKey(),null);}catch(e){}
+  ACH_Q.length=0;S.stF=null;S.statName=null;
+}
+async function statsEpochSync(){
+  try{const uid=CLOUD.user.id,r=await CLOUD.sb.rpc('das_stats_epoch'),ep=+(r&&r.data)||0,k='das-epoch-'+uid,loc=+store.get(k)||0;
+    if(ep>loc){statsWipeLocal(ep);store.set(k,ep);}}catch(e){}
+}
 async function cloudPushAll(){
   if(!signedIn())return;const me=CLOUD.profile.display_name.toLowerCase();
   const rows=localHist().filter(x=>x.name.toLowerCase()===me&&!x.friend).map(x=>({id:x.id,user_id:CLOUD.user.id,played_at:x.date,data:x,updated_at:new Date().toISOString()}));
@@ -4948,6 +4960,7 @@ function viewAccount(){
     <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="beta">${ico('stats')}<div><b>Beta guide</b><small>${(()=>{const b=betaLeft();return b?'Plus free for '+b.d+' more day'+(b.d===1?'':'s'):'Set up, tips and how to help'})()}</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="feedback">${ico('users')}<div><b>Send feedback</b><small>Tell us what works and what doesn’t</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="camsetup">${ico('target')}<div><b>Camera setup</b><small>Place the phone, check the light, line up, test three darts</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="settings">${ico('settings')}<div><b>Settings</b><small>Sound, caller, recording, camera</small></div>${ico('chev','chev')}</button></div>
     <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="plan">${ico('stats')}<div><b>Your plan</b><small>${planLabel()}</small></div>${ico('chev','chev')}</button></div>
     <div class="row"><button data-a="signout">Log out</button></div>
+    ${S.accMsg?`<p class="note" style="margin-top:8px">${esc(S.accMsg)}</p>`:''}<div class="row" style="margin-top:6px"><button class="ghost" data-a="resetmine">Reset my stats</button></div>
     <div class="row" style="margin-top:6px"><button class="ghost" data-a="legal" data-v="privacy">Privacy and terms</button>${CLOUD.isAdmin?'':'<button class="ghost" data-a="delacct" style="color:#ff6b6b">Delete my account</button>'}</div>`;
   }else if(CLOUD.tab==='newpass'){
     body=`<div class="blk"><h3>Choose a new password</h3><div class="prow"><input id="apass" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"></div><button class="go" data-a="auth" data-v="newpass">Save password</button></div>`;
@@ -5353,6 +5366,24 @@ let AC=null,NB=null,walkBus=null;
 function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();}if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
 let OUTN=null;
 function aout(c){if(!OUTN){OUTN=c.createGain();OUTN.connect(c.destination);}return OUTN;}
+/* iPhone: Web Audio is muted by the silent switch and stays suspended until a tap. Switch the audio session to playback and unlock on the first touch. */
+(function(){
+  const setPlay=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}};
+  setPlay();
+  let sa=null;
+  const unlock=()=>{
+    setPlay();
+    try{const c=ac();if(c){const b=c.createBuffer(1,1,22050),sr=c.createBufferSource();sr.buffer=b;sr.connect(c.destination);sr.start(0);if(c.state==='suspended')c.resume();}}catch(e){}
+    try{if(!sa){const n=2205,d=new DataView(new ArrayBuffer(44+n*2));const w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i));};
+      w(0,'RIFF');d.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,22050,true);d.setUint32(28,44100,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*2,true);
+      sa=document.createElement('audio');sa.src=URL.createObjectURL(new Blob([d],{type:'audio/wav'}));sa.loop=true;sa.setAttribute('playsinline','');sa.volume=.02;}
+      sa.play().catch(()=>{});}catch(e){}
+    if(AC&&AC.state==='running'){['touchend','pointerdown','click','keydown'].forEach(t=>document.removeEventListener(t,unlock,true));}
+  };
+  ['touchend','pointerdown','click','keydown'].forEach(t=>document.addEventListener(t,unlock,true));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){setPlay();try{if(AC&&AC.state!=='running')AC.resume();}catch(e){}}});
+})();
+
 function nbuf(c){if(!NB){NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}return NB;}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);}
 function osc(c,out,type,f,t,dur,vol,f2,filt){
@@ -5457,8 +5488,9 @@ function vPump(){
       u.rate=((it.o&&it.o.rate)||.93)*(SND.rate||1);u.pitch=(it.o&&it.o.pitch)||1;u.volume=1;
       u.onend=u.onerror=next;setTimeout(next,2500+it.text.length*130);speechSynthesis.speak(u);}catch(e){next();}
   };
-  if(VC.idx&&VC.idx[key]){
-    vGet(key).then(b=>{if(g!==VC.gen)return;const c=ac(),sr=c.createBufferSource();sr.buffer=b;sr.playbackRate.value=Math.min(1.4,Math.max(.8,SND.rate||1));
+  const c0=VC.idx&&VC.idx[key]?ac():null;
+  if(c0){
+    (c0.state==='running'?Promise.resolve():Promise.race([c0.resume(),new Promise(r=>setTimeout(r,400))])).then(()=>{if(c0.state!=='running')throw 0;return vGet(key);}).then(b=>{if(g!==VC.gen)return;const c=ac(),sr=c.createBufferSource();sr.buffer=b;sr.playbackRate.value=Math.min(1.4,Math.max(.8,SND.rate||1));
       const gn=c.createGain();gn.gain.value=1;sr.connect(gn);gn.connect(aout(c));VC.src=sr;sr.onended=next;setTimeout(next,b.duration*1000/sr.playbackRate.value+1500);sr.start();}).catch(tts);
   }else tts();
 }
@@ -6411,6 +6443,13 @@ app.addEventListener('click',e=>{
     case 'auth':doAuth(v);return;
     case 'hpmode':{document.querySelectorAll('.hp-chips button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));const im=document.getElementById('hpmimg');if(im)im.src='hp-m-'+v+'.jpg';const d=document.getElementById('hpmdesc');if(d)d.textContent=HPM[v]||'';return;}
     case 'admcap':{const n=+((document.getElementById('admcapv')||{}).value||0);if(n>0)CLOUD.sb.rpc('das_admin_set_cap',{p_cap:n}).then(()=>{ADM.spD=0;render();});return;}
+    case 'resetmine':{
+      if(prompt('This deletes ALL your stats, matches and achievements and cannot be undone.\nType RESET to confirm.')!=='RESET')return;
+      (async()=>{try{if(signedIn()){const r=await CLOUD.sb.rpc('das_reset_my_stats');if(r.error)throw r.error;const e=await CLOUD.sb.rpc('das_stats_epoch');store.set('das-epoch-'+CLOUD.user.id,+(e.data)||Date.now());}
+        statsWipeLocal(0);S.accMsg='Your stats are reset to zero.';}catch(e){S.accMsg='Could not reset: '+(e.message||e);}render();})();return;}
+    case 'resetall':{
+      if(prompt('This deletes EVERY player’s stats and matches on every device and cannot be undone.\nType RESET EVERYONE to confirm.')!=='RESET EVERYONE')return;
+      (async()=>{try{const r=await CLOUD.sb.rpc('das_admin_reset_all_stats');if(r.error)throw r.error;const e=await CLOUD.sb.rpc('das_stats_epoch');store.set('das-epoch-'+CLOUD.user.id,+(e.data)||Date.now());statsWipeLocal(0);ADM.resetMsg='Done. Everyone’s stats are now zero. Other phones clear theirs next time they open the app.';ADM.spD=0;}catch(e){ADM.resetMsg='Could not reset: '+(e.message||e);}render();})();return;}
     case 'tstart':tourPut(tourDraw());break;
     case 'tnew':tourPut(null);break;
     case 'tplay':{if(!tourResume())preGame(()=>tourPlay());break;}
