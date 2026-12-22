@@ -5861,19 +5861,24 @@ function drawBroadcastSq(x,W,H){
     if(i)x.fillStyle='rgba(255,255,255,.18)',x.fillRect(X,y0,2*u,bH);
     const act=i===p&&leg()&&leg().winner==null;
     if(act){x.fillStyle='#fff';x.beginPath();x.moveTo(X+bw/2-13*u,y0);x.lineTo(X+bw/2+13*u,y0);x.lineTo(X+bw/2,y0-11*u);x.fill();}
-    const was=remOf(i),rem=act?was-curSum():was,cx=X+bw/2;
-    x.save();x.textAlign='center';x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=4*u;
-    if(act&&rem!==was){x.fillStyle='rgba(255,255,255,.7)';x.font=`600 ${24*u}px ${F}`;const wt=String(was),ww=x.measureText(wt).width,wx=cx-bw*.2;x.fillText(wt,wx,y0+bH*.5);x.fillRect(wx-ww/2,y0+bH*.5-8*u,ww,2*u);}
-    x.fillStyle='#fff';x.font=`800 ${64*u}px ${F}`;x.fillText(String(rem),act&&rem!==was?cx+bw*.06:cx,y0+bH*.6);
+    const was=remOf(i),rem=act?was-curSum():was,pad=18*u;
     const nm=isBot(i)?(plainName(S.g.names[i]).split(' ').slice(-1)[0]||S.g.names[i]):S.g.names[i];
-    x.font=`700 ${20*u}px ${F}`;x.fillStyle='rgba(255,255,255,.9)';x.fillText(String(nm).toUpperCase(),cx,y0+bH*.9);
+    x.save();x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=4*u;
+    /* name, top left */
+    x.textAlign='left';x.font=`700 ${20*u}px ${F}`;x.fillStyle='rgba(255,255,255,.92)';x.fillText(String(nm).toUpperCase(),X+pad,y0+31*u);
+    /* score, big, bottom left; the score before this visit is struck through beside it */
+    x.font=`800 ${68*u}px ${F}`;x.fillStyle='#fff';x.fillText(String(rem),X+pad,y0+bH-17*u);
+    if(act&&rem!==was){const sw=x.measureText(String(rem)).width;x.font=`600 ${24*u}px ${F}`;x.fillStyle='rgba(255,255,255,.65)';const wt=String(was),ww=x.measureText(wt).width,wx=X+pad+sw+14*u;x.fillText(wt,wx,y0+bH-20*u);x.fillRect(wx-2*u,y0+bH-20*u-8*u,ww+4*u,2*u);}
     x.restore();
-    /* legs (and sets) chip */
+    /* legs (and sets) pill, top right */
     const lt=(sets?`Sets ${setsWon(i)} · `:'')+`Legs ${sets?setLegs(i):legsWon(i)}`;
-    x.save();x.font=`700 ${17*u}px ${F}`;const tw=x.measureText(lt).width+16*u;rr(x,X+bw-tw-10*u,y0+9*u,tw,27*u,13*u);x.fillStyle='rgba(0,0,0,.38)';x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(lt,X+bw-tw/2-10*u,y0+23*u);x.restore();
-    /* checkout route: inside the strip, bottom left under the score */
+    x.save();x.font=`700 ${17*u}px ${F}`;{const tw=x.measureText(lt).width+18*u;rr(x,X+bw-tw-12*u,y0+10*u,tw,28*u,14*u);x.fillStyle='rgba(0,0,0,.4)';x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(lt,X+bw-tw/2-12*u,y0+24.5*u);}x.restore();
+    /* checkout route: one pill per dart, bottom right */
     const r=routeFor(i);
-    if(r){x.save();x.font=`800 ${19*u}px ${F}`;x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#FFD23F';x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=3*u;x.fillText(r,X+16*u,y0+bH*.9);x.restore();}
+    if(r){x.save();x.font=`800 ${21*u}px ${F}`;x.textAlign='center';x.textBaseline='middle';
+      const parts=String(r).split(/\s+/).filter(Boolean),pw=parts.map(t=>x.measureText(t).width+26*u),gap=8*u,total=pw.reduce((a,v)=>a+v,0)+gap*(parts.length-1);
+      let px=X+bw-12*u-total;const py=y0+bH-17*u-34*u;
+      parts.forEach((t,k)=>{rr(x,px,py,pw[k],34*u,17*u);x.fillStyle='rgba(4,10,22,.78)';x.fill();x.lineWidth=2*u;x.strokeStyle=i===p?'#FFD23F':'rgba(255,255,255,.55)';x.stroke();x.fillStyle=i===p?'#FFD23F':'#fff';x.fillText(t,px+pw[k]/2,py+18*u);px+=pw[k]+gap;});x.restore();}
   }
   const cap=captionText();
   if(cap){x.save();x.font=`italic 900 ${22*u}px ${F}`;const tw=x.measureText(cap.toUpperCase()).width+34*u;rr(x,W-tw-14*u,y0-44*u,tw,34*u,8*u);x.fillStyle='#ffd23f';x.fill();x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(cap.toUpperCase(),W-tw/2-14*u,y0-27*u);x.restore();}
