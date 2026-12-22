@@ -1883,6 +1883,10 @@ html body.pol #app .achgrp,html body #app .achgrp{background:#0A1220!important;b
 html body #app .achgrp h3{color:#fff!important}
 html body #app section.blk.achgrp.dk>h3,html body.pol #app section.blk.achgrp.dk>h3{color:#fff!important;font:800 17px var(--fu)!important}
 .achbadge svg{display:block}.achbadge{width:46px;height:46px}
+#cue{position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:9998;pointer-events:none;opacity:0;padding:16px 30px;border-radius:999px;font:800 26px var(--fu,system-ui);letter-spacing:.02em;color:#fff;white-space:nowrap;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#cue.throw{background:linear-gradient(180deg,#3d94ff,#1565d8);box-shadow:0 0 40px rgba(30,123,255,.6)}
+#cue.remove{background:#ffb800;color:#1b1400;box-shadow:0 0 40px rgba(255,184,0,.5)}
+@keyframes cueShow{0%{opacity:0;transform:translateX(-50%) scale(.85)}15%{opacity:1;transform:translateX(-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translateX(-50%) scale(1.02)}}
 </style>
 
 <script>
@@ -3682,6 +3686,21 @@ function olRecvFull(p){
   OL.need=false;S.legs=p.legs;S.cur=[];OL.vc=olVisits();OL.sentCur='';S.await=false;render();
 }
 let olAdv=null;
+/* big "Remove darts" / "Throw darts" cue, camera games only */
+let CUE_PREV=null,CUE_T=null;
+function cueTick(){
+  let k=null;
+  if(S.screen==='game'&&S.mode==='cam'&&S.legs&&S.legs.length&&S.g&&leg()&&leg().winner==null&&!S.calib&&!S.debug&&!isBot(curP())&&!(S.walk)){
+    k=S.await?'remove':(S.cur.length===0?'throw':'mid');
+  }
+  if(k==='mid')return;            /* darts being thrown: keep whatever state we were in */
+  if(k&&k!==CUE_PREV){
+    let el=document.getElementById('cue');if(!el){el=document.createElement('div');el.id='cue';document.body.appendChild(el);}
+    el.className=k;el.textContent=k==='remove'?'Remove darts':'Throw darts';
+    el.style.animation='none';void el.offsetWidth;el.style.animation='cueShow 1.5s ease both';
+  }
+  CUE_PREV=k;
+}
 function olTick(){
   if(!olOn()||!OL.ch||S.screen!=='game'||!S.legs.length)return;
   const vc=olVisits();
@@ -6046,6 +6065,7 @@ function renderInner(){
   if(ps){ps.replaceWith(LINK.pvideo);LINK.pvideo.className='camwrap pcam';LINK.pvideo.style.cssText=ps.style.cssText;LINK.pvideo.play().catch(()=>{});}
   if(S.screen==='stats')drawAvgChart();
   if(LINK.role==='host')linkSendState();
+  try{cueTick();}catch(e){}
   try{olTick();if(OL.started&&S.screen!=='game'&&S.screen!=='camsetup'&&S.screen!=='onlinewait')olLeave();mountOL();}catch(e){logErr('online',e);}
   if(LINK.role&&LINK.role!=='host')return;
   try{autoRec();}catch(e){logErr('autorec',e);}
