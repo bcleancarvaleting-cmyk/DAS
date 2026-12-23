@@ -2911,11 +2911,22 @@ function checkMoved(g,force){
     CV.needCal=true;setStatus('The camera has moved: please calibrate again','warn');toast('The camera has moved. Tap Calibrate to line it up again.',6000);
   }
 }
+/* what changed between the last empty-board picture and this one. On a wobbly stand the whole picture sits a pixel or two off, which lights up
+   every ring and wire edge as "changed" and can be mistaken for a dart; so line the old picture up with the new one first. */
+function diffMap(g,ref,m,T){
+  const n=g.length,D=new Uint8Array(n),W=CV.PW,H=CV.PH;let c=0;
+  const o=offset(g,ref,m);
+  let sx=0,sy=0;
+  try{const r=estShift(g,ref,W,H,m);if(r&&r.gain>.2&&(r.dx||r.dy)){sx=r.dx;sy=r.dy;}}catch(e){}
+  if(!sx&&!sy){for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-ref[i]-o)>T){D[i]=1;c++;}return{D,c,sx,sy};}
+  for(let i=0;i<n;i++){if(!m[i])continue;const x=i%W-sx,y=(i/W|0)-sy;if(x<0||y<0||x>=W||y>=H)continue;
+    if(Math.abs(g[i]-ref[y*W+x]-o)>T){D[i]=1;c++;}}
+  return{D,c,sx,sy};
+}
 function settled(g){
   if(CV.needCal){CV.ref=g;return;}
-  const T=CV.set.T,m=CV.mask,n=g.length,D=new Uint8Array(n);let c=0;
-  const o=offset(g,CV.ref,m);
-  for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-CV.ref[i]-o)>T){D[i]=1;c++;}
+  const T=CV.set.T,m=CV.mask,n=g.length;
+  const {D,c}=diffMap(g,CV.ref,m,T);
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   if(c<minPx){CV.ref=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
