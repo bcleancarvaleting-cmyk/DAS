@@ -6325,10 +6325,56 @@ const BRAND_IMG={strip:Object.assign(new Image(),{src:'das-strip.png'}),emblem:O
 const REC={mr:null,chunks:[],cv:null,cx:null,t0:0,timer:null,flash:null,boardKey:'',boardImg:null,mime:'',blob:null,url:''};
 function recMime(){for(const m of['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;}catch(e){}return'';}
 function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
+/* square clip layout: logo + game type + date on top, blue | red score strip along the bottom, camera in between */
+const SQ_TOP=72/960,SQ_BOT=122/960;   /* of the clip width */
+function drawBroadcastSq(x,W,H){
+  const u=W/960,tH=W*SQ_TOP,bH=W*SQ_BOT,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',n=S.g.names.length,p=curP(),sets=!!S.g.sets;
+  /* top bar */
+  let g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#0B1A33');g.addColorStop(.55,'#070D18');g.addColorStop(1,'#0B1A33');x.fillStyle=g;x.fillRect(0,0,W,tH);
+  x.fillStyle='rgba(120,170,255,.55)';x.fillRect(0,tH-2*u,W,2*u);
+  {const im=BRAND_IMG.strip;if(im&&im.complete&&im.naturalWidth){const ih=tH*.74,iw=ih*im.naturalWidth/im.naturalHeight;x.drawImage(im,16*u,(tH-ih)/2,iw,ih);}}
+  const pg=S.g.pg&&PGM[S.g.pg],type=pg?pg.name:`${S.g.start} · ${S.g.dbl?'double out':'straight out'}`;
+  x.save();x.textAlign='right';x.textBaseline='alphabetic';x.fillStyle='#fff';x.font=`800 ${31*u}px ${F}`;x.fillText(type,W-24*u,tH*.54);
+  x.fillStyle='#9FB4D3';x.font=`600 ${18*u}px ${F}`;
+  const d=new Date(),ds=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  x.fillText(ds,W-24*u,tH*.88);x.restore();
+  /* bottom strip: one block per player, blue then red */
+  const y0=H-bH,cols=['#1556B8','#B3202F','#0F8F8F','#7B3FD6'],bw=W/n;
+  for(let i=0;i<n;i++){
+    const X=i*bw,c=cols[i%4];
+    g=x.createLinearGradient(0,y0,0,H);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,.55)');
+    x.fillStyle=c;x.fillRect(X,y0,bw,bH);x.fillStyle=g;x.fillRect(X,y0,bw,bH);
+    const sm=BRAND_IMG.smoke;if(sm&&sm.complete&&sm.naturalWidth){x.save();x.globalAlpha=.22;x.drawImage(sm,X,y0,bw,bH);x.restore();}
+    if(i)x.fillStyle='rgba(255,255,255,.18)',x.fillRect(X,y0,2*u,bH);
+    const act=i===p&&leg()&&leg().winner==null;
+    if(act){x.fillStyle='#fff';x.beginPath();x.moveTo(X+bw/2-13*u,y0);x.lineTo(X+bw/2+13*u,y0);x.lineTo(X+bw/2,y0-11*u);x.fill();}
+    const was=remOf(i),rem=act?was-curSum():was,pad=18*u;
+    const nm=isBot(i)?(plainName(S.g.names[i]).split(' ').slice(-1)[0]||S.g.names[i]):S.g.names[i];
+    x.save();x.textBaseline='alphabetic';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=4*u;
+    /* name, top left */
+    x.textAlign='left';x.font=`700 ${20*u}px ${F}`;x.fillStyle='rgba(255,255,255,.92)';x.fillText(String(nm).toUpperCase(),X+pad,y0+31*u);
+    /* score, big, bottom left; the score before this visit is struck through beside it */
+    x.font=`800 ${68*u}px ${F}`;x.fillStyle='#fff';x.fillText(String(rem),X+pad,y0+bH-17*u);
+    if(act&&rem!==was){const sw=x.measureText(String(rem)).width;x.font=`600 ${24*u}px ${F}`;x.fillStyle='rgba(255,255,255,.65)';const wt=String(was),ww=x.measureText(wt).width,wx=X+pad+sw+14*u;x.fillText(wt,wx,y0+bH-20*u);x.fillRect(wx-2*u,y0+bH-20*u-8*u,ww+4*u,2*u);}
+    x.restore();
+    /* legs (and sets) pill, top right */
+    const lt=(sets?`Sets ${setsWon(i)} · `:'')+`Legs ${sets?setLegs(i):legsWon(i)}`;
+    x.save();x.font=`700 ${17*u}px ${F}`;{const tw=x.measureText(lt).width+18*u;rr(x,X+bw-tw-12*u,y0+10*u,tw,28*u,14*u);x.fillStyle='rgba(0,0,0,.4)';x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(lt,X+bw-tw/2-12*u,y0+24.5*u);}x.restore();
+    /* checkout route: one pill per dart, bottom right */
+    const r=routeFor(i);
+    if(r){x.save();x.font=`800 ${21*u}px ${F}`;x.textAlign='center';x.textBaseline='middle';
+      const parts=String(r).split(/\s+/).filter(Boolean),pw=parts.map(t=>x.measureText(t).width+26*u),gap=8*u,total=pw.reduce((a,v)=>a+v,0)+gap*(parts.length-1);
+      let px=X+bw-12*u-total;const py=y0+bH-17*u-34*u;
+      parts.forEach((t,k)=>{rr(x,px,py,pw[k],34*u,17*u);const pg=x.createLinearGradient(0,py,0,py+34*u);pg.addColorStop(0,'#3D95FF');pg.addColorStop(1,'#0B5FD8');x.save();x.globalAlpha=i===p?1:.88;x.fillStyle=pg;x.fill();x.restore();x.lineWidth=2*u;x.strokeStyle='rgba(255,255,255,.9)';x.stroke();x.fillStyle='#fff';x.fillText(t,px+pw[k]/2,py+18*u);px+=pw[k]+gap;});x.restore();}
+  }
+  const cap=captionText();
+  if(cap){x.save();x.font=`italic 900 ${22*u}px ${F}`;const tw=x.measureText(cap.toUpperCase()).width+34*u;rr(x,W-tw-14*u,y0-44*u,tw,34*u,8*u);x.fillStyle='#ffd23f';x.fill();x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(cap.toUpperCase(),W-tw/2-14*u,y0-27*u);x.restore();}
+}
 function drawBugCanvas(x,W,H){
   if(!S.g||!S.legs.length)return;
+  if(W<=H*1.1){drawBroadcastSq(x,W,H);return;}
   const sq=W<=H*1.1,k=sq?H/720*.72:H/720,p=curP(),n=S.g.names.length,F='"Nunito Sans","Segoe UI",system-ui,sans-serif',sets=!!S.g.sets;
-  const rowH=46*k,headH=32*k,footH=28*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=sq?Math.min(W*.5,(sets?500:460)*k):Math.min(W*.46,(sets?500:460)*k);
+  const rowH=40*k,headH=28*k,footH=24*k,colW=44*k,remW=84*k,numW=(sets?2:1)*colW+remW,w=sq?Math.min(W*.5,(sets?500:460)*k):Math.min(W*.46,(sets?500:460)*k);
   const X=sq?104*k:W-22*k-w,boxH=headH+rowH*n+footH,Y=H-22*k-boxH;
   const sm=BRAND_IMG.smoke,smoke=(bx,by,bw,bh,a)=>{if(sm&&sm.complete&&sm.naturalWidth){x.save();x.globalAlpha=a;x.drawImage(sm,bx,by,bw,bh);x.restore();}};
   const shadow=(c,b)=>{x.shadowColor=c||'rgba(0,0,0,.75)';x.shadowBlur=b||4*k;x.shadowOffsetY=1.5*k;};
@@ -6457,8 +6503,8 @@ function recFrame(){
     let B,Dr;
     if(W<=H*1.1&&sh>sw){/* portrait phone: crop centred on the board, no black bars */
       let cy=sh/2;try{if(CV.cal&&CV.cal.pts&&CV.cal.pts.length){const kk=sh/CV.cal.h;cy=CV.cal.pts.reduce((a,q)=>a+q[1],0)/CV.cal.pts.length*kk;}}catch(e){}
-      const sy=Math.max(0,Math.min(sh-sw,cy-sw/2));B={x:0,y:sy,w:sw,h:sw};Dr={x:0,y:0,w:W,h:H};
-      const fb=fullBoardCrop(sw,sh,Dr.h/Dr.w,.78);if(fb)B=fb;}
+      const top=W*SQ_TOP,bh=H-top-W*SQ_BOT,ch=sw*bh/W,sy=Math.max(0,Math.min(sh-ch,cy-ch/2));B={x:0,y:sy,w:sw,h:ch};Dr={x:0,y:top,w:W,h:bh};
+      const fb=fullBoardCrop(sw,sh,Dr.h/Dr.w,1);if(fb)B=fb;}
     else{const sc=Math.min(W/sw,H/sh);B={x:0,y:0,w:sw,h:sh};Dr={x:(W-sw*sc)/2,y:(H-sh*sc)/2,w:sw*sc,h:sh*sc};}
     let src=el;
     try{zoomWatch(el,sw,sh,B);}catch(e){}
@@ -6479,7 +6525,7 @@ function recFrame(){
   if(f&&performance.now()-f.t<1600){const a=Math.min(1,(1600-(performance.now()-f.t))/300);x.save();x.globalAlpha=a;x.font=`900 ${f.big?H*.28:H*.12}px "Nunito Sans",sans-serif`;x.textAlign='center';x.textBaseline='middle';
     if(!f.big){const tw=x.measureText(f.text).width+H*.05;x.fillStyle='rgba(0,0,0,.65)';rr(x,W/2-tw/2,H/2-H*.08,tw,H*.16,H*.02);x.fill();}
     x.fillStyle=f.color||'#fff';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=20;x.fillText(f.text,W/2,f.big?H*.42:H/2);x.restore();}
-  {const im=BRAND_IMG.emblem;if(im&&im.complete&&im.naturalWidth){const iw=H*.34,ih=iw*im.naturalHeight/im.naturalWidth;x.globalAlpha=.92;x.drawImage(im,W-iw-H*.03,H*.03,iw,ih);x.globalAlpha=1;}}
+  if(W>H*1.1){const im=BRAND_IMG.emblem;if(im&&im.complete&&im.naturalWidth){const iw=H*.34,ih=iw*im.naturalHeight/im.naturalWidth;x.globalAlpha=.92;x.drawImage(im,W-iw-H*.03,H*.03,iw,ih);x.globalAlpha=1;}}
   drawOutro(x,W,H);
 }
 /* ---------- recording ----------
@@ -6488,7 +6534,7 @@ function recFrame(){
    - hl:   one visit at a time; kept only when it's a highlight (180, ton-plus finish, nine-darter), otherwise thrown away
    - man:  the Record button, any time */
 function ensureComp(){
-  const portrait=(CV.src&&S.mode==='cam'?CV.src.h>CV.src.w:innerHeight>innerWidth*1.1)&&!isWide(),cw=portrait?960:1280,ch=portrait?960:720;
+  const portrait=(CV.src&&S.mode==='cam'?CV.src.h>CV.src.w:innerHeight>innerWidth*1.1)&&!isWide(),cw=portrait?960:1280,ch=portrait?1200:720;
   if(REC.stream&&REC.cv&&REC.cv.width!==cw&&!REC.live.length){clearTimeout(REC.raf);REC.stream=null;}
   if(REC.stream)return true;
   if(!recMime()||!HTMLCanvasElement.prototype.captureStream)return false;
