@@ -2035,6 +2035,23 @@ html body.pol #app .mend .rv .go:disabled{opacity:.4!important}
 .mlrec{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #2a3340;font-size:13px}.mlrec span{opacity:.7}
 .au-form[hidden]{display:none!important}.au-wl h3{color:#fff!important}.hp-stats b{color:#fff!important}.hp-stats .acc b{color:#5AAEFF!important}
 .hp-stats .intest{font:700 9.5px var(--fu);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#FFD23F;border:1px solid rgba(255,210,63,.5);border-radius:999px;padding:2px 8px;margin-top:3px}
+
+/* admin: grouped navigation + Today */
+html body.pol #app .adm .asub{display:flex;gap:6px;margin:10px 0 4px;padding:0 2px;overflow-x:auto;scrollbar-width:none}
+html body.pol #app .adm .asub button{flex:0 0 auto;min-height:34px;padding:0 14px;border-radius:10px;font-size:13.5px;font-weight:700;border:0!important;box-shadow:none!important;background:transparent!important;color:#8196B8!important}
+html body.pol #app .adm .asub button.on{background:rgba(30,123,255,.16)!important;color:#7CB6FF!important}
+.tdhead{display:flex;justify-content:space-between;align-items:flex-end;margin:6px 2px 12px}.tdhead h2{margin:0;font-size:24px}.tdhead small{opacity:.65}
+.tdgrid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:760px){.tdgrid{grid-template-columns:1fr 1fr}}
+.tdhi .hinum{font:800 64px/1 var(--fu);margin:6px 0 4px;color:#1E7BFF}
+.tdhi .himeta{margin:0 0 12px}
+.tdrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(128,140,160,.25)}
+.tdrow:first-of-type{border-top:0}.tdrow span{font-size:13px;opacity:.85;text-align:right}.tdrow span:first-child{text-align:left;opacity:1}
+html body.pol #app .adm .atabs{gap:4px;padding:5px}
+html body.pol #app .adm .atabs button{flex:1 1 auto;padding:0 10px;min-height:40px;font-size:13px}
+.tdrow .sm,.tdhi .sm{flex:none!important;width:auto!important;min-width:76px;padding:0 16px!important}
+.tdrow>span:first-child{flex:1 1 auto;min-width:0}
+.prow .sm.go{flex:none!important;white-space:nowrap;width:auto!important;padding:0 16px!important}
 </style>
 
 <script>
@@ -4228,6 +4245,7 @@ function viewAdminUser(){
     ${ADM.img?(()=>{const r=(ADM.cl||[]).find(x=>String(x.id)===String(ADM.img));return r&&r.img?`<div class="ov" data-a="admimgx"><div class="card climgbig"><img src="${r.img}" alt="Camera picture"><p>${esc(r.reason)}</p><div class="row"><button data-a="admimgx">Close</button></div></div></div>`:'';})():''}
   </div>`;
 }
+function clipOv(){return ADM.clipPlay?`<div class="ov" data-a="admclipx"><div class="card"><h2>${esc(ADM.clipPlay.title)}</h2>${ADM.clipPlay.url?`<video src="${ADM.clipPlay.url}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000;max-height:70vh"></video><div class="row"><a class="btn" href="${ADM.clipPlay.url}" download="${esc(ADM.clipPlay.name)}" style="flex:1;text-align:center">Download</a><button data-a="admclipx">Close</button></div>`:'<p class="note">Loading…</p><div class="row"><button data-a="admclipx">Close</button></div>'}</div></div>`:'';}
 function viewAdmin(){
   if(ADM.uopen&&S.screen==='admin')return viewAdminUser();
   if(!ADM.ov&&!ADM.busy&&!ADM.err)setTimeout(admLoad,0);
@@ -4239,9 +4257,41 @@ function viewAdmin(){
   const sortK=ADM.sort||'joined',dir=ADM.dir||-1;list.sort((a,b)=>{const va=a[sortK],vb=b[sortK];return(va==null?-1e12:typeof va==='string'&&isNaN(+va)?va.localeCompare(vb||''):+va)-(vb==null?-1e12:typeof vb==='string'&&isNaN(+vb)?0:+vb)>0?dir:-dir;});
   const th=(k,t)=>`<button data-a="admsort" data-v="${k}" class="link ${sortK===k?'on':''}">${t}${sortK===k?(dir<0?' ↓':' ↑'):''}</button>`;
   const rv=ADM.rv||[],rvAvg=rv.length?rv.reduce((a,r)=>a+(+r.rating||0),0)/rv.length:null,rvAcc=rv.filter(r=>r.accuracy),rvAccAvg=rvAcc.length?rvAcc.reduce((a,r)=>a+(+r.accuracy),0)/rvAcc.length:null;
-  const T=ADM.tab||'over';
-  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy'],['clips','Clips'],['codes','Codes'],['email','Email'],['waitlist','Waitlist']];
+  const T=ADM.tab||'today';
+  const AG=[['Today',[['today','Today'],['over','Trends']]],['Players',[['users','Players'],['feedback','Reviews'],['waitlist','Waitlist']]],['Clips',[['clips','All clips']]],['Accuracy',[['accuracy','Accuracy']]],['Email',[['email','Email']]],['Settings',[['set','General'],['codes','Plus codes']]]];
+  const grp=AG.find(g=>g[1].some(t=>t[0]===T))||AG[0];
   let body='';
+
+  if(T==='today'){
+    if((!ADM.td||Date.now()-(ADM.tdAt||0)>60000)&&!ADM.tdB){ADM.tdB=true;CLOUD.sb.rpc('das_admin_today').then(r=>{ADM.td=r.data||ADM.td;ADM.tdErr=r.error?r.error.message:'';ADM.tdAt=Date.now();ADM.tdB=false;render();});}
+    const t=ADM.td;
+    if(!t)body=`<section class="blk"><p class="note">${ADM.tdErr?esc(ADM.tdErr):'Loading today…'}</p></section>`;
+    else{
+      const dlt=(a,b,u)=>b==null||a==null?'':(a>=b?'▲ ':'▼ ')+Math.abs(Math.round((a-b)*10)/10)+(u||'')+' vs yesterday';
+      const hi=t.hi_today,clipBtn=(c,lab)=>c?`<button class="sm go" data-a="admtclip" data-v="${c.id}">${lab||'Play clip'}</button>`:'';
+      const when=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+      body=`<div class="tdhead"><div><h2>Today</h2><small>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</small></div><button class="sm" data-a="admtdref">Refresh</button></div>
+      <div class="akpis">
+        ${kpi('New players',num(t.new_today),`${num(t.new_total)} in total`,'users')}
+        ${kpi('Darts thrown',num(t.darts_today),dlt(+t.darts_today,+t.darts_yday)||`${num(t.games_today)} games`,'target')}
+        ${kpi('Accuracy',t.acc_today==null?'–':t.acc_today+'%',t.cam_today?`${num(t.cam_today)} camera darts · all time ${t.acc_all==null?'–':t.acc_all+'%'}`:'No camera darts yet today','play')}
+        ${kpi('Online now',num(t.online),`${num(t.players_today)} played today`,'admin')}
+        ${kpi('Games',num(t.games_today),dlt(+t.games_today,+t.games_yday)||'','stats')}
+        ${kpi('180s',num(t.c180_today),'Today','clips')}
+      </div>
+      <div class="tdgrid">
+        <section class="blk tdhi"><div class="bhead"><h3>Highest checkout today</h3></div>
+          ${hi?`<div class="hinum">${hi.hi}</div><p class="himeta"><b>${esc(hi.name)}</b>${hi.username?' · @'+esc(hi.username):''}<br><small>${when(hi.played_at)}</small></p>${hi.clip?clipBtn(hi.clip):'<p class="note">No clip was saved for this one.</p>'}`:'<p class="note">No checkouts yet today.</p>'}
+        </section>
+        <section class="blk"><div class="bhead"><h3>Newest players</h3><small class="dim">last 5</small></div>
+          ${(t.new_recent||[]).map(u=>`<div class="tdrow"><button class="link" data-a="admuser" data-v="${u.user_id}">${u.installed?'<span class="instk">✓</span>':''}${esc(u.name)}</button><span>${u.username?'@'+esc(u.username)+' · ':''}${ago(u.created_at)}</span></div>`).join('')||'<p class="note">No players yet.</p>'}
+        </section>
+      </div>
+      <section class="blk"><div class="bhead"><h3>Best clips today</h3><small class="dim">for social</small></div>
+        ${(t.clips_today||[]).length?(t.clips_today||[]).map(c=>`<div class="tdrow"><span><b>${esc(c.title)}</b><br><small>${esc(c.name)} · ${when(c.created_at)}</small></span>${clipBtn(c,'Play')}</div>`).join(''):'<p class="note">No highlight clips yet today.</p>'}
+      </section>${clipOv()}`;
+    }
+  }
   if(T==='over')body=`
     <div class="akpis">
       ${kpi('Downloads',num(K.downloads??o.installs),`${num(K.devices??o.devices)} devices opened the app`,'down')}
@@ -4270,14 +4320,14 @@ function viewAdmin(){
       <div class="cllist">${(ADM.ct||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag info">Website</span><small>${esc(f.name||'')} ${esc(f.email)} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admctdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No contact messages yet.</p>'}</div></section>
     <section class="blk"><div class="bhead"><h3>Feedback messages</h3>${(ADM.fb||[]).length?`<small class="dim">${(ADM.fb||[]).filter(f=>!f.handled).length} new</small>`:''}</div>
       <div class="cllist">${(ADM.fb||[]).map(f=>`<div class="fbrow ${f.handled?'done':''}"><div class="clhead"><span class="cltag ${f.topic==='bug'?'bad':f.topic==='idea'?'good':'info'}">${esc({scoring:'Camera scoring',calibration:'Lining up',bug:'Bug',idea:'Idea',other:'Other',shared:'Group post'}[f.topic]||f.topic||'Other')}</span><small>@${esc(f.username||'?')} · ${ago(f.created_at)}</small>${f.handled?'<small>Done</small>':`<button class="sm" data-a="admfbdone" data-v="${f.id}">Mark done</button>`}</div><p>${esc(f.message)}</p></div>`).join('')||'<p class="note">No feedback messages yet.</p>'}</div></section>`;
-  if(T==='over'&&!ADM.em&&!ADM.emBusy){ADM.emBusy=true;CLOUD.sb.rpc('das_admin_email_state').then(r=>{ADM.em=r.data||{saved:false};ADM.emBusy=false;render();});}
-  if(T==='over'&&!ADM.spD&&!ADM.spB){ADM.spB=true;CLOUD.sb.rpc('das_beta_spots').then(r=>{CLOUD.spots=r.data||CLOUD.spots;ADM.spB=false;ADM.spD=1;render();});}
-  if(T==='over'){const cn=CLOUD.coins||{},em=ADM.em||{};body=`<section class="blk"><div class="bhead"><h3>Email (Resend)</h3></div><p class="note">The key your emails are sent with. It is saved on the server and never shown again. ${em.saved?`<b>Key saved</b> (ends ${esc(em.last4)}).`:'<b>No key saved yet.</b>'}</p>${ADM.emMsg?`<div class="amsg">${esc(ADM.emMsg)}</div>`:''}<div class="aform"><label>Resend key<input id="emkey" type="password" autocomplete="off" placeholder="${em.saved?'Paste a new key to replace it':'re_…'}"></label><label>Send from<input id="emfrom" value="${esc(em.from||'Darts Auto Scoring <hello@dasautoscoring.com>')}"></label><div class="row"><button class="go" data-a="ademsave">Save</button><button data-a="ademtest" ${em.saved?'':'disabled'}>Send me a test email</button></div></div><p class="note">The sending domain must be verified in your Resend account first. Sign-up and password-reset emails also need the same key in Supabase’s email settings.</p></section>`;body+=`<section class="blk"><div class="bhead"><h3>Coins shop</h3></div><p class="note">Lets players buy coins (£1, £5 or £10, max £10 in a wallet). Needs Stripe connected first. Admins always see the card on their profile.</p><div class="row"><button class="go" data-a="admcoins" data-v="${cn.on?0:1}">${cn.on?'Turn off':'Turn on'} coin purchases</button><span class="note">Now: ${cn.on?'on':'off'}</span></div></section><section class="blk"><div class="bhead"><h3>Plus pricing</h3></div><p class="note">Shown on the homepage and the Plans page. Plus is still “Coming soon”. Leave both empty to show just “Coming soon” with no price.</p><div class="prcgrid"><label>Monthly<input id="admpm" maxlength="12" placeholder="e.g. £4.99" value="${esc(PRICE)}"></label><label>Yearly<input id="admpy" maxlength="12" placeholder="e.g. £39.99" value="${esc(PRICE_Y)}"></label></div><div class="row" style="margin-top:10px"><button class="go" data-a="admprice">Save pricing</button></div></section>`+body;}
-  if(T==='over'){body=`<section class="blk"><div class="bhead"><h3>Reset stats before launch</h3></div><p class="note">Wipes every player’s matches, averages, darts counts and achievements so launch starts at 0-0-0. Accounts, friends, plans and feedback are kept. You will be asked to type a phrase first.</p>${ADM.resetMsg?`<p class="note"><b>${esc(ADM.resetMsg)}</b></p>`:''}<div class="row"><button class="sm" data-a="resetall" style="color:#ff6b6b">Reset everyone’s stats</button></div></section>`+(body||'');}
-  if(T==='over'&&!ADM.fl&&!ADM.flB){ADM.flB=true;CLOUD.sb.rpc('das_admin_flags').then(r=>{ADM.fl=r.data||{};ADM.flB=false;render();});}
-  if(T==='over'){const fl=ADM.fl||{},sw=(k,t,d)=>`<button class="swrow ${fl[k]?'on':''}" data-a="admflag" data-v="${k}"><span><b>${t}</b><small>${d}</small></span><i>${fl[k]?'ON':'OFF'}</i></button>`;body=`<section class="blk"><div class="bhead"><h3>Homepage numbers</h3></div><p class="note">Show live numbers to visitors when they look good. Both are off until you switch them on.</p>${sw('home_stats','Show the numbers','Players registered, online now, darts thrown')}${sw('home_acc','Show accuracy','Adds the % accuracy tile (needs the numbers on)')}</section>`+body;}
-  if(T==='over'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show in the Feedback tab.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
-  if(T==='over'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
+  if(T==='set'&&!ADM.em&&!ADM.emBusy){ADM.emBusy=true;CLOUD.sb.rpc('das_admin_email_state').then(r=>{ADM.em=r.data||{saved:false};ADM.emBusy=false;render();});}
+  if(T==='set'&&!ADM.spD&&!ADM.spB){ADM.spB=true;CLOUD.sb.rpc('das_beta_spots').then(r=>{CLOUD.spots=r.data||CLOUD.spots;ADM.spB=false;ADM.spD=1;render();});}
+  if(T==='set'){const cn=CLOUD.coins||{},em=ADM.em||{};body=`<section class="blk"><div class="bhead"><h3>Email (Resend)</h3></div><p class="note">The key your emails are sent with. It is saved on the server and never shown again. ${em.saved?`<b>Key saved</b> (ends ${esc(em.last4)}).`:'<b>No key saved yet.</b>'}</p>${ADM.emMsg?`<div class="amsg">${esc(ADM.emMsg)}</div>`:''}<div class="aform"><label>Resend key<input id="emkey" type="password" autocomplete="off" placeholder="${em.saved?'Paste a new key to replace it':'re_…'}"></label><label>Send from<input id="emfrom" value="${esc(em.from||'Darts Auto Scoring <hello@dasautoscoring.com>')}"></label><div class="row"><button class="go" data-a="ademsave">Save</button><button data-a="ademtest" ${em.saved?'':'disabled'}>Send me a test email</button></div></div><p class="note">The sending domain must be verified in your Resend account first. Sign-up and password-reset emails also need the same key in Supabase’s email settings.</p></section>`;body+=`<section class="blk"><div class="bhead"><h3>Coins shop</h3></div><p class="note">Lets players buy coins (£1, £5 or £10, max £10 in a wallet). Needs Stripe connected first. Admins always see the card on their profile.</p><div class="row"><button class="go" data-a="admcoins" data-v="${cn.on?0:1}">${cn.on?'Turn off':'Turn on'} coin purchases</button><span class="note">Now: ${cn.on?'on':'off'}</span></div></section><section class="blk"><div class="bhead"><h3>Plus pricing</h3></div><p class="note">Shown on the homepage and the Plans page. Plus is still “Coming soon”. Leave both empty to show just “Coming soon” with no price.</p><div class="prcgrid"><label>Monthly<input id="admpm" maxlength="12" placeholder="e.g. £4.99" value="${esc(PRICE)}"></label><label>Yearly<input id="admpy" maxlength="12" placeholder="e.g. £39.99" value="${esc(PRICE_Y)}"></label></div><div class="row" style="margin-top:10px"><button class="go" data-a="admprice">Save pricing</button></div></section>`+body;}
+  if(T==='set'){body=`<section class="blk"><div class="bhead"><h3>Reset stats before launch</h3></div><p class="note">Wipes every player’s matches, averages, darts counts and achievements so launch starts at 0-0-0. Accounts, friends, plans and feedback are kept. You will be asked to type a phrase first.</p>${ADM.resetMsg?`<p class="note"><b>${esc(ADM.resetMsg)}</b></p>`:''}<div class="row"><button class="sm" data-a="resetall" style="color:#ff6b6b">Reset everyone’s stats</button></div></section>`+(body||'');}
+  if(T==='set'&&!ADM.fl&&!ADM.flB){ADM.flB=true;CLOUD.sb.rpc('das_admin_flags').then(r=>{ADM.fl=r.data||{};ADM.flB=false;render();});}
+  if(T==='set'){const fl=ADM.fl||{},sw=(k,t,d)=>`<button class="swrow ${fl[k]?'on':''}" data-a="admflag" data-v="${k}"><span><b>${t}</b><small>${d}</small></span><i>${fl[k]?'ON':'OFF'}</i></button>`;body=`<section class="blk"><div class="bhead"><h3>Homepage numbers</h3></div><p class="note">Show live numbers to visitors when they look good. Both are off until you switch them on.</p>${sw('home_stats','Show the numbers','Players registered, online now, darts thrown')}${sw('home_acc','Show accuracy','Adds the % accuracy tile (needs the numbers on)')}</section>`+body;}
+  if(T==='set'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show under Players, then Reviews.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
+  if(T==='set'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
       <p class="note">${cv.on?'<b>The cover page is ON.</b> Visitors only see the “Beta opening soon” page. Open the app with your access link below.':'<b>The cover page is off.</b> Everyone can use the app.'}</p>
       <p class="note">Access link (always opens the app, even with the cover on). Share it with friends for the soft launch:</p>
@@ -4306,12 +4356,13 @@ function viewAdmin(){
       ${ADM.clipsErr?`<p class="note warn">${esc(ADM.clipsErr)}</p>`:''}
       <label class="camsel"><select id="clipsel" aria-label="Choose player"><option value="">All players (${C.length})</option>${people.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}${p.un?' · @'+esc(p.un):''} (${p.n})</option>`).join('')}</select></label>
       ${ADM.clips?(list.length?`<div class="atable">${list.map(c=>`<div class="arow"><div class="au"><b>${esc(c.title||'Clip')}</b><small>${esc(c.display_name||c.username||'Player')}${c.username?' · @'+esc(c.username):''} · ${new Date(c.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${(c.size/1048576).toFixed(1)} MB${c.hidden?' · hidden from player':''}</small></div><button class="sm go" data-a="admclip" data-v="${c.id}">Play</button></div>`).join('')}</div>`:'<p class="note">No clips yet.</p>'):'<p class="note">Loading…</p>'}
-    </section>${ADM.clipPlay?`<div class="ov" data-a="admclipx"><div class="card"><h2>${esc(ADM.clipPlay.title)}</h2>${ADM.clipPlay.url?`<video src="${ADM.clipPlay.url}" controls autoplay playsinline style="width:100%;border-radius:10px;background:#000;max-height:70vh"></video><div class="row"><a class="btn" href="${ADM.clipPlay.url}" download="${esc(ADM.clipPlay.name)}" style="flex:1;text-align:center">Download</a><button data-a="admclipx">Close</button></div>`:'<p class="note">Loading…</p><div class="row"><button data-a="admclipx">Close</button></div>'}</div></div>`:''}`;}
+    </section>${clipOv()}`;}
   if(T==='accuracy')body=`<div class="akpis sm">${kpi('Accuracy',accP==null?'–':accP+'%','Camera darts not corrected')}${kpi('Wrong darts reported',num(K.reports),'With a picture of each')}</div>${(()=>{ADM.clf=ADM.clf||'correction';return admCalLog();})()}`;
   return `${topBar('Admin')}${homeNav()}<div class="setup home2 shell-page wide adm">
     ${ADM.err?`<div class="amsg err">${esc(ADM.err)}</div>`:''}
     ${ADM.dasErr?`<div class="betanote">${ico('admin')}<span><b>One database update to run.</b> Run <b>das-update.sql</b> in Supabase (SQL editor) to switch on downloads, darts thrown, names, locations, referrals and beta reviews here.</span></div>`:''}
-    <div class="seg atabs">${tabs.map(([k,t])=>`<button data-a="admtab" data-v="${k}" class="${T===k?'on':''}">${t}</button>`).join('')}</div>
+    <div class="seg atabs">${AG.map(g=>`<button data-a="admtab" data-v="${g[1][0][0]}" class="${g===grp?'on':''}">${g[0]}</button>`).join('')}</div>
+    ${grp[1].length>1?`<div class="asub">${grp[1].map(([k,t])=>`<button data-a="admtab" data-v="${k}" class="${T===k?'on':''}">${t}</button>`).join('')}</div>`:''}
     ${body}
     ${ADM.img?(()=>{const r=(ADM.cl||[]).find(x=>String(x.id)===String(ADM.img));return r&&r.img?`<div class="ov" data-a="admimgx"><div class="card climgbig"><img src="${r.img}" alt="Full camera picture"><p>${esc(r.reason)}</p><div class="row"><button data-a="admimgx">Close</button></div></div></div>`:'';})():''}
   </div>`;
@@ -6919,6 +6970,9 @@ app.addEventListener('click',e=>{
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
     case 'refshare':{const u=location.origin+location.pathname+'?ref='+CLOUD.profile.username;if(navigator.share)navigator.share({title:'Darts Auto Scoring',text:'Play darts with your phone as the scorer. Join the beta:',url:u}).catch(()=>{});else{navigator.clipboard?.writeText(u);toast('Link copied');}return;}
     case 'admtab':ADM.tab=v;break;
+    case 'admtdref':ADM.tdAt=0;break;
+    case 'admtclip':{const t=ADM.td||{},c=[].concat(t.clips_today||[],t.hi_today&&t.hi_today.clip?[t.hi_today.clip]:[]).find(x=>String(x.id)===String(v));if(!c)break;ADM.clipPlay={title:c.title||'Clip',name:`das-${c.id}.${(c.mime||'').includes('mp4')?'mp4':'webm'}`,url:null};
+      CLOUD.sb.storage.from('recordings').createSignedUrl(c.path,3600).then(r=>{if(ADM.clipPlay&&ADM.clipPlay.name.includes(String(c.id))){ADM.clipPlay.url=r.data&&r.data.signedUrl||'';if(!ADM.clipPlay.url)toast('Couldn’t open that clip');render();}});break;}
     case 'admflag':{const on=!(ADM.fl&&ADM.fl[v]);ADM.fl=Object.assign({},ADM.fl,{[v]:on});CLOUD.sb.rpc('das_admin_set_flag',{p_key:v,p_on:on}).then(()=>{CLOUD.pubAt=0;});break;}
     case 'mlpre':{const p=MAILP[v];if(p){ADM.mail=Object.assign(mailState(),{pre:v,sub:p.sub,kick:p.kick,head:p.head,body:p.body,btn:p.btn,url:p.url,aud:p.aud,msg:''});}break;}
     case 'mlaud':{mailReadFields().aud=v;break;}
