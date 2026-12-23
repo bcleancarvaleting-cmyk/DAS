@@ -2068,6 +2068,12 @@ body[data-page=game] #lastfix,body[data-page=game] #arem{bottom:auto;top:calc(en
 body[data-page=game] #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 190px);transform:translate(-50%,-30px)}
 body[data-page=game] #toast.on,body[data-page=game] #toast.show{transform:translate(-50%,0)}
 @media (orientation:landscape) and (max-height:540px){body[data-page=game] #lastfix,body[data-page=game] #arem{top:72px;left:28%}}
+/* free practice score + take-out countdown */
+#fcd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 430px);transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 14px;padding:10px 18px;border-radius:18px;background:rgba(11,28,64,.94);border:1px solid rgba(90,150,255,.45);box-shadow:0 12px 34px rgba(0,0,0,.5);pointer-events:none;font-family:var(--fu,inherit)}
+#fcd b{grid-row:1/3;font-size:54px;line-height:1;color:#fff;font-weight:800}
+#fcd span{font-size:13px;color:#a9c2ee;font-weight:600}
+#fcd i{font-style:normal;font-size:30px;font-weight:800;color:#ffd24a;line-height:1}
+@media (orientation:landscape) and (max-height:540px){#fcd{top:76px;left:28%}}
 </style>
 
 <script>
@@ -2929,7 +2935,14 @@ function settled(g){
   const {D,c}=diffMap(g,CV.ref,m,T);
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
-  if(c<minPx){CV.ref=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
+  /* free practice: after a visit, ignore the picture until the darts (and hand) are off the board again */
+  if(S.freeClear&&S.g&&S.g.pg==='free'){
+    let clear=!CV.empty||Date.now()-S.freeClear>25000;
+    if(!clear){try{clear=diffMap(g,CV.empty,m,T).c<minPx*1.5;}catch(e){clear=true;}}
+    if(clear){S.freeClear=0;CV.ref=g;CV.empty=g;if(!paused)idleStatus();}else{CV.ref=g;if(!paused)setStatus('Take the darts out','warn');}
+    return;
+  }
+  if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;CV.vd=[];
     if(csTest()){csTakeout();return;}
@@ -3714,6 +3727,7 @@ function viewPlay(){
       <div class="lrow soonrow" aria-disabled="true">${ico('target')}<div><b>Shanghai and guided games</b><small>The board shows you where to aim. Plus.</small></div><span class="soonb">Coming soon</span></div>
     </div></section>
     <section class="blk"><h3>Practice</h3><div class="lrows">
+      ${row('pgpick','free','play','Free practice','Just throw. Score each visit, no game rules')}
       ${row('train','solo','target','Solo 501','One leg on your own. How many darts does it take?')}
       ${row('train','checkout','play','Checkout practice','Ten random finishes, nine darts at each')}
     </div></section>
@@ -4143,6 +4157,19 @@ function cueTick(){
   }
   CUE_PREV=sig;
 }
+/* free practice: three darts in, call the score, count 3-2-1 to take them out, then go again */
+function freeTick(){
+  let el=document.getElementById('fcd');
+  const on=S.screen==='game'&&S.g&&S.g.pg==='free'&&S.mode==='cam'&&S.legs&&S.legs.length&&leg().winner==null&&!S.calib&&S.await&&S.cur.length;
+  if(!on){S.freeAt=0;if(el)el.remove();return;}
+  const tot=S.cur.reduce((a,d)=>a+(d.v||0),0);
+  if(!S.freeAt){S.freeAt=Date.now();try{say(numWords(tot)+(tot>=100?'!':'.'),{rate:tot>=100?.85:.98});if(tot>=140)cheer(1);}catch(e){}}
+  const left=Math.max(0,3-Math.floor((Date.now()-S.freeAt)/1000));
+  if(!el){el=document.createElement('div');el.id='fcd';document.body.appendChild(el);}
+  const h=`<b>${tot}</b><span>Take the darts out</span><i>${left||'Go'}</i>`;if(el.innerHTML!==h)el.innerHTML=h;
+  if(Date.now()-S.freeAt>=3000){S.freeAt=0;el.remove();try{pgCommit();render();}catch(e){logErr('free',e);}}
+}
+setInterval(()=>{try{freeTick();}catch(e){}},250);
 function olTick(){
   if(!olOn()||!OL.ch||S.screen!=='game'||!S.legs.length)return;
   const vc=olVisits();
@@ -4461,6 +4488,7 @@ const PGDEF={
   atc:{name:'Around the clock',min:1,max:4,blurb:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.'},
   one21:{name:'121',min:1,max:1,blurb:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?'},
   killer:{name:'Killer',min:2,max:10,blurb:'Claim a number, hit your own double to become a Killer, then hit other players’ doubles to take their three lives. Last one standing wins.'},
+  free:{name:'Free practice',min:1,max:1,blurb:'No rules, just throwing. Calibrate, throw three darts and it shows your score, then counts you down to take the darts out. Then go again.'},
   bobs:{name:'Bob’s 27',min:1,max:1,blurb:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.'}
 };
 const cl=o=>JSON.parse(JSON.stringify(o));
@@ -4525,6 +4553,14 @@ const PGM={
           if(st.sc<=0){st.over=true;st.win=0;}else if(st.r>20){st.done=true;st.win=0;}}}
       return st;},
     winner:st=>st.win
+  },
+  free:{
+    init:()=>({n:0,sum:0,last:[],lastT:0,best:0,c100:0,c140:0,c180:0,win:-1,stop:false}),
+    apply(st,p,ds){st=cl(st);st.stop=false;
+      if(ds.length){const t=ds.reduce((a,d)=>a+(d.v||0),0);st.n++;st.sum+=t;st.last=ds.map(d=>({s:d.s,m:d.m,v:d.v||0}));st.lastT=t;st.best=Math.max(st.best,t);
+        if(t>=180)st.c180++;else if(t>=140)st.c140++;else if(t>=100)st.c100++;}
+      return st;},
+    winner:()=>-1
   }
 };
 function aimWedge(n,ring){
@@ -4565,6 +4601,7 @@ function pgCommit(){
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
+  if(S.g.pg==='free'&&S.mode==='cam')S.freeClear=Date.now();
   const st=pgFold(false),w=PGM[S.g.pg].winner(st);
   if(S.g.pg==='killer'){
     const b=pgFoldBefore(),nm=firstName(S.g.names[p]);
@@ -4614,6 +4651,10 @@ function pgCards(){
       return card(i,st.num[i]?'D'+st.num[i]:'?',st.lives[i]>0&&st.phase==='play'?'':'',sub);}).join('')}</div>${a.text?`<div class="kaim ${a.hl[0]?a.hl[0].cls:''}">${esc(a.text)}${a.chips?`<div class="kchips">${a.chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}</div>`:''}`;}
   if(g==='atc')return `<div class="sc4 n${Math.min(n,4)}">${ns.map((_,i)=>{const t=st.t[i];const dots=[...Array(21)].map((_,k)=>`<i class="${k+1<t?'h':k+1===t?'c':''}"></i>`).join('');
     return card(i,t>21?'✓':t===21?'Bull':t,'',`<span>${st.d[i]} darts · ${st.h[i]} hit</span><span class="atcd">${dots}</span>`);}).join('')}</div>`;
+  if(g==='free'){const cs=S.cur.reduce((a,d)=>a+(d.v||0),0),live=S.cur.length>0,tot=live?cs:st.lastT,ds=live?S.cur:st.last;
+    const lab=d=>d.s===0?'Miss':d.s===25?(d.m===2?'DB':'25'):(d.m===3?'T':d.m===2?'D':'')+d.s;
+    const avg=st.n?(st.sum/st.n).toFixed(1):'–';
+    return `<div class="sc4 n1">${card(0,st.n||live?tot:'–',`<i title="Visits">${st.n}</i>`,`<span style="display:block">${ds.length?ds.map(lab).join(' · ')+' = '+tot:'Throw three darts'}</span><span style="display:block">Average ${avg} · Best ${st.best||'–'} · 100+ ${st.c100+st.c140+st.c180} · 180s ${st.c180}</span>`)}</div>`;}
   if(g==='one21'){const left=Math.max(0,9-st.used),hearts=[0,1,2].map(k=>`<i class="${k<st.lives?'':'x'}">♥</i>`).join('');
     return `<div class="sc4 n1">${card(0,st.rem,`<i title="Best">${st.best||'–'}</i>`,`<span>Target ${st.tgt} · ${left} dart${left===1?'':'s'} left · <span class="hrt">${hearts}</span></span>`)}</div>`;}
   const tv=bobTv(Math.min(st.r,20)),lab=st.r<20?'D'+tv:'DB';
