@@ -2099,6 +2099,16 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .vtlog{display:grid;gap:6px}.vtlog div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
 .vtlog span{font-size:12px;color:#8091ab}.vtlog em{font-style:normal;color:#9fb0c8;font-size:13px}
 .vtlog .ok em{color:#8fe3b0;font-weight:800}.vtlog .mu em{color:#ffb74d}
+#fillg{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 430px);transform:translateX(-50%);z-index:9996;width:min(78vw,280px);padding:8px 12px 9px;border-radius:14px;background:rgba(10,22,50,.9);border:1px solid rgba(110,160,255,.35);box-shadow:0 8px 22px rgba(0,0,0,.45);color:#fff;font-family:var(--fu,inherit);cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#fillg .fgh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#fillg .fgh small{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8fb0e6}
+#fillg .fgh b{font-size:20px;font-weight:800;line-height:1}
+#fillg .fgbar{position:relative;height:5px;margin:7px 0 6px;border-radius:3px;background:rgba(255,255,255,.16)}
+#fillg .fgbar i{display:block;height:100%;border-radius:3px;background:#ffb020}
+#fillg .fgbar u{position:absolute;left:80%;top:-3px;width:2px;height:11px;border-radius:1px;background:#fff;opacity:.85}
+#fillg span{display:block;font-size:12px;font-weight:600;line-height:1.25;color:#b4c8ee}
+#fillg.ok .fgbar i{background:#9bd84e}#fillg.good .fgbar i{background:#2fd27a}#fillg.good span,#fillg.good .fgh b{color:#7ee0a8}#fillg.low .fgh b{color:#ffcf6b}#fillg.cut .fgh b{color:#ff8a8a}#fillg.cut .fgbar i{background:#ff5c5c}
+@media (orientation:landscape) and (max-height:540px){#fillg{top:76px;left:28%}}
 </style>
 
 <script>
@@ -2696,7 +2706,7 @@ const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return nu
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
   try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
-  S.rv=null;S.mhp=null;S.mfix=null;LASTDARTS=-1;
+  S.rv=null;S.mhp=null;S.mfix=null;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
   if(!g0.training&&!g0.league&&!g0.rr)rememberNames((g0.names||[]).filter((n,i)=>!(g0.bots&&g0.bots[i])));
@@ -2728,6 +2738,35 @@ function armClear(){
     else if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null)setTimeout(()=>{try{if(!S.freeClear&&!S.cur.length&&!isBot(curP()))say('Step up',{rate:1});}catch(x){}},500);
   }catch(e){S.freeClear=0;}
 }
+/* where the camera is: how squashed the board looks (1 = straight on), how far off to one side, how many pixels a mm is, and how much of the picture the board fills */
+function viewInfo(){
+  try{
+    if(!CV.Hbi||!CV.src)return null;
+    const P=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2,q=applyH(CV.Hbi,170*Math.cos(a),170*Math.sin(a));P.push(q);}
+    let mx=0,my=0;for(const q of P){mx+=q[0];my+=q[1];}mx/=P.length;my/=P.length;
+    let sxx=0,syy=0,sxy=0;for(const q of P){const x=q[0]-mx,y=q[1]-my;sxx+=x*x;syy+=y*y;sxy+=x*y;}
+    const t=sxx+syy,d=Math.sqrt(Math.max(0,((sxx-syy)/2)**2+sxy*sxy)),l1=t/2+d,l2=t/2-d;
+    const a=Math.sqrt(l1/P.length*2),b=Math.sqrt(Math.max(0,l2)/P.length*2),th=.5*Math.atan2(2*sxy,sxx-syy);
+    const ratio=b/a,minor=((th*180/Math.PI+90)%180+180)%180;
+    const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
+    const r2=v=>Math.round(v*100)/100;
+    return{ratio:r2(ratio),tilt:Math.round(Math.acos(Math.min(1,ratio))*180/Math.PI),side:Math.round(minor),ppm:r2(a/170),fill:r2(Math.max(bw/CV.src.w,bh/CV.src.h)),cut:(Math.min(...xs)<-.01*CV.src.w||Math.max(...xs)>1.01*CV.src.w||Math.min(...ys)<-.01*CV.src.h||Math.max(...ys)>1.01*CV.src.h)?1:0,frame:[CV.src.w,CV.src.h]};
+  }catch(e){return null;}
+}
+/* board-size guide: after lining up, say how much of the picture the board fills (Dartsmind's is about 80%), with a bar and what to do */
+function fillGuideTick(){
+  let el=document.getElementById('fillg');
+  const on=S.screen==='game'&&S.mode==='cam'&&S.fillAt&&Date.now()-S.fillAt<(S.fillGood?4500:22000)&&!S.fillOff&&CV.Hbi&&!S.calib&&!S.cur.length&&S.fix==null&&!S.menu&&!S.walk;
+  if(!on){if(el)el.remove();return;}
+  const v=viewInfo();if(!v)return;
+  const f=Math.max(0,Math.min(100,Math.round(v.fill*100))),k=v.cut?'cut':f>=80?'good':f>=65?'ok':'low';
+  S.fillGood=k==='good';
+  const msg=k==='cut'?'Edge cut off. Move back a little.':k==='good'?'Great. Aim for 80% or more.':k==='ok'?'A bit closer gives sharper darts.':'Move closer or zoom in, then line up again.';
+  const h=`<div class="fgh"><small>Board size</small><b>${f}%</b></div><div class="fgbar"><i style="width:${f}%"></i><u></u></div><span>${msg}</span>`;
+  if(!el){el=document.createElement('div');el.id='fillg';document.body.appendChild(el);el.addEventListener('click',()=>{S.fillOff=true;el.remove();});}
+  el.className=k;if(el.innerHTML!==h)el.innerHTML=h;
+}
+setInterval(()=>{try{fillGuideTick();}catch(e){}},700);
 /* every camera dart (right or later corrected) is logged with where the camera put the tip, so ring-edge errors can be measured from ALL darts, not only the ones that were fixed */
 function dartLog(darts){
   try{
@@ -3516,7 +3555,7 @@ function saveCal(){
   }catch(e){logErr('callog',e);}
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
   if(S.screen==='camsetup'&&S.cs){const a=CAL.auto;S.cs.cal={ok:!!(a&&a.pts),rms:a&&a.rms,fail:a&&a.fail,taps:CAL.taps,small:calQuality()};S.cs.step=3;S.cs.darts=[];}
-  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.shakeAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;CAL=null;lockCamera();
+  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.shakeAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;CAL=null;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;lockCamera();
 }
 
 /* ---------- views ---------- */
@@ -6945,11 +6984,16 @@ function camHelp(){
   return `<div class="camhelp"><b>${title}</b><p>${how}</p><div class="row tight">${framed||inApp?`<a class="btn go" href="${SITE_URL}" target="_blank" rel="noopener">Open in ${ios?'Safari':'browser'}</a>`:''}<button data-a="retrycam">Try again</button></div></div>`;
 }
 let camFloatRaf=0;
+addEventListener('scroll',()=>{try{if(CV.wrap&&CV.wrap.parentNode===document.body)camFloatPlace();}catch(e){}},{passive:true});
+addEventListener('resize',()=>{try{if(CV.wrap&&CV.wrap.parentNode===document.body)camFloatPlace();}catch(e){}});
 function camFloatPlace(){
   const sl=document.getElementById('camslot'),w=CV.wrap;
-  if(!sl||w.parentNode!==document.body){camFloatRaf=0;return;}
+  if(w.parentNode!==document.body){camFloatRaf=0;return;}
+  /* the placeholder is gone (page changed): never leave the picture hanging over the next page */
+  if(!sl){camFloatRaf=0;w.remove();return;}
   const r=sl.getBoundingClientRect();
-  Object.assign(w.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'10',aspectRatio:'auto'});
+  /* anchored to the page, not the window, so it scrolls with the page even when the phone pauses animation frames during a scroll */
+  Object.assign(w.style,{position:'absolute',left:(r.left+scrollX)+'px',top:(r.top+scrollY)+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'10',aspectRatio:'auto'});
   if(!camFloatRaf)camFloatRaf=requestAnimationFrame(()=>{camFloatRaf=0;camFloatPlace();});
 }
 function camView(stage){
