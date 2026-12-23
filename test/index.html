@@ -2876,6 +2876,7 @@ function tick(){
   /* slow phone: process a smaller picture so it keeps up */
   const dt=performance.now()-t0;CV.dt=(CV.dt||dt)*.9+dt*.1;CV.dtN=(CV.dtN||0)+1;
   if(CV.dtN>30&&CV.dt>65&&(CV.procW||640)>480){CV.procW=480;CV.dtN=0;const v=CV.video;CV.src=null;setSource(v,v.videoWidth,v.videoHeight,'live');}
+  else if(CV.dtN>90&&CV.dt>85&&(CV.procW||640)<=480&&hdWanted()&&CV.src&&Math.max(CV.src.w,CV.src.h)>=1500)hdFallback();
 }
 function tickInner(){
   const v=CV.video;
@@ -3004,6 +3005,14 @@ function hdRefine(det,pref){
   }catch(e){}
 }
 /* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
+/* 1080p is the default on every phone; a player can pick Standard, and a phone that can't keep up drops back to 720p by itself */
+const hdWanted=()=>store.get('darts-hd')!=='0'&&!store.get('darts-hd-slow');
+function hdFallback(){
+  store.set('darts-hd-slow','1');
+  try{toast('This phone is struggling at 1080p, switching to 720p');}catch(e){}
+  try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;CV.dtN=0;startCamera();
+}
 function hdActive(){return !!(CV.src&&CV.src.kind==='live'&&CV.s&&CV.s<.8);}
 function hdTake(){
   if(!hdActive()){CV.hdSnap=null;CV.hdPrev=null;return;}
@@ -3196,7 +3205,7 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
-    const ori=store.get('darts-cam-orient')||'auto',hdc=store.get('darts-hd')==='1',v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
+    const ori=store.get('darts-cam-orient')||'auto',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -6926,7 +6935,7 @@ function camChooser(){
   const opts=[];
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
-  const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p><div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(store.get('darts-hd')==='1'?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail films at 1080p so each dart is placed more exactly. It needs a newer phone and lining up once more.</p>`;
+  const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p><div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(hdWanted()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail (the default) films at 1080p so each dart is placed more exactly. Phones that can’t keep up drop back to 720p on their own.${CV.src&&CV.src.kind==='live'?` Camera now: <b>${CV.src.w}×${CV.src.h}</b>.`:''}</p>`;
   let zoomUI='';
   if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
     zoomUI=`<div class="zrow" role="group" aria-label="Zoom"><button data-a="camzoomd" data-v="-1" aria-label="Zoom out"${cur<=zc.min+.01?' disabled':''}>−</button><b>${cur.toFixed(1)}×</b><button data-a="camzoomd" data-v="1" aria-label="Zoom in"${cur>=zc.max-.01?' disabled':''}>+</button></div><div class="seg" style="margin:8px 0">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div>
@@ -7559,7 +7568,7 @@ app.addEventListener('click',e=>{
     case 'camgo':CV.err='';startCamera();break;
     case 'camzoom':setZoom(+v);return;
     case 'camzoomd':setZoom((CV.zoom||1)+(+v)*.25);return;
-    case 'camhd':store.set('darts-hd',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;startCamera();break;
+    case 'camhd':store.set('darts-hd',v);if(v==='1')store.set('darts-hd-slow',null);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;startCamera();break;
     case 'camori':store.set('darts-cam-orient',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
@@ -7633,8 +7642,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <style>#testtag{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:1px 10px 2px;font:800 10px/14px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#c62828;border-radius:0 0 9px 9px;pointer-events:none}</style>
-<div id="testtag">TEST BUILD · ADMINS ONLY · live 9cf03cf</div>
-<script>window.DAS_TEST="live 9cf03cf";
+<div id="testtag">TEST BUILD · ADMINS ONLY · dev 1080p 6298faf</div>
+<script>window.DAS_TEST="dev 1080p 6298faf";
 (function(){var t0=Date.now(),go=function(){location.replace("../");},iv=setInterval(function(){
  try{
   var d=window.__das;
