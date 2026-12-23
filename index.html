@@ -2907,7 +2907,7 @@ function settled(g){
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
   const blob=new Uint8Array(CV.PW*CV.PH);let bn=0;for(const p of det.comp)if(D[p]){blob[p]=1;bn++;}
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
-  addDart(sc.s,sc.m);
+  addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
   if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.sid=saveSample(sc,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
@@ -3107,6 +3107,11 @@ function calAutoRun(){
 }
 function calAnimate(){if(!CAL||CAL.state!=='lock')return;drawCal();if(performance.now()-CAL.anim<1300)requestAnimationFrame(calAnimate);}
 function sndDing(){const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.02;osc(c,o,'sine',1046,t,.5,.32);osc(c,o,'sine',1568,t+.12,.7,.28);osc(c,o,'triangle',2093,t+.12,.35,.06);}
+/* a soft "thunk" for each dart the camera reads (a sound effect, not a recording); it plays through the speaker and is picked up in highlight clips */
+function sndThunk(){if(!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;
+  osc(c,o,'sine',190,t,.17,.3,58);
+  try{const n=Math.floor(c.sampleRate*.05),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+    const sr=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;g.gain.value=.45;sr.buffer=b;sr.connect(f);f.connect(g);g.connect(o);sr.start(t);}catch(e){}}
 function sndBuzz(){const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.02;osc(c,o,'square',150,t,.42,.18,120,900);osc(c,o,'sawtooth',96,t,.42,.1,80,700);}
 const CAL_NAMES=['the middle of 20 (top)','the middle of 6 (right)','the middle of 3 (bottom)','the middle of 11 (left)'];
 function drawCal(){
@@ -6042,9 +6047,9 @@ function drawBugCanvas(x,W,H){
     rr(x,X+w-tw,cy,tw,32*k,6*k);x.fillStyle='#ffd23f';x.fill();x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.fillText(cap.toUpperCase(),X+w-tw/2,cy+16*k);}
 }
 /* ---------- highlight outro: plays over the end of a 180, big finish or nine-darter clip ---------- */
-const OUTRO_MS=3200;
+const OUTRO_MS=3200,HL_HOLD=3200;   /* seconds of replay (zoomed in on the darts) before the title card, in ms */
 function drawOutro(x,W,H){
-  const o=REC.outro;if(!o)return;const t=(performance.now()-o.t0)/1000;if(t>OUTRO_MS/1000){REC.outro=null;return;}
+  const o=REC.outro;if(!o)return;const t=(performance.now()-o.t0)/1000;if(t>OUTRO_MS/1000){REC.outro=null;REC.zoom=null;return;}
   const ease=v=>1-Math.pow(1-Math.max(0,Math.min(1,v)),3),fadeIn=ease(t/.35),fadeOut=1-ease((t-2.75)/.45);
   x.save();x.globalAlpha=Math.min(fadeIn,fadeOut);
   /* smoky navy backdrop, drifting */
@@ -6077,14 +6082,42 @@ function startOutro(hl,v){
   REC.outro={t0:performance.now(),big,who:isBot(v.p)?plainName(nm):nm,sub:hl.slug==='180'?'One hundred and eighty':hl.slug==='nine-darter'?'Perfection':hl.slug==='big-score'?'Big score':`${v.total} checkout`};
 }
 
+/* big moments (a 180, a 140+, a checkout): once the last dart lands, ease in on where the darts are and hold there for the replay */
+function zoomWatch(el,sw,sh,B){
+  const now=performance.now();let z=REC.zoom;
+  if(z&&now-z.t0>14000){REC.zoom=z=null;}
+  if(z){if(S.cur.length&&z.snap){try{z.snap.getContext('2d').drawImage(el,0,0,sw,sh);}catch(e){}}return;}
+  if(!S.cur.length||!CV.Hbi||!S.g||S.g.pg||!REC.live.some(q=>q.kind==='hl'))return;
+  const p=curP();if(isBot(p))return;
+  const key=S.legs.length+':'+leg().visits.length;if(REC.zoomKey===key)return;
+  const tot=curSum(),out=remOf(p)-tot===0,big=S.cur.length===3&&tot>=140;
+  if(!out&&!big)return;
+  const k=sw/(CV.src.w||sw),pts=S.cur.map(dartPos).filter(Boolean).map(q=>applyH(CV.Hbi,q[0],q[1])).map(q=>[q[0]*k,q[1]*k]);
+  if(!pts.length)return;
+  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2,span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),B.w*.06);
+  const zz=Math.max(1.8,Math.min(3.4,B.w*.5/span));
+  const snap=document.createElement('canvas');snap.width=sw;snap.height=sh;try{snap.getContext('2d').drawImage(el,0,0,sw,sh);}catch(e){return;}
+  REC.zoomKey=key;REC.zoom={t0:now+800,cx,cy,z:zz,snap};
+}
 function recFrame(){
   const c=REC.cv,x=REC.cx,W=c.width,H=c.height;
   x.fillStyle='#000';x.fillRect(0,0,W,H);
   const el=linkPlayerCam()&&S.view!=='board'?LINK.pvideo:CV.src&&S.mode==='cam'?CV.src.el:null;
-  if(el&&(el.videoWidth||el.naturalWidth)){const sw=el.videoWidth||el.naturalWidth,sh=el.videoHeight||el.naturalHeight;if(W<=H*1.1&&sh>sw){/* portrait phone: square crop centred on the board, no black bars */
-    let cy=sh/2;try{if(CV.cal&&CV.cal.pts&&CV.cal.pts.length){const kk=sh/CV.cal.h;cy=CV.cal.pts.reduce((a,q)=>a+q[1],0)/CV.cal.pts.length*kk;}}catch(e){}
-    const top=W*SQ_TOP,bh=H-top-W*SQ_BOT,ch=sw*bh/W,sy=Math.max(0,Math.min(sh-ch,cy-ch/2));x.drawImage(el,0,sy,sw,ch,0,top,W,bh);}
-  else{const sc=Math.min(W/sw,H/sh);x.drawImage(el,(W-sw*sc)/2,(H-sh*sc)/2,sw*sc,sh*sc);}}
+  if(el&&(el.videoWidth||el.naturalWidth)){
+    const sw=el.videoWidth||el.naturalWidth,sh=el.videoHeight||el.naturalHeight;
+    let B,Dr;
+    if(W<=H*1.1&&sh>sw){/* portrait phone: crop centred on the board, no black bars */
+      let cy=sh/2;try{if(CV.cal&&CV.cal.pts&&CV.cal.pts.length){const kk=sh/CV.cal.h;cy=CV.cal.pts.reduce((a,q)=>a+q[1],0)/CV.cal.pts.length*kk;}}catch(e){}
+      const top=W*SQ_TOP,bh=H-top-W*SQ_BOT,ch=sw*bh/W,sy=Math.max(0,Math.min(sh-ch,cy-ch/2));B={x:0,y:sy,w:sw,h:ch};Dr={x:0,y:top,w:W,h:bh};}
+    else{const sc=Math.min(W/sw,H/sh);B={x:0,y:0,w:sw,h:sh};Dr={x:(W-sw*sc)/2,y:(H-sh*sc)/2,w:sw*sc,h:sh*sc};}
+    let src=el;
+    try{zoomWatch(el,sw,sh,B);}catch(e){}
+    const z=REC.zoom;
+    if(z&&z.snap){src=z.snap;
+      const e=Math.max(0,Math.min(1,(performance.now()-z.t0)/900)),ee=1-Math.pow(1-e,3),k=1+(z.z-1)*ee,nw=B.w/k,nh=B.h/k;
+      let cx=(B.x+B.w/2)+(z.cx-(B.x+B.w/2))*ee,cy2=(B.y+B.h/2)+(z.cy-(B.y+B.h/2))*ee;
+      cx=Math.max(nw/2,Math.min(sw-nw/2,cx));cy2=Math.max(nh/2,Math.min(sh-nh/2,cy2));B={x:cx-nw/2,y:cy2-nh/2,w:nw,h:nh};}
+    x.drawImage(src,B.x,B.y,B.w,B.h,Dr.x,Dr.y,Dr.w,Dr.h);}
   else{
     const key=JSON.stringify(S.cur.map(d=>[d.s,d.m,d.bx|0,d.by|0]));
     if(key!==REC.boardKey){REC.boardKey=key;const im=new Image();im.onload=()=>{REC.boardImg=im;};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(miniBoard(null,S.cur.map(dartPos)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" '));}
@@ -6199,7 +6232,7 @@ function autoRec(){
     if(prev){
       const[pl]=prev.split(':').map(Number),lg=S.legs[pl-1],v=lg&&lg.visits[lg.visits.length-1],hl=visitHighlight(lg,v),r=REC.hl;REC.hl=null;
       if(!r&&v&&!isBot(v.p)&&(v.checkout||v.total>=140)){try{logCal('report','Highlight missed: visit '+v.total+(v.checkout?' checkout':'')+' had no recorder running',0,{total:v.total,rec:REC.live.map(q=>q.kind),stream:!!REC.stream,mime:REC.mime});}catch(e){}}
-      if(r){if(hl){r.keep=true;Object.assign(r.meta,hl);setTimeout(()=>startOutro(hl,v),1300);}setTimeout(()=>{endRec(r);if(!REC.hl&&!over)REC.hl=newRec('hl',{},4e6);},hl?1300+OUTRO_MS+150:0);}
+      if(r){if(hl){r.keep=true;Object.assign(r.meta,hl);setTimeout(()=>startOutro(hl,v),HL_HOLD);}setTimeout(()=>{endRec(r);if(!REC.hl&&!over)REC.hl=newRec('hl',{},4e6);},hl?HL_HOLD+OUTRO_MS+150:0);}
       else if(!over)REC.hl=newRec('hl',{},4e6);
       return;
     }
