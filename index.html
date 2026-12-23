@@ -4781,8 +4781,10 @@ const SUPA_URL='https://ofndlkoqyhthvakkqelk.supabase.co',SUPA_KEY='sb_publishab
 const CLOUD={sb:null,user:null,profile:null,friends:[],requests:[],friendEntries:[],cloudClips:[],msg:'',busy:false,tab:'login',search:[],online:true};
 function cloudLoad(){
   if(window.supabase)return cloudInit();
-  const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
-  sc.onload=cloudInit;sc.onerror=()=>{CLOUD.online=false;};document.head.appendChild(sc);
+  /* our own copy first (some mobile networks and filters block third-party hosts), the CDN only as a backup */
+  const srcs=['supabase.js','https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
+  const next=i=>{if(i>=srcs.length){CLOUD.online=false;render();return;}const sc=document.createElement('script');sc.src=srcs[i];sc.onload=()=>{if(window.supabase)cloudInit();else next(i+1);};sc.onerror=()=>{sc.remove();next(i+1);};document.head.appendChild(sc);};
+  next(0);
 }
 
 /* remote "clear everything": when the admin resets the app's data, every device clears its own copy once */
