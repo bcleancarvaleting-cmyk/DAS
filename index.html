@@ -2063,6 +2063,11 @@ html body.pol #app .adm .atabs button{flex:1 1 auto;padding:0 10px;min-height:40
 .ccimg{display:block;width:100%;padding:0!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;min-height:0!important}
 .ccimg img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}.ccimg.none{padding:30px 0!important;text-align:center;font-size:12px;opacity:.6}
 .ccm{display:grid;gap:2px;padding:8px 10px}.ccm b i{font-style:normal;opacity:.55;margin:0 3px}.ccm span{font-weight:800;color:#FFB74D;font-size:13px}.ccm small{opacity:.65;font-size:11.5px}
+/* the phone holder covers the bottom of the screen: keep pop-ups and prompts at the top during a game */
+body[data-page=game] #lastfix,body[data-page=game] #arem{bottom:auto;top:calc(env(safe-area-inset-top) + 188px)}
+body[data-page=game] #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 190px);transform:translate(-50%,-30px)}
+body[data-page=game] #toast.on,body[data-page=game] #toast.show{transform:translate(-50%,0)}
+@media (orientation:landscape) and (max-height:540px){body[data-page=game] #lastfix,body[data-page=game] #arem{top:72px;left:28%}}
 </style>
 
 <script>
@@ -6647,9 +6652,9 @@ function viewGamePhone(top,pad,tabs){
   return `${top}<div class="gphone ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
+    ${ctl}
     <div class="gtabs">${tabs}</div>
     <div class="mstage stage gst">${stage}</div>
-    ${ctl}
     ${cam||bot?'':`<div class="gpad">${pad}</div>`}
   </div>${overlay()}`;
 }
