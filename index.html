@@ -4204,12 +4204,12 @@ function reopenLast(){
   const lf=S.lastFix;if(!lf||S.screen!=='game'||S.cur.length)return;
   cancelBot();vCancel();
   const L=leg();let v=null;
-  while(L.visits.length){const x=L.visits[L.visits.length-1];if(isBot(x.p)){L.visits.pop();continue;}v=x;break;}
+  while(L.visits.length){const x=L.visits[L.visits.length-1];if(isBot(x.p)||x.skip){L.visits.pop();continue;}v=x;break;}
   if(!v||!v.darts||v.checkout)return;
   L.visits.pop();L.winner=null;
   S.cur=v.darts.map(d=>({...d}));S.mult=1;S.typed='';S.lastFix=null;
-  S.await=!!evalDarts(S.cur,remOf(curP()));CV.ref=null;
-  toast('Tap a dart to correct it, then Next');
+  S.await=S.g.pg?pgStop():!!evalDarts(S.cur,remOf(curP()));CV.ref=null;S.freeAt=0;S.freeSig=null;
+  toast('Tap a dart to correct it');
 }
 document.addEventListener('pointerdown',e=>{if(S.remT0&&e.target.closest&&!e.target.closest('#arem')===false)return;if(S.remT0){S.noRem=S.matchId;S.autoRem=0;}},true);
 setInterval(()=>{try{lastFixTick();
@@ -4804,6 +4804,8 @@ function pgCommit(){
   if(S.g.pg==='one21'&&st.stop&&!st.over){const lastOk=st.best&&st.tgt-1===st.best&&st.used===0&&st.rem===st.tgt;if(lastOk){showFlash('Checked out '+st.best,1);say('Game shot!');cheer(1);}}
   if(w>=0&&S.g.pg==='killer'){say(firstName(S.g.names[w])+' wins!',{rate:.9});}
   if(w>=0){leg().winner=w;cheer(2);if(S.g.pg==='cricket'||S.g.pg==='atc'){say('Game shot, and the match!',{rate:.9});say(firstName(S.g.names[w])+'!',{rate:.9});}celebrate(S.g.pg==='cricket'||S.g.pg==='atc'?'Game shot':'Done','','#2fd27a');}
+  /* same "Wrong? Fix it" pill the X01 games have, so a visit can still be corrected after it saves */
+  if(S.mode==='cam'&&!isBot(p)&&w<0&&!(S.g&&S.g.online)){try{const ds=darts.filter(d=>!d.ms&&!d.bo);S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:darts.map(d=>label(d)).join(' · ')+' = '+darts.reduce((a,d)=>a+(d.v||0),0)};}catch(e){}}
 }
 function pgFoldBefore(){const M=PGM[S.g.pg];let st=M.init(np());const vs=leg().visits.slice(0,-1);for(const l of S.legs)for(const v of (l===leg()?vs:l.visits))st=M.apply(st,v.p,v.darts||[]);return st;}
 function pgUndo(){
