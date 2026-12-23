@@ -2133,12 +2133,12 @@ function solveH(src,dst){
 }
 function applyH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];}
 /* Measured on real games (Dec 2026): the detected tip lands about 2 mm too far from the bull, which flips darts sitting on a ring wire (T20 read as 20, doubles read as miss). Pull it back in. */
-const TIP_PULL=2.2;
+const tipPull=()=>{try{return JSON.parse(localStorage.getItem('darts-pull'))==='0'?0:2.2;}catch(e){return 2.2;}};
 function tipAdj(det){
   /* a dart that is in the board never has its point off the board: if the 'tip' is outside the double but the other end of the blob is inside, that other end is the point (we picked the flight) */
   if(det.alt&&Math.hypot(det.bx,det.by)>RING.do+4){const q=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);
     if(Math.hypot(q[0],q[1])<=RING.do-1){det.px=det.alt[0];det.py=det.alt[1];det.vx=det.px/CV.s;det.vy=det.py/CV.s;det.bx=q[0];det.by=q[1];det.altUsed=1;}}
-  const r=Math.hypot(det.bx,det.by);if(r>TIP_PULL+8){const k=(r-TIP_PULL)/r;det.bx*=k;det.by*=k;}}
+  const P=tipPull(),r=Math.hypot(det.bx,det.by);if(P>0&&r>P+8){const k=(r-P)/r;det.bx*=k;det.by*=k;}}
 /* D: Uint8Array change mask (PW x PH). Returns tip in processing pixels or null. */
 function findTip(D,PW,PH,minPx,mergeR,prefer){
   const n=D.length,E=new Uint8Array(n);
@@ -2696,7 +2696,7 @@ const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return nu
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
   try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
-  S.rv=null;S.mhp=null;S.mfix=null;LASTDARTS=-1;
+  S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
   if(!g0.training&&!g0.league&&!g0.rr)rememberNames((g0.names||[]).filter((n,i)=>!(g0.bots&&g0.bots[i])));
@@ -2751,7 +2751,7 @@ function dartLogFlush(){
   try{
     const q=store.get('darts-dlog')||[];if(!q.length)return;
     store.set('darts-dlog',[]);
-    logCal('fusion','Dart log: '+q.length+' darts',null,{dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:TIP_PULL});
+    logCal('fusion','Dart log: '+q.length+' darts',null,{dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:tipPull()});
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')dartLogFlush();});
@@ -3114,6 +3114,8 @@ function settled0(g){
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
   tipAdj(det);
+  /* the same spot the player already said was NOT a dart this game: ignore it */
+  if(S.ghosts&&S.ghosts.some(q=>Date.now()-q.t<3600000&&Math.hypot(q.x-det.bx,q.y-det.by)<3)){CV.ghostSkips=(CV.ghostSkips||0)+1;idleStatus();return;}
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
@@ -4640,7 +4642,7 @@ function viewAdmin(){
   if(T==='set'&&!ADM.fl&&!ADM.flB){ADM.flB=true;CLOUD.sb.rpc('das_admin_flags').then(r=>{ADM.fl=r.data||{};ADM.flB=false;render();});}
   if(T==='set'){const fl=ADM.fl||{},sw=(k,t,d)=>`<button class="swrow ${fl[k]?'on':''}" data-a="admflag" data-v="${k}"><span><b>${t}</b><small>${d}</small></span><i>${fl[k]?'ON':'OFF'}</i></button>`;body=`<section class="blk"><div class="bhead"><h3>Homepage numbers</h3></div><p class="note">Show live numbers to visitors when they look good. Both are off until you switch them on.</p>${sw('home_stats','Show the numbers','Players registered, online now, darts thrown')}${sw('home_acc','Show accuracy','Adds the % accuracy tile (needs the numbers on)')}</section>`+body;}
   if(T==='set'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show under Players, then Reviews.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
-  if(T==='set'&&CLOUD.isAdmin){body=`<section class="blk"><div class="bhead"><h3>Labs</h3><small class="dim">Admins only</small></div><p class="note">Try new ideas here before players ever see them.</p><button class="go" data-a="vtopen">Voice command test game</button></section>`+body;}
+  if(T==='set'&&CLOUD.isAdmin){body=`<section class="blk"><div class="bhead"><h3>Labs</h3><small class="dim">Admins only</small></div><p class="note">Try new ideas here before players ever see them.</p><p class="note" style="margin-top:10px"><b>Tip pull toward the bull</b> (the app moves every dart 2.2 mm toward the bull). Try Off for a few games and compare accuracy.</p><div class="seg" role="group" aria-label="Tip pull">${[['2','On (2.2 mm)'],['0','Off']].map(([k,t])=>`<button data-a="tpull" data-v="${k}" class="${(store.get('darts-pull')==='0'?'0':'2')===k?'on':''}">${t}</button>`).join('')}</div><button class="go" data-a="vtopen">Voice command test game</button></section>`+body;}
   if(T==='set'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
       <p class="note">${cv.on?'<b>The cover page is ON.</b> Visitors only see the “Beta opening soon” page. Open the app with your access link below.':'<b>The cover page is off.</b> Everyone can use the app.'}</p>
@@ -6886,6 +6888,9 @@ function panels(){
 function fixApply(a,v){
       const k=S.fix,old=S.cur[k];
       if(old){
+        /* remember where the camera was badly wrong (over 20 mm, or "not a dart") so the same spot isn't read as a dart again this game */
+        try{if(old.cam&&old.bx!=null){const far=a==='fixdel'||distToBed(old.bx,old.by,a==='fixbull'?25:+v,a==='fixbull'?2:(+v===0?0:S.fixMult))>20;
+          if(far){S.ghosts=(S.ghosts||[]).concat([{x:old.bx,y:old.by,t:Date.now()}]).slice(-12);}}}catch(e){}
         if(old.cam&&!old.fx){CV.acc.c++;camCount('c');}
         try{if(old.cam){const ns=a==='fixdel'?null:(a==='fixbull'?{s:25,m:2}:{s:+v,m:+v===0?0:S.fixMult});logCorrection(old,ns);}}catch(e){}
         const smp=CV.samples.find(x=>x.id===old.sid);
@@ -7371,6 +7376,7 @@ app.addEventListener('click',e=>{
     case 'admtclip':{const t=ADM.td||{},c=[].concat(t.clips_today||[],t.hi_today&&t.hi_today.clip?[t.hi_today.clip]:[]).find(x=>String(x.id)===String(v));if(!c)break;ADM.clipPlay={title:c.title||'Clip',name:`das-${c.id}.${(c.mime||'').includes('mp4')?'mp4':'webm'}`,url:null};
       CLOUD.sb.storage.from('recordings').createSignedUrl(c.path,3600).then(r=>{if(ADM.clipPlay&&ADM.clipPlay.name.includes(String(c.id))){ADM.clipPlay.url=r.data&&r.data.signedUrl||'';if(!ADM.clipPlay.url)toast('Couldn’t open that clip');render();}});break;}
     case 'vtopen':if(!CLOUD.isAdmin)break;S.screen='vtest';break;
+    case 'tpull':if(!CLOUD.isAdmin)break;store.set('darts-pull',v==='0'?'0':'2');break;
     case 'vton':if(!CLOUD.isAdmin)break;if(VT.on)vtStop();else vtStart();break;
     case 'vtdart':{if(!CLOUD.isAdmin)break;if(VT.darts.length<3){const q=VT_DARTS[Math.floor(Math.random()*VT_DARTS.length)];VT.darts.push({l:q[0],v:q[1]});}break;}
     case 'vtcall':{if(!CLOUD.isAdmin)break;VT.callUntil=Date.now()+3500;try{say('One hundred and eighty!');}catch(e){}break;}
@@ -7682,8 +7688,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <style>#testtag{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:1px 10px 2px;font:800 10px/14px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#c62828;border-radius:0 0 9px 9px;pointer-events:none}</style>
-<div id="testtag">TEST BUILD · ADMINS ONLY · dev crops 0ae4552</div>
-<script>window.DAS_TEST="dev crops 0ae4552";
+<div id="testtag">TEST BUILD · ADMINS ONLY · dev ghost e122b27</div>
+<script>window.DAS_TEST="dev ghost e122b27";
 (function(){var t0=Date.now(),go=function(){location.replace("../");},iv=setInterval(function(){
  try{
   var d=window.__das;
