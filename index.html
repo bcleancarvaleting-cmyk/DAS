@@ -2711,13 +2711,24 @@ function doubleTries(from,darts,n,checkout){
   if(at(from))return[n,checkout?1:0];
   return checkout?[1,1]:[0,0];
 }
+/* after a visit is saved: hold the camera off the board only if darts are actually still in it (looking at the latest picture); if it is already clear, carry straight on */
+function armClear(){
+  try{
+    S.freeClear=0;
+    if(S.mode!=='cam'||!CV.empty||!CV.prev||!CV.mask||CV.prev.length!==CV.empty.length){return;}
+    const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
+    const e=diffMap(CV.prev,CV.empty,CV.mask,CV.set.T);
+    if(e.c>=minPx)S.freeClear=Date.now();
+    else if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null)setTimeout(()=>{try{if(!S.freeClear&&!S.cur.length&&!isBot(curP()))say('Step up',{rate:1});}catch(x){}},500);
+  }catch(e){S.freeClear=0;}
+}
 function commit(total,n,bust,checkout,darts){
   const p=curP(),from=remOf(p),[da,dh]=doubleTries(from,darts,n,checkout);
   leg().visits.push({p,from,total:bust?0:total,n,bust,checkout,darts:darts||null,da,dh});
   if(checkout)leg().winner=p;
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
-  if(S.mode==='cam'&&!isBot(p)&&!checkout)S.freeClear=Date.now();
+  if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
     leg().failed=true;
@@ -3016,7 +3027,7 @@ function settled0(g){
   /* visit complete and the board looks like it did before the throw again: the darts are out, so confirm now (no tap, no waiting for a big change) */
   if(S.await&&S.cur.length&&!paused&&CV.empty&&!csTest()&&LINK.role!=='boardcam'){
     let gone=false;try{gone=diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
-    if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}render();return;}
+    if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}S.freeClear=0;idleStatus();render();return;}
   }
   if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
@@ -4253,10 +4264,10 @@ function freeTick(){
       say('Take out your darts',{rate:1.02});
     }catch(x){}
   }
-  const left=Math.max(1,4-Math.floor((Date.now()-S.freeAt)/1000));
+  const left=Math.max(1,6-Math.floor((Date.now()-S.freeAt)/1000));
   if(!el){el=document.createElement('div');el.id='fcd';document.body.appendChild(el);}
   const h=`<b>${bust?'Bust':tot}</b><span>Take out your darts</span><i>${left}</i>`;if(el.innerHTML!==h)el.innerHTML=h;
-  if(Date.now()-S.freeAt>=4000){S.freeAt=0;el.remove();try{confirmVisit();render();}catch(x){logErr('free',x);}}
+  if(Date.now()-S.freeAt>=6000){S.freeAt=0;el.remove();try{confirmVisit();render();}catch(x){logErr('free',x);}}
 }
 setInterval(()=>{try{freeTick();}catch(e){}},250);
 /* ---------- Labs (admins only): voice command test game ---------- */
@@ -4765,7 +4776,7 @@ function pgCommit(){
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
-  if(S.mode==='cam'&&!isBot(p))S.freeClear=Date.now();
+  if(S.mode==='cam'&&!isBot(p))armClear();
   const st=pgFold(false),w=PGM[S.g.pg].winner(st);
   if(S.g.pg==='killer'){
     const b=pgFoldBefore(),nm=firstName(S.g.names[p]);
