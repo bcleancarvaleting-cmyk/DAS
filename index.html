@@ -2004,6 +2004,36 @@ html body.pol #app .mend .rv .go:disabled{opacity:.4!important}
 .walk .vsn{font-size:clamp(26px,8vw,44px);line-height:1.1;margin:6px 0 2px}.walk .vsn i{font-style:normal;opacity:.55;font-weight:700;font-size:.62em}.walk .cdn{font:900 clamp(88px,34vw,190px)/1 var(--fd);color:#fff;text-shadow:0 0 40px rgba(30,123,255,.85);margin-top:14px;animation:cdpop .9s ease both}.walk .cdn.pop{animation:none;animation:cdpop .9s ease both}@keyframes cdpop{0%{transform:scale(1.5);opacity:0}25%{opacity:1}100%{transform:scale(1);opacity:1}}
 #arem{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:9997;padding:10px 18px;border-radius:999px;background:rgba(8,16,32,.96);border:1px solid rgba(90,174,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e8f0ff;font:700 14px var(--fu);white-space:nowrap}#arem b{font-size:18px;color:#5AAEFF}
 .instk{flex:none!important;display:inline-grid;place-items:center;width:18px!important;min-width:18px!important;max-width:18px!important;height:18px;aspect-ratio:1/1;box-sizing:border-box;border-radius:50%;background:#19C37D;color:#fff;font:900 12px/1 var(--fu);margin-left:6px;vertical-align:1px}
+
+/* homepage numbers + waitlist + email tab */
+.hp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0;background:linear-gradient(180deg,#0B1B3A,#080D18);border-bottom:1px solid #1D3A6B}
+.hp-stats.four{grid-template-columns:repeat(2,1fr)}
+@media(min-width:700px){.hp-stats.four{grid-template-columns:repeat(4,1fr)}}
+.hp-stats>div{display:grid;justify-items:center;gap:2px;padding:18px 6px;text-align:center;border-right:1px solid #1D3A6B}
+.hp-stats>div:last-child{border-right:0}
+.hp-stats b{font:800 26px var(--fu);color:#fff;display:flex;align-items:center;gap:7px}
+.hp-stats .acc b{color:#5AAEFF}
+.hp-stats span{font-size:11.5px;color:#9FB4D4}
+.hp-stats .live{width:9px;height:9px;border-radius:50%;background:#2fd673;box-shadow:0 0 0 0 rgba(47,214,115,.6);animation:livep 1.8s infinite}
+@keyframes livep{70%{box-shadow:0 0 0 8px rgba(47,214,115,0)}100%{box-shadow:0 0 0 0 rgba(47,214,115,0)}}
+.au-wl{margin:12px 0;padding:16px;border:1px solid #2A6BD6;border-radius:16px;background:#0F2447;color:#fff}
+.au-wl h3{margin:0 0 6px;font-size:18px}.au-wl p{margin:0 0 12px;font-size:14px;line-height:1.5;color:#C9D6EC}
+.au-wl label{display:grid;gap:4px;margin-bottom:10px;font-size:13px;color:#C9D6EC}
+.au-wl .wl-ok{color:#7CF0A6;font-weight:700}.au-wl .wl-err{color:#ff9a9a}
+.swrow{display:flex!important;justify-content:space-between;align-items:center;width:100%;gap:12px;text-align:left;margin:6px 0}
+.swrow small{display:block;font-weight:400;opacity:.7}.swrow i{font-style:normal;font-weight:800;padding:4px 12px;border-radius:999px;background:#444;color:#fff}
+.swrow.on i{background:#1E9E55}
+.mlform{display:grid;gap:10px;margin:12px 0}.mlform label{display:grid;gap:4px;font-size:13px}
+.mlform textarea,.mlform input:not([type=checkbox]){width:100%;box-sizing:border-box}
+.mlform .mlchk{display:flex;align-items:center;gap:8px}
+.mlh{margin:16px 0 8px}.mlseg{margin:8px 0}
+.mlprev{filter:invert(1) hue-rotate(180deg);width:100%;height:560px;border:1px solid #2a3340;border-radius:12px;background:#05080F}
+.mlaud{display:grid;gap:8px;margin-bottom:12px}
+.mlaud button{display:flex!important;justify-content:space-between;align-items:center;text-align:left;width:100%}
+.mlaud button.on{outline:2px solid #1E7BFF}
+.mlaud span{opacity:.75;font-size:12.5px}
+.mlrec{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #2a3340;font-size:13px}.mlrec span{opacity:.7}
+.au-form[hidden]{display:none!important}.au-wl h3{color:#fff!important}.hp-stats b{color:#fff!important}.hp-stats .acc b{color:#5AAEFF!important}
 </style>
 
 <script>
@@ -3398,20 +3428,92 @@ let _lfi=0;
 const HPFAQ=[['Is it really free?','Yes. The Free plan is always free and includes camera scoring, with no ads. Every new account also gets 30 days of Plus free during the beta. After that you stay on Free unless you choose Plus, which is not available to buy yet.'],['Where do I put my phone?','On a stand facing the board, straight on, so the whole board is in view. The app lines itself up, rings the board green and dings when it is ready.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['How accurate is the camera?','It reads most darts on its own and we are tuning it all through the beta. If it gets one wrong, tap that dart and pick the right segment in one tap.'],['What if a dart bounces out?','If a dart drops out, or is missing when you pull your darts, it shows as a bounce out and counts as thrown, so it cannot be retaken.'],['Can I play without the camera?','Yes. Every game can be scored by hand with the on-screen board and number pad.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
 const HPUPD=[['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to ten, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
 const HPM={x01:'The classic. 501 or 301, double out, one to four players, with every dart scored by the camera.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',killer:'Claim a number, hit your own double to become a Killer, then take other players’ lives by hitting their doubles. The board shows you where to aim. Last one standing wins.',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
+
+/* ---------- email marketing (admin) ---------- */
+const MAILP={
+  open:{n:'You’re in (waitlist)',sub:'You’re in. Darts Auto Scoring is open',kick:'Your place is ready',head:'You’re in, {{name}}',body:'Thanks for waiting. Darts Auto Scoring is now open and your place is ready.\n\nPoint your phone at the board, let it line up, and throw. Every dart is scored by your camera.\n\nPlaces are limited and go first come, first served, so jump in soon.',btn:'Open Darts Auto Scoring',url:'https://dasautoscoring.com/',aud:'waitlist_new'},
+  news:{n:'What’s new',sub:'What’s new in Darts Auto Scoring',kick:'What’s new',head:'New this week',body:'Hi {{name}},\n\nHere’s what we’ve been working on:\n\n• Highlight clips with a new broadcast style scoreboard\n• Hands-free play: set up once, calibrate, and it starts by itself\n• More game modes\n\nThanks for testing. Keep the feedback coming.',btn:'Open the app',url:'https://dasautoscoring.com/',aud:'players'},
+  plus:{n:'Plus offer',sub:'A little something for you',kick:'For our players',head:'A thank you from D.A.S',body:'Hi {{name}},\n\nThanks for being one of our first players. Here is something to say thanks.\n\nWrite your offer here.',btn:'Claim it',url:'https://dasautoscoring.com/',aud:'players'}
+};
+function mailHtml(o){
+  const P=(t,st)=>String(t||'').split(/\n{2,}/).filter(x=>x.trim()).map(x=>`<p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#C9D6EC;${st||''}">${esc(x).replace(/\n/g,'<br>')}</p>`).join('');
+  const base='https://dasautoscoring.com';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>${esc(o.sub||'')}</title></head><body style="margin:0;padding:0;background:#05080F;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#05080F" style="background:#05080F;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#0A1220;border-radius:22px;overflow:hidden;border:1px solid #1b2840;">
+<tr><td align="center" bgcolor="#0B1B3A" style="padding:30px 24px 26px;background:#0B1B3A;background-image:linear-gradient(135deg,#0F2E6B 0%,#0B1B3A 55%,#05080F 100%);"><img src="${base}/das-strip.png" width="190" alt="D.A.S Darts Auto Scoring" style="display:block;border:0;width:190px;max-width:70%;height:auto;"></td></tr>
+<tr><td style="padding:34px 32px 8px;color:#ffffff;">
+${o.kick?`<p style="margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.14em;color:#5AAEFF;text-transform:uppercase;">${esc(o.kick)}</p>`:''}
+<h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;font-weight:800;color:#ffffff;">${esc(o.head||'')}</h1>${P(o.body)}</td></tr>
+${o.btn&&o.url?`<tr><td align="center" style="padding:10px 32px 18px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#1E7BFF" style="border-radius:14px;background:#1E7BFF;background-image:linear-gradient(180deg,#3D95FF,#0B5FD8);"><a href="${esc(o.url)}" style="display:inline-block;padding:17px 40px;font-size:17px;font-weight:800;color:#ffffff;text-decoration:none;border-radius:14px;">${esc(o.btn)}</a></td></tr></table></td></tr>`:''}
+${o.img?`<tr><td align="center" style="padding:6px 0 0;"><img src="${base}/email/phone.jpg" width="600" alt="Darts Auto Scoring on a phone" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>`:''}
+<tr><td align="center" style="padding:22px 32px 30px;"><p style="margin:0;font-size:12px;line-height:1.6;color:#6F83A6;">You’re getting this because you signed up to Darts Auto Scoring or its waiting list.</p><p style="margin:10px 0 0;font-size:12px;line-height:1.6;color:#6F83A6;"><a href="${base}" style="color:#7CB6FF;text-decoration:none;">dasautoscoring.com</a> · <a href="{{unsub}}" style="color:#7CB6FF;text-decoration:underline;">Unsubscribe</a></p></td></tr>
+</table></td></tr></table></body></html>`;
+}
+function mailState(){if(!ADM.mail){const p=MAILP.open;ADM.mail={pre:'open',sub:p.sub,kick:p.kick,head:p.head,body:p.body,btn:p.btn,url:p.url,img:true,aud:p.aud,msg:'',busy:false};}return ADM.mail;}
+function mailReadFields(){const m=mailState(),g=id=>{const e=document.getElementById(id);return e?e.value:null;};
+  [['mlsub','sub'],['mlkick','kick'],['mlhead','head'],['mlbody','body'],['mlbtn','btn'],['mlurl','url']].forEach(([id,k])=>{const v=g(id);if(v!=null)m[k]=v;});
+  const im=document.getElementById('mlimg');if(im)m.img=im.checked;return m;}
+function mailPrev(){const f=document.getElementById('mlprev');if(f)f.srcdoc=mailHtml(mailState()).replaceAll('{{name}}','Alex').replaceAll('{{unsub}}','#');}
+function mailView(){
+  const m=mailState();
+  if(!ADM.mc&&!ADM.mcB){ADM.mcB=true;CLOUD.sb.rpc('das_admin_mail_counts').then(r=>{ADM.mc=r.data||{};ADM.mcB=false;render();});}
+  const c=ADM.mc||{},AUD=[['waitlist_new','Waitlist, not yet emailed',c.waitlist_new],['waitlist_all','Whole waitlist',c.waitlist_all],['players','Registered players',c.players]];
+  setTimeout(mailPrev,0);
+  return `<section class="blk"><div class="bhead"><h3>Email</h3></div>
+    <p class="note">Design a message, send yourself a test, then send it to a group. Everyone gets an unsubscribe link and people who unsubscribe are never emailed again (${c.optouts||0} so far).</p>
+    <div class="seg mlseg">${Object.entries(MAILP).map(([k,p])=>`<button data-a="mlpre" data-v="${k}" class="${m.pre===k?'on':''}">${p.n}</button>`).join('')}</div>
+    <div class="mlform">
+      <label>Subject<input id="mlsub" maxlength="150" value="${esc(m.sub)}"></label>
+      <label>Small heading above the title<input id="mlkick" maxlength="60" value="${esc(m.kick)}"></label>
+      <label>Title<input id="mlhead" maxlength="100" value="${esc(m.head)}"></label>
+      <label>Message <small class="dim">{{name}} becomes their first name</small><textarea id="mlbody" rows="8">${esc(m.body)}</textarea></label>
+      <div class="au-2"><label>Button text<input id="mlbtn" maxlength="40" value="${esc(m.btn)}"></label><label>Button link<input id="mlurl" value="${esc(m.url)}"></label></div>
+      <label class="mlchk"><input type="checkbox" id="mlimg" ${m.img?'checked':''}> Show the phone picture</label>
+    </div>
+    <h4 class="mlh">Preview</h4><iframe id="mlprev" class="mlprev" sandbox title="Email preview"></iframe>
+    <h4 class="mlh">Send to</h4>
+    <div class="mlaud">${AUD.map(([k,t,n])=>`<button data-a="mlaud" data-v="${k}" class="${m.aud===k?'on':''}"><b>${t}</b><span>${n==null?'…':n} ${n===1?'person':'people'}</span></button>`).join('')}</div>
+    <div class="row"><button class="sm" data-a="mltest" ${m.busy?'disabled':''}>Send me a test</button><button class="go" data-a="mlsend" ${m.busy?'disabled':''}>${m.busy?'Sending…':'Send to '+(AUD.find(a=>a[0]===m.aud)||[])[1]}</button></div>
+    ${m.msg?`<p class="note" style="margin-top:8px">${esc(m.msg)}</p>`:''}
+    ${(c.recent&&c.recent.length)?`<h4 class="mlh">Recently sent</h4>${c.recent.map(r=>`<div class="mlrec"><b>${esc(r.subject||'')}</b><span>${esc(r.audience)} · ${r.sent} sent${r.failed?' · '+r.failed+' failed':''} · ${new Date(r.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`).join('')}`:''}
+  </section>`;
+}
+async function mailRun(action){
+  const m=mailReadFields();if(m.busy)return;
+  const html=mailHtml(m);if(!m.sub.trim()){m.msg='Add a subject first.';render();return;}
+  const c=ADM.mc||{},n=c[m.aud]||0;
+  if(action==='send'){if(!n){m.msg='Nobody in that group yet.';render();return;}if(!confirm(`Send "${m.sub}" to ${n} ${n===1?'person':'people'}? This cannot be undone.`))return;}
+  m.busy=true;m.msg=action==='test'?'Sending a test…':'Sending…';render();
+  try{
+    const r=await CLOUD.sb.functions.invoke('admin-mail',{body:{action,audience:m.aud,subject:m.sub,html}});
+    let d=r.data;if(r.error){d=r.error.context&&r.error.context.json?await r.error.context.json().catch(()=>null):null;if(!d)d={error:r.error.message};}
+    if(d&&d.ok)m.msg=action==='test'?'Test sent to your own email. Check your inbox.':`Sent to ${d.sent}${d.failed?', '+d.failed+' failed':''}.${d.remaining?' '+d.remaining+' left, press send again.':''}`;
+    else m.msg='Could not send: '+((d&&(d.detail||d.error))||'unknown error');
+  }catch(e){m.msg='Could not send: '+(e.message||e);}
+  m.busy=false;ADM.mc=null;render();
+}
+const betaFull=()=>!!(CLOUD.spots&&!CLOUD.spots.open);
+function pubStats(){
+  if(CLOUD.sb&&!CLOUD.pubB&&Date.now()-(CLOUD.pubAt||0)>60000){CLOUD.pubB=true;CLOUD.pubAt=Date.now();CLOUD.sb.rpc('das_public_stats').then(r=>{CLOUD.pubB=false;if(r&&r.data){const ch=JSON.stringify(r.data)!==JSON.stringify(CLOUD.pub);CLOUD.pub=r.data;if(ch&&!CLOUD.user)render();}},()=>{CLOUD.pubB=false;});}
+  return CLOUD.pub;
+}
 function viewLanding(){
+  const st=pubStats(),nf=n=>Number(n||0).toLocaleString('en-GB');
   const row=(i,t,d)=>`<div class="hp-row"><span class="hp-ic">${ico(i)}</span><div><b>${t}</b><span>${d}</span></div></div>`;
   const tick=t=>`<li>${ico('check')}<span>${t}</span></li>`;
   return `<header class="top appbar landbar"><div class="brand num"><img class="blogo" src="das-strip-dark.png" alt="Darts Auto Scoring"></div><button data-a="hpmenu" class="achip hp-mbtn" aria-label="Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button data-a="nav" data-v="account" class="achip">${ico('me')}<span>Log in</span></button></header>
   <div class="landing hp">
     <section class="hp-hero">
-      <span class="hp-pill">● Beta now open</span>
+      <span class="hp-pill">${betaFull()?'● Beta full · waitlist open':'● Beta now open'}</span>
       <h1>Your phone<br>is the <em>scorer</em></h1>
       <p>Point your phone at the board and every dart is scored for you. Free to play, no ads.</p>
-      <div class="hp-cta"><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div>
+      <div class="hp-cta"><button class="hp-b1" data-a="goreg">${betaFull()?'JOIN THE WAITLIST':'SIGN UP FOR BETA'}</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div>
       <small class="hp-note">No app store needed. Add it to your home screen.</small>
       <div class="hp-phone"><img src="hp-score.jpg" alt="Scoring a game in Darts Auto Scoring" loading="eager"></div>
     </section>
     <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>Every dart read</span></div><div>${ico('bot')}<b>6 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
+    ${st&&st.on?`<section class="hp-stats${st.acc_on&&st.accuracy!=null?' four':''}"><div><b>${nf(st.registered)}</b><span>Players registered</span></div><div><b><i class="live"></i>${nf(st.online)}</b><span>Online now</span></div><div><b>${nf(st.darts)}</b><span>Darts thrown</span></div>${st.acc_on&&st.accuracy!=null?`<div class="acc"><b>${st.accuracy}%</b><span>Scoring accuracy</span></div>`:''}</section>`:''}
     <section class="hp-sec" id="how">
       <div class="hp-eye">How it works</div><h2>Up and scoring in three steps</h2>
       <ol class="hp-steps"><li><i>1</i><div><b>Prop up your phone</b><span>Put it on a stand facing the board.</span></div></li><li><i>2</i><div><b>Let it line up</b><span>The app finds the board and rings it green.</span></div></li><li><i>3</i><div><b>Throw</b><span>Every dart is scored and called out. Or score it yourself.</span></div></li></ol>
@@ -3446,7 +3548,7 @@ function viewLanding(){
       <div class="hp-eye">FAQ</div><h2>Questions we get asked</h2>
       <div class="hp-faq">${HPFAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
     </section>
-    <section class="hp-final"><h2>Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button></section>
+    <section class="hp-final"><h2>Be part of the beta</h2><p>Free, no card needed. Help us make darts scoring better.</p><button class="hp-b1" data-a="goreg">${betaFull()?'JOIN THE WAITLIST':'SIGN UP FOR BETA'}</button></section>
     <div class="lfoot2"><button data-a="nav" data-v="contact">Contact</button><button data-a="nav" data-v="updates">Updates</button><button data-a="legal" data-v="privacy">Privacy</button><button data-a="legal" data-v="terms">Terms</button></div>
   </div>
 `;
@@ -4132,7 +4234,7 @@ function viewAdmin(){
   const th=(k,t)=>`<button data-a="admsort" data-v="${k}" class="link ${sortK===k?'on':''}">${t}${sortK===k?(dir<0?' ↓':' ↑'):''}</button>`;
   const rv=ADM.rv||[],rvAvg=rv.length?rv.reduce((a,r)=>a+(+r.rating||0),0)/rv.length:null,rvAcc=rv.filter(r=>r.accuracy),rvAccAvg=rvAcc.length?rvAcc.reduce((a,r)=>a+(+r.accuracy),0)/rvAcc.length:null;
   const T=ADM.tab||'over';
-  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy'],['clips','Clips'],['codes','Codes'],['waitlist','Waitlist']];
+  const tabs=[['over','Overview'],['users','Users'],['feedback','Feedback'],['accuracy','Accuracy'],['clips','Clips'],['codes','Codes'],['email','Email'],['waitlist','Waitlist']];
   let body='';
   if(T==='over')body=`
     <div class="akpis">
@@ -4166,6 +4268,8 @@ function viewAdmin(){
   if(T==='over'&&!ADM.spD&&!ADM.spB){ADM.spB=true;CLOUD.sb.rpc('das_beta_spots').then(r=>{CLOUD.spots=r.data||CLOUD.spots;ADM.spB=false;ADM.spD=1;render();});}
   if(T==='over'){const cn=CLOUD.coins||{},em=ADM.em||{};body=`<section class="blk"><div class="bhead"><h3>Email (Resend)</h3></div><p class="note">The key your emails are sent with. It is saved on the server and never shown again. ${em.saved?`<b>Key saved</b> (ends ${esc(em.last4)}).`:'<b>No key saved yet.</b>'}</p>${ADM.emMsg?`<div class="amsg">${esc(ADM.emMsg)}</div>`:''}<div class="aform"><label>Resend key<input id="emkey" type="password" autocomplete="off" placeholder="${em.saved?'Paste a new key to replace it':'re_…'}"></label><label>Send from<input id="emfrom" value="${esc(em.from||'Darts Auto Scoring <hello@dasautoscoring.com>')}"></label><div class="row"><button class="go" data-a="ademsave">Save</button><button data-a="ademtest" ${em.saved?'':'disabled'}>Send me a test email</button></div></div><p class="note">The sending domain must be verified in your Resend account first. Sign-up and password-reset emails also need the same key in Supabase’s email settings.</p></section>`;body+=`<section class="blk"><div class="bhead"><h3>Coins shop</h3></div><p class="note">Lets players buy coins (£1, £5 or £10, max £10 in a wallet). Needs Stripe connected first. Admins always see the card on their profile.</p><div class="row"><button class="go" data-a="admcoins" data-v="${cn.on?0:1}">${cn.on?'Turn off':'Turn on'} coin purchases</button><span class="note">Now: ${cn.on?'on':'off'}</span></div></section><section class="blk"><div class="bhead"><h3>Plus pricing</h3></div><p class="note">Shown on the homepage and the Plans page. Plus is still “Coming soon”. Leave both empty to show just “Coming soon” with no price.</p><div class="prcgrid"><label>Monthly<input id="admpm" maxlength="12" placeholder="e.g. £4.99" value="${esc(PRICE)}"></label><label>Yearly<input id="admpy" maxlength="12" placeholder="e.g. £39.99" value="${esc(PRICE_Y)}"></label></div><div class="row" style="margin-top:10px"><button class="go" data-a="admprice">Save pricing</button></div></section>`+body;}
   if(T==='over'){body=`<section class="blk"><div class="bhead"><h3>Reset stats before launch</h3></div><p class="note">Wipes every player’s matches, averages, darts counts and achievements so launch starts at 0-0-0. Accounts, friends, plans and feedback are kept. You will be asked to type a phrase first.</p>${ADM.resetMsg?`<p class="note"><b>${esc(ADM.resetMsg)}</b></p>`:''}<div class="row"><button class="sm" data-a="resetall" style="color:#ff6b6b">Reset everyone’s stats</button></div></section>`+(body||'');}
+  if(T==='over'&&!ADM.fl&&!ADM.flB){ADM.flB=true;CLOUD.sb.rpc('das_admin_flags').then(r=>{ADM.fl=r.data||{};ADM.flB=false;render();});}
+  if(T==='over'){const fl=ADM.fl||{},sw=(k,t,d)=>`<button class="swrow ${fl[k]?'on':''}" data-a="admflag" data-v="${k}"><span><b>${t}</b><small>${d}</small></span><i>${fl[k]?'ON':'OFF'}</i></button>`;body=`<section class="blk"><div class="bhead"><h3>Homepage numbers</h3></div><p class="note">Show live numbers to visitors when they look good. Both are off until you switch them on.</p>${sw('home_stats','Show the numbers','Players registered, online now, darts thrown')}${sw('home_acc','Show accuracy','Adds the % accuracy tile (needs the numbers on)')}</section>`+body;}
   if(T==='over'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show in the Feedback tab.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
   if(T==='over'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
@@ -4181,6 +4285,7 @@ function viewAdmin(){
       <div class="row" style="margin-top:10px"><button class="go" data-a="admcode">Create code</button></div></section>
     <section class="blk"><h3>Your codes <small class="dim">${C.length}</small></h3>${ADM.codesErr?`<p class="note warn">${esc(ADM.codesErr)}</p>`:''}
       ${C.length?C.map(c=>`<div class="frow"><b style="letter-spacing:.08em">${esc(c.code)}</b><small>${c.days} days · used ${c.uses}${c.max_uses?' of '+c.max_uses:''}${c.expires_at?' · until '+new Date(c.expires_at).toLocaleDateString('en-GB'):''}${c.note?' · '+esc(c.note):''}${c.active?'':' · OFF'}</small><button class="sm" data-a="admcodecopy" data-v="${esc(c.code)}">Copy</button><button class="sm" data-a="admcodeoff" data-v="${esc(c.code)}" data-on="${c.active?0:1}">${c.active?'Turn off':'Turn on'}</button></div>`).join(''):`<p class="note">${ADM.codesBusy?'Loading…':'No codes yet.'}</p>`}</section>`;}
+  if(T==='email')body=mailView();
   if(T==='waitlist'){if(!ADM.wl&&!ADM.wlBusy){ADM.wlBusy=true;CLOUD.sb.rpc('das_admin_waitlist').then(r=>{ADM.wl=r.data||[];ADM.wlErr=r.error?r.error.message:'';ADM.wlBusy=false;render();});}
     const W=ADM.wl||[];body=`<section class="blk"><div class="bhead"><h3>Waitlist <small class="dim">${W.length}</small></h3><div class="row tight"><button class="sm" data-a="wlcsv">${ico('down')}CSV</button><button class="sm" data-a="wlrefresh">Refresh</button></div></div>
       <p class="note">People who signed up on the cover page (soon.html) to hear when the beta opens. Export the CSV when your email domain is ready.</p>
@@ -4698,6 +4803,7 @@ async function checkReset(){
   }catch(e){}
 }
 function cloudInit(){
+  try{const un=new URLSearchParams(location.search).get('unsub');if(un){setTimeout(()=>toast(un==='ok'?'You have been unsubscribed from our emails':'That unsubscribe link is not valid'),900);history.replaceState(null,'',location.pathname);}}catch(e){}
   try{
     CLOUD.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     CLOUD.sb.rpc('das_beta_spots').then(r=>{if(r&&r.data){CLOUD.spots=r.data;render();}});
@@ -4735,6 +4841,7 @@ async function onSignedIn(){
   await statsEpochSync();
   await Promise.all([cloudPullHistory(),cloudPullState(),cloudLoadFriends(),cloudLoadPlan()]);
   try{await sb.rpc('touch_seen');}catch(e){}
+  if(!window.__pingT)window.__pingT=setInterval(()=>{if(CLOUD.user&&!document.hidden)CLOUD.sb.rpc('das_ping').then(()=>{},()=>{});},180000);
   profileStatsSoon();
   appEvent('open',true);
   cloudPushAll();cloudLoadClips();
@@ -5235,13 +5342,14 @@ function viewAccount(){
     <div class="au-hero"><img src="das-cover-logo.png" alt=""><div><small>${T[0]}</small><h2>${T[1]}</h2><p>${T[2]}</p></div></div>
     ${installBar()}
     ${rs?'':`<div class="au-tabs"><button style="border:0!important;box-shadow:none!important" data-a="atab" data-v="login" class="${!reg?'on':''}">Log in</button><button style="border:0!important;box-shadow:none!important" data-a="atab" data-v="register" class="${reg?'on':''}">Register</button></div>`}
-    <form id="aform" class="au-form">
+    ${reg&&CLOUD.spots&&!CLOUD.spots.open?`<div class="au-wl"><h3>The beta is full</h3><p>All ${CLOUD.spots.cap} places are taken. Add your email and we will let you know the moment more places open.</p>${CLOUD.wlDone?`<p class="wl-ok">You’re on the list. We’ll email ${esc(CLOUD.wlDone)} when a place opens.</p>`:`<label>Email<input id="wlemail" type="email" autocomplete="email" placeholder="you@example.com"></label><label>First name (optional)<input id="wlname" autocomplete="given-name" maxlength="40"></label>${CLOUD.wlErr?`<p class="wl-err">${esc(CLOUD.wlErr)}</p>`:''}<button type="button" class="au-go" data-a="wljoin" ${CLOUD.wlBusy?'disabled':''}>${CLOUD.wlBusy?'Please wait…':'Join the waitlist'}</button>`}</div>`:''}
+    <form id="aform" class="au-form" ${reg&&CLOUD.spots&&!CLOUD.spots.open?'hidden':''}>
       ${reg?`<div class="au-sec">Your details</div><div class="au-2"><label>First name<input id="afirst" autocomplete="given-name" maxlength="30" required></label><label>Last name<input id="alast" autocomplete="family-name" maxlength="30" required></label></div><label>Username<input id="auser" autocomplete="username" maxlength="20" placeholder="e.g. brad180" required></label><label>Location<input id="aloc" autocomplete="address-level2" maxlength="60" placeholder="Town or city, e.g. Sheerness" required></label>
       ${(()=>{const d=(c=>c==='GB'?'ENG':c)(((navigator.language||'en-GB').split('-')[1]||'GB').toUpperCase());return `<label>Nationality<select id="actry">${countryOpts(d)}</select></label><div class="ctryprev" id="actryprev">${ctryPrev(d)}</div>`;})()}<label>Favourite double<select id="afav">${favOpts(20)}</select></label><div class="au-sec">Sign in details</div>`:''}
       <label>Email<input id="aemail" type="email" autocomplete="email" required></label>
       ${rs?'':`<label>Password<input id="apass" type="password" autocomplete="${reg?'new-password':'current-password'}" required minlength="8" ${reg?'placeholder="8 or more characters"':''}></label>${reg?'':'<button type="button" class="au-forgot" style="border:0!important;box-shadow:none!important" data-a="atab" data-v="reset">Forgotten password?</button>'}`}
       ${reg?`<label>Referred by (optional)<input id="aref" maxlength="20" placeholder="Their username" value="${esc(store.get('das-ref')||'')}"></label>`:''}
-      ${reg&&CLOUD.spots?(CLOUD.spots.open?`<p class="au-note" style="color:#7cb6ff!important;font-weight:700">Beta places left: ${Math.max(0,CLOUD.spots.cap-CLOUD.spots.taken)} of ${CLOUD.spots.cap}</p>`:'<p class="au-note" style="color:#ff9a9a!important;font-weight:700">The beta is full. Join the waitlist on the homepage and we’ll let you know when more places open.</p>'):''}
+      ${reg&&CLOUD.spots?(CLOUD.spots.open?`<p class="au-note" style="color:#7cb6ff!important;font-weight:700">Beta places left: ${Math.max(0,CLOUD.spots.cap-CLOUD.spots.taken)} of ${CLOUD.spots.cap}</p>`:'<p class="au-note" style="color:#ff9a9a!important;font-weight:700">The beta is full. Join the waitlist above and we’ll let you know when more places open.</p>'):''}
       <button class="au-go" type="submit" ${CLOUD.busy||(reg&&CLOUD.spots&&!CLOUD.spots.open)?'disabled':''}>${CLOUD.busy?'Please wait…':reg?'Create account':rs?'Send reset link':'Log in'}</button>
       ${reg?'<p class="au-note">By creating an account you agree to the <button type="button" data-a="legal" data-v="terms">Terms</button> and <button type="button" data-a="legal" data-v="privacy">Privacy policy</button>.</p>':''}
     </form>
@@ -6655,7 +6763,7 @@ function menuHtml(){
   const all=first.concat(rest);
   return `<div class="hp-mtop"><img src="das-header-icon.png" alt=""><button data-a="hpmenu" aria-label="Close menu">✕</button></div>
     <nav>${all.map((x,i)=>it(x[0],x[1],x[2],i+1)).join('')}</nav>
-    <div class="hp-mcta">${si?'<button class="hp-b2" data-a="nav" data-v="account">PROFILE</button><button class="hp-b2" data-a="signout">LOG OUT</button>':'<button class="hp-b1" data-a="goreg">SIGN UP FOR BETA</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button>'}</div>`;
+    <div class="hp-mcta">${si?'<button class="hp-b2" data-a="nav" data-v="account">PROFILE</button><button class="hp-b2" data-a="signout">LOG OUT</button>':'<button class="hp-b1" data-a="goreg">'+(betaFull()?'JOIN THE WAITLIST':'SIGN UP FOR BETA')+'</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button>'}</div>`;
 }
 function mountMenu(){
   let m=document.getElementById('hpmenu');
@@ -6746,6 +6854,8 @@ app.addEventListener('submit',e=>{
     render();
   }
 });
+let mailT=0;
+app.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id&&id.startsWith('ml')){mailReadFields();clearTimeout(mailT);mailT=setTimeout(mailPrev,250);}});
 app.addEventListener('change',e=>{
   if(e.target.id==='snap'&&e.target.files[0]){loadPhoto(e.target.files[0]);e.target.value='';}
   if(e.target.id==='avfile'&&e.target.files[0]){uploadAvatar(e.target.files[0]);e.target.value='';}
@@ -6773,6 +6883,15 @@ app.addEventListener('click',e=>{
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
     case 'refshare':{const u=location.origin+location.pathname+'?ref='+CLOUD.profile.username;if(navigator.share)navigator.share({title:'Darts Auto Scoring',text:'Play darts with your phone as the scorer. Join the beta:',url:u}).catch(()=>{});else{navigator.clipboard?.writeText(u);toast('Link copied');}return;}
     case 'admtab':ADM.tab=v;break;
+    case 'admflag':{const on=!(ADM.fl&&ADM.fl[v]);ADM.fl=Object.assign({},ADM.fl,{[v]:on});CLOUD.sb.rpc('das_admin_set_flag',{p_key:v,p_on:on}).then(()=>{CLOUD.pubAt=0;});break;}
+    case 'mlpre':{const p=MAILP[v];if(p){ADM.mail=Object.assign(mailState(),{pre:v,sub:p.sub,kick:p.kick,head:p.head,body:p.body,btn:p.btn,url:p.url,aud:p.aud,msg:''});}break;}
+    case 'mlaud':{mailReadFields().aud=v;break;}
+    case 'mltest':mailRun('test');return;
+    case 'mlsend':mailRun('send');return;
+    case 'wljoin':{const em=((document.getElementById('wlemail')||{}).value||'').trim(),nm=((document.getElementById('wlname')||{}).value||'').trim();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){CLOUD.wlErr='Please enter a valid email address.';break;}
+      CLOUD.wlErr='';CLOUD.wlBusy=true;render();
+      CLOUD.sb.rpc('das_join_waitlist',{p_email:em,p_name:nm||null,p_source:'app'}).then(r=>{CLOUD.wlBusy=false;if(r.error)CLOUD.wlErr='Could not add you just now. Please try again.';else{CLOUD.wlDone=em;}render();});return;}
     case 'admclipsref':ADM.clips=null;break;
     case 'admclipx':ADM.clipPlay=null;break;
     case 'admclip':{const c=(ADM.clips||[]).find(x=>String(x.id)===String(v));if(!c)break;ADM.clipPlay={title:c.title||'Clip',name:`das-${c.id}.${(c.mime||'').includes('mp4')?'mp4':'webm'}`,url:null};
