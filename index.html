@@ -2299,7 +2299,13 @@ function estShift(a,b,W,H,mask){
   const sad=(dx,dy)=>{let s=0;const o=dy*W+dx;for(const i of pts)s+=Math.abs(a[i+o]-b[i]);return s/pts.length;};
   const s0=sad(0,0);let best=[0,0,s0];
   for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){if(!dx&&!dy)continue;const v=sad(dx,dy);if(v<best[2])best=[dx,dy,v];}
-  return{dx:best[0],dy:best[1],gain:s0>0?1-best[2]/s0:0,s0};
+  /* sub-pixel: a parabola through the match scores either side of the best whole-pixel shift */
+  let fx=best[0],fy=best[1];
+  try{const bx=best[0],by=best[1],vB=best[2],vl=sad(bx-1,by),vr=sad(bx+1,by),vu=sad(bx,by-1),vd=sad(bx,by+1);
+    const qx=vl+vr-2*vB,qy=vu+vd-2*vB;
+    if(qx>1e-6)fx+=Math.max(-.5,Math.min(.5,(vl-vr)/(2*qx)));
+    if(qy>1e-6)fy+=Math.max(-.5,Math.min(.5,(vu-vd)/(2*qy)));}catch(e){}
+  return{dx:best[0],dy:best[1],fx,fy,gain:s0>0?1-best[2]/s0:0,s0};
 }
 
 /* 3x3 helpers */
@@ -2861,7 +2867,7 @@ function verifyAlign(g,settle){
     CV.alignFails=0;CV.alignWarn='';
     if(ref.moved>=(settle?1:2.5)){
       CV.cal={pts:ref.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
-      CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
+      CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
       if(!settle||ref.moved>=1.5)try{logCal('knock',`${settle?'Re-fit after the phone settled':'Alignment check'}: the lining-up was ${ref.moved.toFixed(1)} mm off the board's rings, so it was re-aligned. Fit ${ref.rms.toFixed(1)} mm from ${ref.used} edges, ring in ${ref.cover}/20.`,ref.moved,{check:1});}catch(e){}
       if(ref.moved>=6)toast('Board re-aligned automatically');
     }
@@ -2870,6 +2876,13 @@ function verifyAlign(g,settle){
     CV.alignFails=(CV.alignFails||0)+1;
     if(CV.alignFails>=3){CV.alignWarn='Can’t see the board clearly. Make sure the whole board is in view and well lit.';if(CV.alignFails===3){try{logCal('knock_fail','Alignment check could not fit the rings: '+((ref&&ref.fail)||'no result'),null,{check:1});}catch(e){}}}
   }
+}
+/* how far the picture has drifted from the calibrated pose (processed pixels), for correcting each dart on a wobbly stand; null when it can't tell */
+function driftNow(g){
+  try{if(!CV.calSnap||CV.calSnap.length!==g.length||!CV.mask)return null;
+    const r=estShift(g,CV.calSnap,CV.PW,CV.PH,CV.mask);
+    if(!r||r.gain<.05||Math.hypot(r.fx,r.fy)<.3||Math.hypot(r.fx,r.fy)>6)return null;
+    return [r.fx,r.fy];}catch(e){return null;}
 }
 function checkMoved(g,force){
   if(!CV.src||CV.src.kind!=='live'||S.calib)return;
@@ -2891,7 +2904,7 @@ function checkMoved(g,force){
   if(okFit||Math.hypot(r.dx,r.dy)<5){
     logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
     CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
-    CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
+    CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
     toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
   }else{
     logCal('knock_fail',`Camera moved ${shiftMm.toFixed(1)} mm and couldn’t re-align (${ref.fail}). Player asked to calibrate again.`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fail:ref.fail},calSnapFromGray(null,null));
@@ -2918,6 +2931,7 @@ function settled(g){
     const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
     const det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]));
     CV.ref=g;if(!det||S.cs.darts.length>=3)return;
+    {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
     det.vx=det.px/CV.s;det.vy=det.py/CV.s;[det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);tipAdj(det);
     const sc=scoreAt(det.bx,det.by);CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
     S.cs.darts.push({...sc,cam:1,bx:det.bx,by:det.by,sid:saveSample(sc,det),ok:null});
@@ -2935,6 +2949,8 @@ function settled(g){
     /* only thin lines changed, the signature of the picture shifting a hair: re-check the alignment (twice in a minute) */
     if(findTip.lastThin){const t=Date.now();CV.thinHits=(CV.thinHits||[]).filter(x=>t-x<60000).concat([t]);if(CV.thinHits.length>=2&&t-(CV.thinFix||0)>20000){CV.thinFix=t;CV.thinHits=[];try{checkMoved(g,true);}catch(e){logErr('thin',e);}}findTip.lastThin=null;}
     idleStatus();return;}
+  /* wobbly stand: measure how far the picture has drifted from the calibrated pose and take it off this dart's position */
+  {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
   tipAdj(det);
