@@ -2763,7 +2763,7 @@ function confirmVisit(){
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
-  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
+  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,ms:1}:{s:0,m:0,v:0});if(bo){const nm=3-S.cur.length;showFlash(nm>1?nm+' MISSES':'MISS',0);say(nm>1?'Two misses':'Miss');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
 }
 function enterTotal(t){
   if(olOn())return;
@@ -4365,7 +4365,7 @@ function olTick(){
   const vc=olVisits();
   if(vc>OL.vc){
     const lv=leg().visits[leg().visits.length-1];
-    if(!OL.applying&&lv&&lv.p===S.g.me&&lv.darts)olSend('visit',{vc:OL.vc,darts:lv.darts.filter(d=>!d.bo).map(d=>({s:d.s,m:d.m,v:d.v,bx:d.bx,by:d.by}))});
+    if(!OL.applying&&lv&&lv.p===S.g.me&&lv.darts)olSend('visit',{vc:OL.vc,darts:lv.darts.filter(d=>!d.bo&&!d.ms).map(d=>({s:d.s,m:d.m,v:d.v,bx:d.bx,by:d.by}))});
     OL.vc=vc;OL.sentCur='';
   }else if(vc<OL.vc)OL.vc=vc;
   if(curP()===S.g.me&&leg().winner==null){
@@ -4787,8 +4787,8 @@ function pgCommit(){
   if(!S.cur.length||leg().winner!=null)return;
   const early=pgStop(),darts=S.cur.slice();
   const bo=!early&&S.mode==='cam'&&darts.length<3;
-  if(!early)while(darts.length<3)darts.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});
-  if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}
+  if(!early)while(darts.length<3)darts.push(bo?{s:0,m:0,v:0,ms:1}:{s:0,m:0,v:0});
+  if(bo){const nm=3-S.cur.length;showFlash(nm>1?nm+' MISSES':'MISS',0);say(nm>1?'Two misses':'Miss');}
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
@@ -5873,7 +5873,7 @@ function logPlay(){
     if(!CLOUD.sb||!S.matchId||!S.g)return;
     let darts=0,cam=0,fixed=0;
     for(const l of S.legs)for(const v of l.visits){if(v.skip)continue;const ds=v.darts;
-      if(ds&&ds.length){for(const d of ds){if(d.bo)continue;darts++;if(d.cam){cam++;if(d.fx)fixed++;}}}else darts+=v.n||0;}
+      if(ds&&ds.length){for(const d of ds){if(d.bo||d.ms)continue;darts++;if(d.cam){cam++;if(d.fx)fixed++;}}}else darts+=v.n||0;}
     const key=darts+'/'+cam+'/'+fixed;
     if(darts<3||PLAYLOGGED[S.matchId]===key)return;
     const id=S.matchId,g=S.g.pg||(S.g.training||'x01');
