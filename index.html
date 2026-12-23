@@ -2728,6 +2728,21 @@ function armClear(){
     else if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null)setTimeout(()=>{try{if(!S.freeClear&&!S.cur.length&&!isBot(curP()))say('Step up',{rate:1});}catch(x){}},500);
   }catch(e){S.freeClear=0;}
 }
+/* where the camera is: how squashed the board looks (1 = straight on), how far off to one side, how many pixels a mm is, and how much of the picture the board fills */
+function viewInfo(){
+  try{
+    if(!CV.Hbi||!CV.src)return null;
+    const P=[];for(let i=0;i<48;i++){const a=i/48*Math.PI*2,q=applyH(CV.Hbi,170*Math.cos(a),170*Math.sin(a));P.push(q);}
+    let mx=0,my=0;for(const q of P){mx+=q[0];my+=q[1];}mx/=P.length;my/=P.length;
+    let sxx=0,syy=0,sxy=0;for(const q of P){const x=q[0]-mx,y=q[1]-my;sxx+=x*x;syy+=y*y;sxy+=x*y;}
+    const t=sxx+syy,d=Math.sqrt(Math.max(0,((sxx-syy)/2)**2+sxy*sxy)),l1=t/2+d,l2=t/2-d;
+    const a=Math.sqrt(l1/P.length*2),b=Math.sqrt(Math.max(0,l2)/P.length*2),th=.5*Math.atan2(2*sxy,sxx-syy);
+    const ratio=b/a,minor=((th*180/Math.PI+90)%180+180)%180;
+    const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),bw=Math.max(...xs)-Math.min(...xs),bh=Math.max(...ys)-Math.min(...ys);
+    const r2=v=>Math.round(v*100)/100;
+    return{ratio:r2(ratio),tilt:Math.round(Math.acos(Math.min(1,ratio))*180/Math.PI),side:Math.round(minor),ppm:r2(a/170),fill:r2(Math.max(bw/CV.src.w,bh/CV.src.h)),frame:[CV.src.w,CV.src.h]};
+  }catch(e){return null;}
+}
 /* every camera dart (right or later corrected) is logged with where the camera put the tip, so ring-edge errors can be measured from ALL darts, not only the ones that were fixed */
 function dartLog(darts){
   try{
@@ -2751,7 +2766,7 @@ function dartLogFlush(){
   try{
     const q=store.get('darts-dlog')||[];if(!q.length)return;
     store.set('darts-dlog',[]);
-    logCal('fusion','Dart log: '+q.length+' darts',null,{dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:tipPull()});
+    logCal('fusion','Dart log: '+q.length+' darts',null,{dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:tipPull(),view:viewInfo()});
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')dartLogFlush();});
@@ -5480,7 +5495,7 @@ function logCorrection(old,ns){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal('correction',reason,dmm,{zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null},img);
+  logCal('correction',reason,dmm,{zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
