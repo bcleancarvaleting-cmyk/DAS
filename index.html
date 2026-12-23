@@ -2109,6 +2109,23 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 #fillg span{display:block;font-size:12px;font-weight:600;line-height:1.25;color:#b4c8ee}
 #fillg.ok .fgbar i{background:#9bd84e}#fillg.good .fgbar i{background:#2fd27a}#fillg.good span,#fillg.good .fgh b{color:#7ee0a8}#fillg.low .fgh b{color:#ffcf6b}#fillg.cut .fgh b{color:#ff8a8a}#fillg.cut .fgbar i{background:#ff5c5c}
 @media (orientation:landscape) and (max-height:540px){#fillg{top:76px;left:28%}}
+#app .qcard{max-width:340px;text-align:center}
+.qcard .qk{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8fb0e6;margin-bottom:2px}
+.qcard h2{margin:0 0 10px}
+.qpic{position:relative;width:200px;height:200px;margin:0 auto 12px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.qpic img{width:100%;height:100%;display:block;object-fit:cover}
+.qpic i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000}
+.qopts{display:grid;gap:8px}
+.qopt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;cursor:pointer}
+.qopt b{font-size:17px}.qopt small{font-size:12px;opacity:.8}
+.qopt.cbull{background:#c62a2a;border-color:#ff7a7a}.qopt.cobull{background:#1f8a3e;border-color:#6be08f}
+.qopt.cm3{border-color:#ff9f43}.qopt.cm2{border-color:#6bb6ff}
+.qdarts{display:flex;gap:6px;justify-content:center;margin:0 0 12px}
+.qdarts span{flex:1;position:relative;padding:7px 4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);opacity:.55}
+.qdarts span small{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.qdarts span b{display:block;font-size:16px}
+.qdarts span.on{opacity:1;border-color:#ffd24a;background:rgba(255,210,74,.14)}
+.qdarts span em{display:block;font-style:normal;font-size:10px;font-weight:800;color:#ffd24a;margin-top:1px}
 </style>
 
 <script>
@@ -2706,7 +2723,7 @@ const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return nu
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
   try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
-  S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;LASTDARTS=-1;
+  S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];S.q=null;S.qGo=false;CV.legFit=1;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
   if(!g0.training&&!g0.league&&!g0.rr)rememberNames((g0.names||[]).filter((n,i)=>!(g0.bots&&g0.bots[i])));
@@ -2767,6 +2784,68 @@ function fillGuideTick(){
   el.className=k;if(el.innerHTML!==h)el.innerHTML=h;
 }
 setInterval(()=>{try{fillGuideTick();}catch(e){}},700);
+/* CLOSE CALLS: when the tip sits within a few mm of a wire, say which two (or three) things it could be, and ask the player to pick.
+   Tips were found to read about 2-3 mm too far in, so the check reaches further inward than outward. */
+const askOn=()=>store.get('darts-ask')!=='0';
+function closeCall(x,y){
+  const r=Math.hypot(x,y);if(r<.01)return[];
+  const ux=x/r,uy=y/r,tx=-uy,ty=ux,seen=new Map(),add=(px,py)=>{const q=scoreAt(px,py),k=q.s+'x'+q.m;if(!seen.has(k))seen.set(k,{s:q.s,m:q.s===0?0:q.m});};
+  add(x,y);
+  for(const dr of[-2,.8])add(x+ux*dr,y+uy*dr);
+  for(const da of[-.8,.8])add(x+tx*da,y+ty*da);
+  return[...seen.values()].slice(0,3);
+}
+const closeName=o=>o.s===0?'Miss':o.s===25?(o.m===2?'Bullseye':'Outer bull'):['','Single ','Double ','Treble '][o.m]+o.s;
+function bigCrop(det){
+  try{
+    if(!CV.Hbi||!CV.src||!CV.src.el||det.vx==null||det.bx==null)return null;
+    const p0=applyH(CV.Hbi,det.bx,det.by),p1=applyH(CV.Hbi,det.bx+10,det.by),ppm=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])/10;
+    if(!(ppm>.2&&ppm<8))return null;
+    const side=40*ppm,c=document.createElement('canvas');c.width=c.height=220;
+    c.getContext('2d').drawImage(CV.src.el,det.vx-side/2,det.vy-side/2,side,side,0,0,220,220);
+    return c.toDataURL('image/jpeg',.7);
+  }catch(e){return null;}
+}
+const QCROPS=new Map();
+function markClose(d,det){
+  if(!askOn()||!d||d.bx==null)return;
+  const o=closeCall(d.bx,d.by);if(o.length<2)return;
+  d.q=o;const im=bigCrop(det);if(im){QCROPS.set(d.sid,im);if(QCROPS.size>12)QCROPS.delete(QCROPS.keys().next().value);}
+}
+/* open the next unanswered close call, if the moment is right */
+function qNext(force){
+  if(!askOn()||S.q||S.fix!=null||S.ask||S.menu||S.screen!=='game'||!S.cur.length||S.g.online)return false;
+  let i=-1,most=0;S.cur.forEach((d,k)=>{if(d&&d.q&&!d.qd&&d.q.length>most){most=d.q.length;i=k;}});if(i<0)return false;
+  const sum=S.cur.reduce((a,x)=>a+(x.v||0),0);
+  let near=false;try{near=!S.g.pg&&(remOf(curP())-sum)<=170;}catch(e){}
+  /* away from a checkout, two questions per visit at most */
+  if(!near&&S.cur.filter(d=>d&&d.qd).length>=2){S.cur.forEach(d=>{if(d&&d.q)d.qd=1;});return false;}
+  if(force||near||S.cur.length>=3||S.await){S.q={i};render();return true;}
+  return false;
+}
+function qSheet(){
+  const d=S.cur[S.q.i];if(!d||!d.q){S.q=null;return '';}
+  const im=QCROPS.get(d.sid),mid=S.cur.length>1?`Dart ${S.q.i+1} of ${S.cur.length}`:'Your dart';
+  const btn=d.q.map((o,k)=>`<button class="qopt c${o.s===25?(o.m===2?'bull':'obull'):'m'+o.m}" data-a="qpick" data-s="${o.s}" data-m="${o.m}"><b>${closeName(o)}</b><small>${o.s===25?(o.m===2?'red centre':'green ring'):k===0?'camera read':o.s===0?'':o.s*o.m+' points'}</small></button>`).join('');
+  const strip=S.cur.length>1?`<div class="qdarts">${S.cur.map((x,k)=>`<span class="${k===S.q.i?'on':''}"><small>Dart ${k+1}</small><b>${label(x)}</b>${k===S.q.i?'<em>this one</em>':''}</span>`).join('')}</div>`:'';
+  return `<div class="ov"><div class="card qcard"><small class="qk">${mid} · close call</small><h2>Which did it land in?</h2>${strip}${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts">${btn}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
+}
+function qAnswer(s,m){
+  const d=S.cur[S.q&&S.q.i];if(!d){S.q=null;return;}
+  const chg=!(d.s===s&&d.m===m),opts=d.q,old={...d};
+  try{logCal('fusion','Close call',null,{q:[+(d.bx).toFixed(1),+(d.by).toFixed(1),label(old),label({s,m,v:s*m}),opts.map(o=>o.s+'x'+o.m),(viewInfo()||{}).ratio]});}catch(e){}
+  if(chg){
+    try{logCorrection(old,{s,m});}catch(e){}
+    CV.acc.c++;camCount('c');
+    const smp=CV.samples.find(x=>x.id===d.sid);if(smp)smp.corrected=label({s,m,v:s*m});
+    Object.assign(d,{s,m,v:s===0?0:s*m,fx:1,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby});
+  }
+  d.qd=1;QCROPS.delete(d.sid);S.q=null;
+  S.await=S.g.pg?(S.cur.length?pgStop():false):!!evalDarts(S.cur,remOf(curP()));
+  if(qNext())return;
+  if(S.qGo){S.qGo=false;confirmVisit();return;}
+  render();
+}
 /* every camera dart (right or later corrected) is logged with where the camera put the tip, so ring-edge errors can be measured from ALL darts, not only the ones that were fixed */
 function dartLog(darts){
   try{
@@ -2827,6 +2906,8 @@ function addDart(s,m){
 }
 function confirmVisit(){
   if(!S.cur.length||leg().winner!=null||olBlocked())return;
+  if(S.q){S.qGo=true;return;}
+  if(qNext(true)){S.qGo=true;return;}
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
@@ -2860,7 +2941,7 @@ function undo(){
     if(!isBot(v.p))break;
   }
 }
-function nextLeg(){const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({starter:(leg().starter+1)%np(),visits:[],winner:null,set:done?k+1:k,start:S.g.training==='checkout'?randFinish():undefined});CV.ref=null;say(`${spoken(S.g.names[leg().starter])} to throw first. Game on!`);}
+function nextLeg(){CV.legFit=1;S.q=null;S.qGo=false;const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({starter:(leg().starter+1)%np(),visits:[],winner:null,set:done?k+1:k,start:S.g.training==='checkout'?randFinish():undefined});CV.ref=null;say(`${spoken(S.g.names[leg().starter])} to throw first. Game on!`);}
 
 /* ---------- camera autoscorer ---------- */
 const CV={
@@ -2935,7 +3016,7 @@ function grab(){
   return o;
 }
 const csTest=()=>S.screen==='camsetup'&&S.cs&&S.cs.step===3&&S.cs.fix==null;
-const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.menu||S.calib||S.debug;
+const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
   const t0=performance.now();
@@ -2994,7 +3075,7 @@ function driftNow(g){
     if(!r||r.gain<.05||Math.hypot(r.fx,r.fy)<.3||Math.hypot(r.fx,r.fy)>6)return null;
     return [r.fx,r.fy];}catch(e){return null;}
 }
-function checkMoved(g,force){
+function checkMoved(g,force,quiet){
   if(!CV.src||CV.src.kind!=='live'||S.calib)return;
   const now=Date.now();
   if(!CV.calSnap||CV.calSnap.length!==g.length){CV.calSnap=g;CV.snapAt=now;return;}
@@ -3015,7 +3096,7 @@ function checkMoved(g,force){
     logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
     CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
     CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
-    toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
+    if(!quiet)toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
   }else{
     logCal('knock_fail',`Camera moved ${shiftMm.toFixed(1)} mm and couldn’t re-align (${ref.fail}). Player asked to calibrate again.`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fail:ref.fail},calSnapFromGray(null,null));
     CV.needCal=true;setStatus('The camera has moved: please calibrate again','warn');toast('The camera has moved. Tap Calibrate to line it up again.',6000);
@@ -3106,7 +3187,7 @@ function settled0(g){
     let gone=false;try{gone=c>=minPx*2.5||diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
     if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}S.freeClear=0;idleStatus();render();return;}
   }
-  if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
+  if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){if(CV.legFit&&!S.freeClear&&!paused){CV.legFit=0;try{checkMoved(g,true,true);}catch(e){logErr('legfit',e);}}else checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;CV.vd=[];
     if(csTest()){csTakeout();return;}
@@ -3153,9 +3234,9 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}d.sid=saveSample(sc,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}d.sid=saveSample(sc,det);markClose(d,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
-  render();
+  render();qNext();
 }
 /* A dart that drops out after it was scored: the change sits where that dart was, and the board there
    looks like it did before the dart landed. Score it as a miss. */
@@ -4345,7 +4426,7 @@ function freeTick(){
   if(!on){S.freeAt=0;S.freeSig=null;if(el)el.remove();return;}
   /* fixing a dart: stop the clock, and start it again (with the corrected score) once the sheet closes */
   if(S.fix!=null&&!S.cur[S.fix]){S.fix=null;render();return;}
-  if(S.fix!=null||S.ask||S.menu){S.freeAt=0;if(el)el.remove();return;}
+  if(S.fix!=null||S.q||S.ask||S.menu){S.freeAt=0;if(el)el.remove();return;}
   const x01=!S.g.pg,e=x01?evalDarts(S.cur,remOf(curP())):null;
   /* the winning dart: no countdown, straight to "Game shot" */
   if(e&&e.type==='checkout'){S.freeAt=0;if(el)el.remove();confirmVisit();render();return;}
@@ -7016,12 +7097,13 @@ function camChooser(){
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
   const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p><div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(store.get('darts-hd')==='1'?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail films at 1080p so each dart is placed more exactly. It needs a newer phone and lining up once more.</p>`;
+  const askUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Close calls">${[['1','Ask on close calls'],['0','Never ask']].map(([k,t])=>`<button data-a="askset" data-v="${k}" class="${(askOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">When a dart lands right on a wire (bull or outer bull, treble or single), the app shows a close-up and asks which it was. One tap. Checking out? It asks straight away, otherwise after your third dart.</p>`;
   let zoomUI='';
   if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
     zoomUI=`<div class="zrow" role="group" aria-label="Zoom"><button data-a="camzoomd" data-v="-1" aria-label="Zoom out"${cur<=zc.min+.01?' disabled':''}>−</button><b>${cur.toFixed(1)}×</b><button data-a="camzoomd" data-v="1" aria-label="Zoom in"${cur>=zc.max-.01?' disabled':''}>+</button></div><div class="seg" style="margin:8px 0">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div>
     <p class="note" style="margin:0 0 8px"><b>Make sure the whole board is in view</b>, right out to the outer edge of the doubles, and away from bright lights, windows and glare. Zoom in until the board fills the picture, then line it up again. A bigger board means a more exact score.</p>`;}
-  if(opts.length<2)return oriUI+zoomUI;
-  return oriUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  if(opts.length<2)return oriUI+askUI+zoomUI;
+  return oriUI+askUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 }
 function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
@@ -7216,6 +7298,7 @@ function overlay2(l){
   if(S.report)return reportView();
   if(S.walk)return walkView();
   if(S.clip&&REC.blob)return clipView();
+  if(S.q)return qSheet();
   if(S.fix!=null)return fixSheet();
   if(S.menu)return `<div class="ov"><div class="card"><h2>${S.g.pg?PGDEF[S.g.pg].name:'Match stats'}</h2>${S.g.pg?'':statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
@@ -7666,6 +7749,8 @@ app.addEventListener('click',e=>{
       try{logCorrection(d,ns);}catch(e){}d.rep=ns?label({...ns,v:ns.s*ns.m}):'not a dart';toast('Thanks, reported to the Darts Auto Scoring team');}S.mfix=null;break;}
     case 'fix':S.fix=+v;S.fixMult=1;break;
     case 'fixclose':S.fix=null;break;
+    case 'qpick':qAnswer(+b.dataset.s,+b.dataset.m);break;
+    case 'askset':store.set('darts-ask',v);break;
     case 'fixmult':S.fixMult=S.fixMult===+v?1:+v;break;
     case 'fixdart':case 'fixbull':case 'fixdel':fixApply(a,v);break;
     case 'fixseg':S.fixMult=+b.dataset.m;S.fixBo=b.dataset.bo==='1';fixApply('fixdart',+b.dataset.s);break;
