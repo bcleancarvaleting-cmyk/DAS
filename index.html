@@ -6266,6 +6266,30 @@ function zoomWatch(el,sw,sh,B){
   const snap=document.createElement('canvas');snap.width=sw;snap.height=sh;try{snap.getContext('2d').drawImage(el,0,0,sw,sh);}catch(e){return;}
   REC.zoomKey=key;REC.zoom={t0:now+800,cx,cy,z:zz,snap};
 }
+/* the crop for a clip: centred on the whole board (double ring plus a small margin, never cutting it off.
+   Bigger than the picture? Then it is shrunk to fit and the sides go black, rather than losing the edge of the board. */
+function fullBoardCrop(sw,sh,asp,keep){
+  keep=keep||1;   /* share of the crop's height the board may use; the scoreboard sits over the rest */
+  try{
+    if(!CV.Hbi||!CV.src)return null;
+    const k=sw/CV.src.w;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let a=0;a<360;a+=15){const t=a*Math.PI/180,q=applyH(CV.Hbi,188*Math.sin(t),188*Math.cos(t));const px=q[0]*k,py=q[1]*k;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py);}
+    const bw=x1-x0,bh=y1-y0,cx=(x0+x1)/2,cy=(y0+y1)/2;
+    if(!(bw>40&&bh>40)||!isFinite(cx+cy))return null;
+    const bh2=bh*1.04,w=Math.max(bw*1.04,bh2/asp/keep),h=w*asp;
+    let x=cx-w/2,y=cy-bh2/2-(h-bh2*1.0)*(keep<1?.09:.5);
+    if(w<=sw)x=Math.max(0,Math.min(sw-w,x));
+    if(h<=sh)y=Math.max(0,Math.min(sh-h,y));
+    return{x,y,w,h};
+  }catch(e){return null;}
+}
+/* draw the part of the camera picture inside the crop; any part of the crop outside the picture stays black */
+function drawCrop(x,src,B,Dr,sw,sh){
+  const x0=Math.max(B.x,0),y0=Math.max(B.y,0),x1=Math.min(B.x+B.w,sw),y1=Math.min(B.y+B.h,sh);
+  if(x1<=x0||y1<=y0)return;
+  const fx=Dr.w/B.w,fy=Dr.h/B.h;
+  x.drawImage(src,x0,y0,x1-x0,y1-y0,Dr.x+(x0-B.x)*fx,Dr.y+(y0-B.y)*fy,(x1-x0)*fx,(y1-y0)*fy);
+}
 function recFrame(){
   const c=REC.cv,x=REC.cx,W=c.width,H=c.height;
   x.fillStyle='#000';x.fillRect(0,0,W,H);
@@ -6275,7 +6299,8 @@ function recFrame(){
     let B,Dr;
     if(W<=H*1.1&&sh>sw){/* portrait phone: crop centred on the board, no black bars */
       let cy=sh/2;try{if(CV.cal&&CV.cal.pts&&CV.cal.pts.length){const kk=sh/CV.cal.h;cy=CV.cal.pts.reduce((a,q)=>a+q[1],0)/CV.cal.pts.length*kk;}}catch(e){}
-      const top=W*SQ_TOP,bh=H-top-W*SQ_BOT,ch=sw*bh/W,sy=Math.max(0,Math.min(sh-ch,cy-ch/2));B={x:0,y:sy,w:sw,h:ch};Dr={x:0,y:top,w:W,h:bh};}
+      const top=W*SQ_TOP,bh=H-top-W*SQ_BOT,ch=sw*bh/W,sy=Math.max(0,Math.min(sh-ch,cy-ch/2));B={x:0,y:sy,w:sw,h:ch};Dr={x:0,y:top,w:W,h:bh};
+      const fb=fullBoardCrop(sw,sh,Dr.h/Dr.w,1);if(fb)B=fb;}
     else{const sc=Math.min(W/sw,H/sh);B={x:0,y:0,w:sw,h:sh};Dr={x:(W-sw*sc)/2,y:(H-sh*sc)/2,w:sw*sc,h:sh*sc};}
     let src=el;
     try{zoomWatch(el,sw,sh,B);}catch(e){}
@@ -6284,7 +6309,7 @@ function recFrame(){
       const e=Math.max(0,Math.min(1,(performance.now()-z.t0)/900)),ee=1-Math.pow(1-e,3),k=1+(z.z-1)*ee,nw=B.w/k,nh=B.h/k;
       let cx=(B.x+B.w/2)+(z.cx-(B.x+B.w/2))*ee,cy2=(B.y+B.h/2)+(z.cy-(B.y+B.h/2))*ee;
       cx=Math.max(nw/2,Math.min(sw-nw/2,cx));cy2=Math.max(nh/2,Math.min(sh-nh/2,cy2));B={x:cx-nw/2,y:cy2-nh/2,w:nw,h:nh};}
-    x.drawImage(src,B.x,B.y,B.w,B.h,Dr.x,Dr.y,Dr.w,Dr.h);}
+    drawCrop(x,src,B,Dr,sw,sh);}
   else{
     const key=JSON.stringify(S.cur.map(d=>[d.s,d.m,d.bx|0,d.by|0]));
     if(key!==REC.boardKey){REC.boardKey=key;const im=new Image();im.onload=()=>{REC.boardImg=im;};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(miniBoard(null,S.cur.map(dartPos)).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" '));}
