@@ -2839,6 +2839,7 @@ function tickInner(){
   const op=offset(g,CV.prev,m);
   for(let i=0;i<g.length;i++)if(m[i]&&Math.abs(g[i]-CV.prev[i]-op)>T)mot++;
   CV.prev=g;
+  if(mot>Math.max(40,CV.maskCount*.004))CV.shakeAt=Date.now();   /* the picture moved (wobbly stand, a touch on the screen, a hand): re-fit the rings once it is still again */
   if(mot<=Math.max(3,CV.maskCount*.0012))CV.still++;
   else{CV.still=0;if(!camPaused())setStatus('Movement…','move');}
   if(CV.still===CV.set.settle)settled(g);
@@ -2846,20 +2847,22 @@ function tickInner(){
 /* keep a picture of the empty board; if the phone gets knocked, re-align the calibration automatically */
 /* is the saved lining-up still on the board's rings? Fits the rings to the picture on an empty board: once at the start, then about every 90 s.
    Re-aligns itself when it is clearly off (2.5 mm or more) and the fit is clean; warns when it can't see the board. */
-function verifyAlign(g){
+function verifyAlign(g,settle){
   if(!CV.src||CV.src.kind!=='live'||S.calib||!CV.cal||!CV.rgba||S.cur.length)return;
   const now=Date.now();
-  if(CV.alignAt&&now-CV.alignAt<(CV.alignOK?90000:12000))return;
+  /* settle: the picture was moving and has now been still for a moment, so re-fit the rings to where it came to rest (down to 1 mm) */
+  if(settle){if(now-(CV.settleAt||0)<8000)return;CV.settleAt=now;}
+  else if(CV.alignAt&&now-CV.alignAt<(CV.alignOK?90000:12000))return;
   CV.alignAt=now;
   const k=CV.src.w/CV.cal.w,s=CV.s;
   let pts=CV.cal.pts.map(([x,y])=>[x*k*s,y*k*s]),ref=null;
   try{ref=refineCal2(CV.rgba,CV.PW,CV.PH,pts);}catch(e){logErr('align',e);return;}
   if(ref&&ref.pts&&ref.rms<=1.6&&ref.cover>=17){
     CV.alignFails=0;CV.alignWarn='';
-    if(ref.moved>=2.5){
+    if(ref.moved>=(settle?1:2.5)){
       CV.cal={pts:ref.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
       CV.ref=null;CV.prev=null;CV.calSnap=null;CV.realigned=(CV.realigned||0)+1;
-      try{logCal('knock',`Alignment check: the lining-up was ${ref.moved.toFixed(1)} mm off the board's rings, so it was re-aligned. Fit ${ref.rms.toFixed(1)} mm from ${ref.used} edges, ring in ${ref.cover}/20.`,ref.moved,{check:1});}catch(e){}
+      if(!settle||ref.moved>=1.5)try{logCal('knock',`${settle?'Re-fit after the phone settled':'Alignment check'}: the lining-up was ${ref.moved.toFixed(1)} mm off the board's rings, so it was re-aligned. Fit ${ref.rms.toFixed(1)} mm from ${ref.used} edges, ring in ${ref.cover}/20.`,ref.moved,{check:1});}catch(e){}
       if(ref.moved>=6)toast('Board re-aligned automatically');
     }
     CV.alignOK=true;
@@ -2902,7 +2905,7 @@ function settled(g){
   for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-CV.ref[i]-o)>T){D[i]=1;c++;}
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
-  if(c<minPx){CV.ref=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);verifyAlign(g);}return;}
+  if(c<minPx){CV.ref=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;CV.vd=[];
     if(csTest()){csTakeout();return;}
@@ -3334,7 +3337,7 @@ function saveCal(){
   }catch(e){logErr('callog',e);}
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
   if(S.screen==='camsetup'&&S.cs){const a=CAL.auto;S.cs.cal={ok:!!(a&&a.pts),rms:a&&a.rms,fail:a&&a.fail,taps:CAL.taps,small:calQuality()};S.cs.step=3;S.cs.darts=[];}
-  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;CAL=null;lockCamera();
+  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.shakeAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;CAL=null;lockCamera();
 }
 
 /* ---------- views ---------- */
@@ -6998,6 +7001,7 @@ app.addEventListener('change',e=>{
   if(e.target.id==='vsel'){SND.voice=e.target.value;store.set(SKEY,SND);}
   if(e.target.id==='vrate'){SND.rate=+e.target.value;store.set(SKEY,SND);}
 });
+app.addEventListener('click',e=>{if(S.screen==='game'||S.screen==='camsetup')CV.shakeAt=Date.now();},true);
 app.addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,v=b.dataset.v;if(a!=='hpmenu'&&a!=='hpgo'){const hm=document.getElementById('hpmenu');if(hm)hm.hidden=true;}
