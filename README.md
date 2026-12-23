@@ -32,3 +32,9 @@ Pick up your phone and play darts. DAS is a phone web app (PWA): the phone camer
 ## Referrals
 
 Each player's invite link is `https://<site>/?ref=<their username>`. It's on their Profile page.
+
+## Admin test build
+
+`/test/` is a copy of the app for admins only. It uses the same accounts and database as the live app, so sign in on the live site first, then open `dasautoscoring.com/test/`. Anyone who isn't an admin is sent back to the live app.
+
+Update it from the working branch with `python3 tools/make-test.py index.html "label"` and commit `test/index.html` (the live `index.html` is not touched). When the test build is approved, promote the same changes to the live `index.html`.
