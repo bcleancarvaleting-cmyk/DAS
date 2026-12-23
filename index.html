@@ -2929,10 +2929,60 @@ function diffMap(g,ref,m,T){
     if(Math.abs(g[i]-ref[y*W+x]-o)>T){D[i]=1;c++;}}
   return{D,c,sx,sy};
 }
+/* Re-measure a found dart's tip on the full-size picture (sharper than the analysis picture): compare the same small window now and at the last settle, find the tip again,
+   and take it only if it lands close to where the coarse pass put it. */
+const HD_CV=[document.createElement('canvas'),document.createElement('canvas')];
+function hdRefine(det,pref){
+  try{
+    if(!hdActive()||!CV.hdPrev||!CV.Hib||Date.now()-(CV.hdPrevAt||0)>180000)return;
+    const w=CV.src.w,h=CV.src.h,s=CV.s;
+    if(CV.hdPrev.width!==w||CV.hdPrev.height!==h)return;
+    const N=2*Math.round(w*.08),cx=Math.round(det.px/s),cy=Math.round(det.py/s);
+    const sh=CV.dShift||[0,0],ox=Math.round(sh[0]/s),oy=Math.round(sh[1]/s);
+    const x0=Math.max(0,Math.min(w-N,cx-N/2)),y0=Math.max(0,Math.min(h-N,cy-N/2));
+    const px0=x0-ox,py0=y0-oy;if(px0<0||py0<0||px0+N>w||py0+N>h)return;
+    const [ca,cb]=HD_CV;ca.width=cb.width=N;ca.height=cb.height=N;
+    const xa=ca.getContext('2d',{willReadFrequently:true}),xb=cb.getContext('2d',{willReadFrequently:true});
+    xa.drawImage(CV.src.el,x0,y0,N,N,0,0,N,N);xb.drawImage(CV.hdPrev,px0,py0,N,N,0,0,N,N);
+    const A=xa.getImageData(0,0,N,N).data,B=xb.getImageData(0,0,N,N).data,n=N*N;
+    const gr=d=>{const g=new Float32Array(n),t=new Float32Array(n),o=new Float32Array(n);
+      for(let i=0,j=0;i<n;i++,j+=4)g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;t[i]=((x?g[i-1]:g[i])+g[i]+(x<N-1?g[i+1]:g[i]))/3;}
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;o[i]=((y?t[i-N]:t[i])+t[i]+(y<N-1?t[i+N]:t[i]))/3;}
+      return o;};
+    const ga=gr(A),gb=gr(B);let off=0;for(let i=0;i<n;i++)off+=ga[i]-gb[i];off/=n;
+    const T=CV.set.T,D=new Uint8Array(n);let c=0;
+    for(let i=0;i<n;i++)if(Math.abs(ga[i]-gb[i]-off)>T){D[i]=1;c++;}
+    const k=1/(s*s),minPx=Math.max(12,CV.set.minPx*(CV.rpx/100)**2*k*.6);
+    if(c<minPx)return;
+    const lt=findTip.lastThin;
+    const r=findTip(D,N,N,minPx,CV.mergeR/s,pref);findTip.lastThin=lt;
+    if(!r)return;
+    const fx=(x0+r.px)*s,fy=(y0+r.py)*s;
+    const b0=applyH(CV.Hib,det.px/s,det.py/s),b1=applyH(CV.Hib,fx/s,fy/s),dmm=Math.hypot(b1[0]-b0[0],b1[1]-b0[1]);
+    det.cb=[b0[0],b0[1]];
+    if(!(dmm<=9))return;
+    if(r.alt)det.alt=[(x0+r.alt[0])*s,(y0+r.alt[1])*s];
+    det.px=fx;det.py=fy;det.hd=+dmm.toFixed(2);
+  }catch(e){}
+}
+/* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
+function hdActive(){return !!(CV.src&&CV.src.kind==='live'&&CV.s&&CV.s<.8);}
+function hdTake(){
+  if(!hdActive()){CV.hdSnap=null;CV.hdPrev=null;return;}
+  const w=CV.src.w,h=CV.src.h;
+  let c=CV.hdSpare;if(!c||c.width!==w||c.height!==h){c=document.createElement('canvas');c.width=w;c.height=h;}
+  try{c.getContext('2d').drawImage(CV.src.el,0,0,w,h);}catch(e){return;}
+  CV.hdSpare=CV.hdPrev;CV.hdSnap=c;CV.hdAt=Date.now();
+}
 function settled(g){
+  CV.hdPrev=CV.hdSnap;CV.hdPrevAt=CV.hdAt||0;
+  try{settled0(g);}finally{try{hdTake();}catch(e){}}
+}
+function settled0(g){
   if(CV.needCal){CV.ref=g;return;}
   const T=CV.set.T,m=CV.mask,n=g.length;
-  const {D,c}=diffMap(g,CV.ref,m,T);
+  const {D,c,sx:dsx,sy:dsy}=diffMap(g,CV.ref,m,T);CV.dShift=[dsx||0,dsy||0];
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   /* free practice: after a visit, ignore the picture until the darts (and hand) are off the board again */
@@ -2953,7 +3003,8 @@ function settled(g){
   if(csTest()){
     let sx=0,sy=0,sn=0;for(let i=0;i<n;i++)if(D[i]){sx+=i%CV.PW;sy+=(i/CV.PW|0);sn++;}
     const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
-    const det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]));
+    const pref=outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]),det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,pref);
+    if(det)hdRefine(det,pref);
     CV.ref=g;if(!det||S.cs.darts.length>=3)return;
     {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
     det.vx=det.px/CV.s;det.vy=det.py/CV.s;[det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);tipAdj(det);
@@ -2967,7 +3018,8 @@ function settled(g){
   if(S.await){CV.ref=g;idleStatus();return;}
   let sx=0,sy=0,sn=0;for(let i=0;i<n;i++)if(D[i]){sx+=i%CV.PW;sy+=(i/CV.PW|0);sn++;}
   const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
-  const det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]));
+  const pref=outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]),det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,pref);
+  if(det)hdRefine(det,pref);
   const pre=CV.ref;CV.ref=g;
   if(!det){
     /* only thin lines changed, the signature of the picture shifting a hair: re-check the alignment (twice in a minute) */
@@ -2985,7 +3037,7 @@ function settled(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.sid=saveSample(sc,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}d.sid=saveSample(sc,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();
 }
@@ -3097,7 +3149,7 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
-    const ori=store.get('darts-cam-orient')||'auto',v=ori==='port'?{width:{ideal:720},height:{ideal:1280}}:{width:{ideal:1280},height:{ideal:720}};
+    const ori=store.get('darts-cam-orient')||'auto',hdc=store.get('darts-hd')==='1',v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -5227,7 +5279,7 @@ function logCorrection(old,ns){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal('correction',reason,dmm,{zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null},img);
+  logCal('correction',reason,dmm,{zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
@@ -6721,7 +6773,7 @@ function camChooser(){
   const opts=[];
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
-  const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p>`;
+  const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p><div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(store.get('darts-hd')==='1'?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail films at 1080p so each dart is placed more exactly. It needs a newer phone and lining up once more.</p>`;
   let zoomUI='';
   if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
     zoomUI=`<div class="zrow" role="group" aria-label="Zoom"><button data-a="camzoomd" data-v="-1" aria-label="Zoom out"${cur<=zc.min+.01?' disabled':''}>−</button><b>${cur.toFixed(1)}×</b><button data-a="camzoomd" data-v="1" aria-label="Zoom in"${cur>=zc.max-.01?' disabled':''}>+</button></div><div class="seg" style="margin:8px 0">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div>
@@ -7349,6 +7401,7 @@ app.addEventListener('click',e=>{
     case 'camgo':CV.err='';startCamera();break;
     case 'camzoom':setZoom(+v);return;
     case 'camzoomd':setZoom((CV.zoom||1)+(+v)*.25);return;
+    case 'camhd':store.set('darts-hd',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;startCamera();break;
     case 'camori':store.set('darts-cam-orient',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();break;
     case 'retrycam':CV.err='';try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;startCamera();break;
     case 'debug':S.debug=true;break;
