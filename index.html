@@ -5383,7 +5383,16 @@ async function flushCalLog(){
   flushReviews();
   const q=store.get(CLQ)||[];if(!q.length)return;
   CLOUD.clBusy=true;
-  let ok=false;try{const{error}=await CLOUD.sb.from('cal_log').insert(q.map(r=>({...r,user_id:CLOUD.user.id})));if(!error){ok=true;store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));}}catch(e){}
+  let ok=false;try{
+    /* never let one oversized picture block everything behind it */
+    const rows=q.map(r=>({...r,img:r.img&&r.img.length>115000?null:r.img,user_id:CLOUD.user.id}));
+    const{error}=await CLOUD.sb.from('cal_log').insert(rows);
+    if(!error){ok=true;store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));CLOUD.clFail=0;}
+    else{CLOUD.clFail=(CLOUD.clFail||0)+1;
+      if(CLOUD.clFail>=2){/* still refused: send them one by one, drop the ones the server rejects */
+        let n=0;for(const r of rows){const x=await CLOUD.sb.from('cal_log').insert(r);if(x.error&&r.img){const y=await CLOUD.sb.from('cal_log').insert({...r,img:null});if(!y.error)n++;}else n++;}
+        store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));CLOUD.clFail=0;ok=true;}}
+  }catch(e){}
   CLOUD.clBusy=false;if(ok&&(store.get(CLQ)||[]).length)setTimeout(flushCalLog,300);
 }
 /* small picture with the wires drawn: cyan = saved calibration, yellow dashed = the player's taps */
