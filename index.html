@@ -2706,7 +2706,7 @@ const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return nu
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
   try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
-  S.rv=null;S.mhp=null;S.mfix=null;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;LASTDARTS=-1;
+  S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
   if(!g0.training&&!g0.league&&!g0.rr)rememberNames((g0.names||[]).filter((n,i)=>!(g0.bots&&g0.bots[i])));
@@ -3144,6 +3144,8 @@ function settled0(g){
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
   tipAdj(det);
+  /* the same spot the player already said was NOT a dart this game: ignore it */
+  if(S.ghosts&&S.ghosts.some(q=>Date.now()-q.t<3600000&&Math.hypot(q.x-det.bx,q.y-det.by)<3)){CV.ghostSkips=(CV.ghostSkips||0)+1;idleStatus();return;}
   const sc=scoreAt(det.bx,det.by);
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
@@ -6916,6 +6918,9 @@ function panels(){
 function fixApply(a,v){
       const k=S.fix,old=S.cur[k];
       if(old){
+        /* remember where the camera was badly wrong (over 20 mm, or "not a dart") so the same spot isn't read as a dart again this game */
+        try{if(old.cam&&old.bx!=null){const far=a==='fixdel'||distToBed(old.bx,old.by,a==='fixbull'?25:+v,a==='fixbull'?2:(+v===0?0:S.fixMult))>20;
+          if(far){S.ghosts=(S.ghosts||[]).concat([{x:old.bx,y:old.by,t:Date.now()}]).slice(-12);}}}catch(e){}
         if(old.cam&&!old.fx){CV.acc.c++;camCount('c');}
         try{if(old.cam){const ns=a==='fixdel'?null:(a==='fixbull'?{s:25,m:2}:{s:+v,m:+v===0?0:S.fixMult});logCorrection(old,ns);}}catch(e){}
         const smp=CV.samples.find(x=>x.id===old.sid);
