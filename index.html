@@ -2717,6 +2717,7 @@ function commit(total,n,bust,checkout,darts){
   if(checkout)leg().winner=p;
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
+  if(S.mode==='cam'&&!isBot(p)&&!checkout)S.freeClear=Date.now();
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
     leg().failed=true;
@@ -3005,11 +3006,17 @@ function settled0(g){
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   /* free practice: after a visit, ignore the picture until the darts (and hand) are off the board again */
-  if(S.freeClear&&S.g&&S.g.pg==='free'){
+  if(S.freeClear&&S.g){
     let clear=!CV.empty||Date.now()-S.freeClear>25000;
-    if(!clear){try{clear=diffMap(g,CV.empty,m,T).c<minPx*1.5;}catch(e){clear=true;}}
-    if(clear){S.freeClear=0;CV.ref=g;CV.empty=g;if(!paused)idleStatus();}else{CV.ref=g;if(!paused)setStatus('Take the darts out','warn');}
+    if(!clear){try{clear=diffMap(g,CV.empty,m,T).c<minPx;}catch(e){clear=true;}}
+    if(clear){S.freeClear=0;CV.ref=g;CV.empty=g;if(!paused)idleStatus();try{if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null&&!isBot(curP())){say('Step up',{rate:1});}}catch(e){}}
+    else{CV.ref=g;if(!paused)setStatus('Take the darts out','warn');}
     return;
+  }
+  /* visit complete and the board looks like it did before the throw again: the darts are out, so confirm now (no tap, no waiting for a big change) */
+  if(S.await&&S.cur.length&&!paused&&CV.empty&&!csTest()&&LINK.role!=='boardcam'){
+    let gone=false;try{gone=diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
+    if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}render();return;}
   }
   if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
@@ -4222,23 +4229,34 @@ function cueTick(){
     if(k){
       if(!el){el=document.createElement('div');el.id='cue';document.body.appendChild(el);}
       const stay=k==='bot'||k==='botscore';
-      el.className=k+(stay?' stay':'');el.innerHTML=stay?txt+(k==='bot'?'<i class="cdots"><u></u><u></u><u></u></i>':''):(k==='remove'?'Remove darts':'Throw darts');
+      el.className=k+(stay?' stay':'');el.innerHTML=stay?txt+(k==='bot'?'<i class="cdots"><u></u><u></u><u></u></i>':''):(trainFlow()?(k==='remove'?'Take out your darts':'Step up'):(k==='remove'?'Remove darts':'Throw darts'));
       el.style.animation='none';void el.offsetWidth;el.style.animation=stay?'cueIn .25s ease both':'cueShow 1.6s ease both';
     }else if(el){el.style.animation='none';el.style.opacity=0;}
   }
   CUE_PREV=sig;
 }
 /* free practice: three darts in, call the score, count 3-2-1 to take them out, then go again */
+const trainFlow=()=>!!(S.g&&S.mode==='cam'&&!(S.g.online)&&(S.g.pg==='free'||S.g.training==='solo'||S.g.training==='checkout'));
 function freeTick(){
   let el=document.getElementById('fcd');
-  const on=S.screen==='game'&&S.g&&S.g.pg==='free'&&S.mode==='cam'&&S.legs&&S.legs.length&&leg().winner==null&&!S.calib&&S.await&&S.cur.length;
+  const on=S.screen==='game'&&trainFlow()&&S.legs&&S.legs.length&&leg().winner==null&&!S.calib&&!S.walk&&S.await&&S.cur.length&&!isBot(curP());
   if(!on){S.freeAt=0;if(el)el.remove();return;}
-  const tot=S.cur.reduce((a,d)=>a+(d.v||0),0);
-  if(!S.freeAt){S.freeAt=Date.now();try{say(numWords(tot)+(tot>=100?'!':'.'),{rate:tot>=100?.85:.98});if(tot>=140)cheer(1);}catch(e){}}
-  const left=Math.max(0,3-Math.floor((Date.now()-S.freeAt)/1000));
+  const x01=!S.g.pg,e=x01?evalDarts(S.cur,remOf(curP())):null;
+  /* the winning dart: no countdown, straight to "Game shot" */
+  if(e&&e.type==='checkout'){S.freeAt=0;if(el)el.remove();confirmVisit();render();return;}
+  const bust=!!(e&&e.type==='bust'),tot=S.cur.reduce((a,d)=>a+(d.v||0),0);
+  if(!S.freeAt){
+    S.freeAt=Date.now();
+    try{
+      if(x01)S.callSkipScore=true;
+      if(bust)say('No score!',{rate:1});else if(tot===180){say('One hundred and eighty!');cheer(2);}else{say(numWords(tot)+(tot>=100?'!':'.'),{rate:tot>=100?.85:.98});if(tot>=140)cheer(1);}
+      say('Take out your darts',{rate:1.02});
+    }catch(x){}
+  }
+  const left=Math.max(1,4-Math.floor((Date.now()-S.freeAt)/1000));
   if(!el){el=document.createElement('div');el.id='fcd';document.body.appendChild(el);}
-  const h=`<b>${tot}</b><span>Take the darts out</span><i>${left||'Go'}</i>`;if(el.innerHTML!==h)el.innerHTML=h;
-  if(Date.now()-S.freeAt>=3000){S.freeAt=0;el.remove();try{pgCommit();render();}catch(e){logErr('free',e);}}
+  const h=`<b>${bust?'Bust':tot}</b><span>Take out your darts</span><i>${left}</i>`;if(el.innerHTML!==h)el.innerHTML=h;
+  if(Date.now()-S.freeAt>=4000){S.freeAt=0;el.remove();try{confirmVisit();render();}catch(x){logErr('free',x);}}
 }
 setInterval(()=>{try{freeTick();}catch(e){}},250);
 /* ---------- Labs (admins only): voice command test game ---------- */
@@ -4747,7 +4765,7 @@ function pgCommit(){
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
-  if(S.g.pg==='free'&&S.mode==='cam')S.freeClear=Date.now();
+  if(S.mode==='cam'&&!isBot(p))S.freeClear=Date.now();
   const st=pgFold(false),w=PGM[S.g.pg].winner(st);
   if(S.g.pg==='killer'){
     const b=pgFoldBefore(),nm=firstName(S.g.names[p]);
@@ -6219,7 +6237,9 @@ function callVisit_(p,total,bust,checkout){
     cheer(2);celebrate(total>=100?String(total):'Game shot',total>=100?'Ton-plus finish':(mw>=0?'and the match':'and the leg'),'#2fd27a');
     return;
   }
-  if(bust)say('No score!',{rate:1});
+  const sk=S.callSkipScore;S.callSkipScore=false;
+  if(sk){}
+  else if(bust)say('No score!',{rate:1});
   else if(total===180){if(VC.idx&&VC.idx['one hundred and eighty'])say('One hundred and eighty!');else{say('One hundred...',{rate:.72,pitch:.95});say('and...',{rate:.6,pitch:.95});say('eighty!',{rate:.34,pitch:.9});}setTimeout(()=>cheer(2),1800);cheer(2);celebrate('180','One hundred and eighty!');}
   else if(total===0)say('No score!',{rate:1});
   else{say(numWords(total)+(total>=100?'!':'.'),{rate:total>=100?.85:.98,pitch:total>=100?.97:1});if(total>=140)cheer(1);}
@@ -6255,7 +6275,7 @@ function walkTick(){
   const el=Date.now()-w.t0,n=Math.max(0,CD_FROM-Math.floor(el/1000));
   if(n!==w.n){
     w.n=n;const e=document.getElementById('cdn');if(e){e.textContent=n>0?n:'GAME ON';e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}
-    try{vCancel();if(n>0)say(numWords(n),{rate:1.1});else{say('Game on!');sndDing();}}catch(x){}
+    try{vCancel();if(n>0)say(numWords(n),{rate:1.1});else{say('Game on!');sndDing();if(trainFlow())setTimeout(()=>{try{say('Step up',{rate:1});}catch(e){}},1300);}}catch(x){}
     try{navigator.vibrate&&navigator.vibrate(n>0?15:[30,40,60]);}catch(x){}
   }
   if(el>=CD_FROM*1000+900){stopWalkOn();S.walk=null;CV.ref=null;render();}
