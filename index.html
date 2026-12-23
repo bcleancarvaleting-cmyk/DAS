@@ -2052,6 +2052,17 @@ html body.pol #app .adm .atabs button{flex:1 1 auto;padding:0 10px;min-height:40
 .tdrow .sm,.tdhi .sm{flex:none!important;width:auto!important;min-width:76px;padding:0 16px!important}
 .tdrow>span:first-child{flex:1 1 auto;min-width:0}
 .prow .sm.go{flex:none!important;white-space:nowrap;width:auto!important;padding:0 16px!important}
+
+.mprow{display:grid;grid-template-columns:minmax(90px,38%) 1fr 34px;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.mprow .mpl{font-weight:700;white-space:nowrap}.mprow .mpl i{font-style:normal;opacity:.55;margin:0 3px}
+.mprow .bar{display:block;height:8px;border-radius:6px;background:rgba(128,140,160,.22);overflow:hidden}.mprow .bar i{display:block;height:100%;background:#1E7BFF;border-radius:6px}
+.mprow b{text-align:right}
+.ccgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media(min-width:760px){.ccgrid{grid-template-columns:repeat(3,1fr)}}
+.cccard{border:1px solid rgba(128,140,160,.35);border-radius:12px;overflow:hidden;background:transparent}
+.ccimg{display:block;width:100%;padding:0!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;min-height:0!important}
+.ccimg img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}.ccimg.none{padding:30px 0!important;text-align:center;font-size:12px;opacity:.6}
+.ccm{display:grid;gap:2px;padding:8px 10px}.ccm b i{font-style:normal;opacity:.55;margin:0 3px}.ccm span{font-weight:800;color:#FFB74D;font-size:13px}.ccm small{opacity:.65;font-size:11.5px}
 </style>
 
 <script>
@@ -4357,7 +4368,27 @@ function viewAdmin(){
       <label class="camsel"><select id="clipsel" aria-label="Choose player"><option value="">All players (${C.length})</option>${people.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}${p.un?' · @'+esc(p.un):''} (${p.n})</option>`).join('')}</select></label>
       ${ADM.clips?(list.length?`<div class="atable">${list.map(c=>`<div class="arow"><div class="au"><b>${esc(c.title||'Clip')}</b><small>${esc(c.display_name||c.username||'Player')}${c.username?' · @'+esc(c.username):''} · ${new Date(c.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${(c.size/1048576).toFixed(1)} MB${c.hidden?' · hidden from player':''}</small></div><button class="sm go" data-a="admclip" data-v="${c.id}">Play</button></div>`).join('')}</div>`:'<p class="note">No clips yet.</p>'):'<p class="note">Loading…</p>'}
     </section>${clipOv()}`;}
-  if(T==='accuracy')body=`<div class="akpis sm">${kpi('Accuracy',accP==null?'–':accP+'%','Camera darts not corrected')}${kpi('Wrong darts reported',num(K.reports),'With a picture of each')}</div>${(()=>{ADM.clf=ADM.clf||'correction';return admCalLog();})()}`;
+  if(T==='accuracy'){
+    if(!ADM.cc&&!ADM.ccB){ADM.ccB=true;
+      Promise.all([CLOUD.sb.rpc('admin_cal_log',{lim:ADM.ccN||30,kinds:['correction']}),CLOUD.sb.rpc('das_admin_mistakes')]).then(([a,m])=>{
+        ADM.cc=a.data||[];ADM.ccErr=(a.error||m.error)?((a.error||m.error).message||'Could not load'):'';ADM.mis=m.data||null;ADM.ccB=false;
+        ADM.cl=ADM.cl||[];const have=new Set(ADM.cl.map(r=>r.id));ADM.cc.forEach(r=>{if(!have.has(r.id))ADM.cl.push(r);});render();
+      }).catch(e=>{ADM.ccErr=e.message||String(e);ADM.cc=[];ADM.ccB=false;render();});}
+    const cc=ADM.cc||[],mis=ADM.mis||{pairs:[],players:[]},pmax=Math.max(1,...(mis.pairs||[]).map(x=>+x.n));
+    const top=(mis.pairs||[])[0];
+    body=`<div class="akpis sm">${kpi('Accuracy',accP==null?'–':accP+'%','Camera darts not corrected')}${kpi('Darts corrected',num(mis.total),'Each has a picture')}</div>
+    <section class="blk"><div class="bhead"><h3>What’s going wrong</h3></div>
+      ${top?`<p class="note">Most common mistake: the camera read <b>${esc(top.read)}</b> and the player changed it to <b>${esc(top.changed)}</b>, ${top.n} time${top.n>1?'s':''}${top.avg_mm!=null?` (about ${top.avg_mm} mm out)`:''}.</p>`:'<p class="note">No corrections yet.</p>'}
+      ${(mis.pairs||[]).map(x=>`<div class="mprow"><span class="mpl">${esc(x.read)} <i>→</i> ${esc(x.changed)}</span><span class="bar"><i style="width:${x.n/pmax*100}%"></i></span><b>${x.n}</b></div>`).join('')}
+    </section>
+    ${(mis.players||[]).length?`<section class="blk"><div class="bhead"><h3>By player</h3></div>${mis.players.map(p=>`<div class="tdrow"><span><b>${esc(p.name)}</b><br><small>@${esc(p.username)} · ${num(p.fixed)} of ${num(p.cam)} darts corrected</small></span><span><b class="num" style="font-size:18px">${p.acc==null?'–':p.acc+'%'}</b></span></div>`).join('')}</section>`:''}
+    <section class="blk"><div class="bhead"><h3>Corrections with pictures <small class="dim">latest ${cc.length}</small></h3><button class="sm" data-a="admccref">Refresh</button></div>
+      <p class="note">What the camera saw when a player changed a dart. Cyan lines: the calibration used. Yellow dashed: where the player tapped. Tap a picture to enlarge.</p>
+      ${ADM.ccErr?`<div class="amsg err">${esc(ADM.ccErr)}</div>`:''}
+      ${ADM.cc?(cc.length?`<div class="ccgrid">${cc.map(r=>{const[w,n]=clPair(r);return `<div class="cccard">${r.img?`<button class="ccimg" data-a="admimg" data-v="${r.id}"><img src="${r.img}" alt="Camera picture" loading="lazy"></button>`:'<div class="ccimg none">No picture</div>'}<div class="ccm"><b>${esc(w||'?')} <i>→</i> ${esc(n||'?')}</b>${r.amount_mm!=null?`<span>${(+r.amount_mm).toFixed(1)} mm</span>`:''}<small>@${esc(r.username||'?')} · ${ago(r.created_at)}</small></div></div>`;}).join('')}</div><div class="row" style="margin-top:10px"><button class="sm" data-a="admccmore">Show 30 more</button></div>`:'<p class="note">Nothing yet.</p>'):'<p class="note">Loading…</p>'}
+    </section>
+    <h3 class="sec" style="margin:18px 2px 6px">All calibration activity</h3>${(()=>{ADM.clf=ADM.clf&&ADM.clf!=='correction'?ADM.clf:'all';return admCalLog();})()}`;
+  }
   return `${topBar('Admin')}${homeNav()}<div class="setup home2 shell-page wide adm">
     ${ADM.err?`<div class="amsg err">${esc(ADM.err)}</div>`:''}
     ${ADM.dasErr?`<div class="betanote">${ico('admin')}<span><b>One database update to run.</b> Run <b>das-update.sql</b> in Supabase (SQL editor) to switch on downloads, darts thrown, names, locations, referrals and beta reviews here.</span></div>`:''}
@@ -7209,6 +7240,8 @@ app.addEventListener('click',e=>{
 
     case 'admclf':ADM.clf=v;break;
     case 'admimg':ADM.img=v;break;
+    case 'admccref':ADM.cc=null;break;
+    case 'admccmore':ADM.ccN=(ADM.ccN||30)+30;ADM.cc=null;break;
     case 'admimgx':ADM.img=null;break;
     case 'camgo':CV.err='';startCamera();break;
     case 'camzoom':setZoom(+v);return;
