@@ -2120,6 +2120,12 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .qopt b{font-size:17px}.qopt small{font-size:12px;opacity:.8}
 .qopt.cbull{background:#c62a2a;border-color:#ff7a7a}.qopt.cobull{background:#1f8a3e;border-color:#6be08f}
 .qopt.cm3{border-color:#ff9f43}.qopt.cm2{border-color:#6bb6ff}
+.qdarts{display:flex;gap:6px;justify-content:center;margin:0 0 12px}
+.qdarts span{flex:1;position:relative;padding:7px 4px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);opacity:.55}
+.qdarts span small{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.qdarts span b{display:block;font-size:16px}
+.qdarts span.on{opacity:1;border-color:#ffd24a;background:rgba(255,210,74,.14)}
+.qdarts span em{display:block;font-style:normal;font-size:10px;font-weight:800;color:#ffd24a;margin-top:1px}
 </style>
 
 <script>
@@ -2812,8 +2818,8 @@ function qNext(force){
   let i=-1,most=0;S.cur.forEach((d,k)=>{if(d&&d.q&&!d.qd&&d.q.length>most){most=d.q.length;i=k;}});if(i<0)return false;
   const sum=S.cur.reduce((a,x)=>a+(x.v||0),0);
   let near=false;try{near=!S.g.pg&&(remOf(curP())-sum)<=170;}catch(e){}
-  /* away from a checkout, one question per visit is plenty */
-  if(!near&&S.cur.some(d=>d&&d.qd)){S.cur.forEach(d=>{if(d&&d.q)d.qd=1;});return false;}
+  /* away from a checkout, two questions per visit at most */
+  if(!near&&S.cur.filter(d=>d&&d.qd).length>=2){S.cur.forEach(d=>{if(d&&d.q)d.qd=1;});return false;}
   if(force||near||S.cur.length>=3||S.await){S.q={i};render();return true;}
   return false;
 }
@@ -2821,7 +2827,8 @@ function qSheet(){
   const d=S.cur[S.q.i];if(!d||!d.q){S.q=null;return '';}
   const im=QCROPS.get(d.sid),mid=S.cur.length>1?`Dart ${S.q.i+1} of ${S.cur.length}`:'Your dart';
   const btn=d.q.map((o,k)=>`<button class="qopt c${o.s===25?(o.m===2?'bull':'obull'):'m'+o.m}" data-a="qpick" data-s="${o.s}" data-m="${o.m}"><b>${closeName(o)}</b><small>${o.s===25?(o.m===2?'red centre':'green ring'):k===0?'camera read':o.s===0?'':o.s*o.m+' points'}</small></button>`).join('');
-  return `<div class="ov"><div class="card qcard"><small class="qk">${mid} · close call</small><h2>Which did it land in?</h2>${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts">${btn}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
+  const strip=S.cur.length>1?`<div class="qdarts">${S.cur.map((x,k)=>`<span class="${k===S.q.i?'on':''}"><small>Dart ${k+1}</small><b>${label(x)}</b>${k===S.q.i?'<em>this one</em>':''}</span>`).join('')}</div>`:'';
+  return `<div class="ov"><div class="card qcard"><small class="qk">${mid} · close call</small><h2>Which did it land in?</h2>${strip}${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts">${btn}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
 }
 function qAnswer(s,m){
   const d=S.cur[S.q&&S.q.i];if(!d){S.q=null;return;}
