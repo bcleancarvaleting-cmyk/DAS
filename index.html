@@ -3127,6 +3127,7 @@ function calAutoRun(){
   }
   CAL.tries++;CAL.lastFail=r.fail;CAL.rough=r.rough||r.pts||CAL.rough;
   if(CAL.tries>=(CV.src.kind==='live'?6:1)){
+    try{logCal('report','Auto-calibration could not find the board: '+(r.fail||'unknown'),null,{fail:r.fail||null,tries:CAL.tries,frame:[CAL.frame.width,CAL.frame.height],zoom:CV.zoom||1},calSnap(CAL.frame,null,null));}catch(e){}
     CAL.state='fail';CAL.mode='manual';sndBuzz();try{navigator.vibrate&&navigator.vibrate(220);}catch(e){}
     if(CAL.rough){CAL.pts=CAL.rough.map(q=>q.slice());CAL.autoDone=true;calAuto();}
     render();return;
