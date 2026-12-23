@@ -2728,10 +2728,34 @@ function armClear(){
     else if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null)setTimeout(()=>{try{if(!S.freeClear&&!S.cur.length&&!isBot(curP()))say('Step up',{rate:1});}catch(x){}},500);
   }catch(e){S.freeClear=0;}
 }
+/* every camera dart (right or later corrected) is logged with where the camera put the tip, so ring-edge errors can be measured from ALL darts, not only the ones that were fixed */
+function dartLog(darts){
+  try{
+    if(S.mode!=='cam'||!darts||(S.g&&S.g.online))return;
+    const q=store.get('darts-dlog')||[];
+    for(const d of darts){
+      if(!d||!d.cam||d.bo||d.ms)continue;
+      const x=d.bx!=null?d.bx:d.ox,y=d.by!=null?d.by:d.oy;if(x==null||y==null||!isFinite(x)||!isFinite(y))continue;
+      const cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy,r1=v=>Math.round(v*10)/10;
+      q.push([r1(x),r1(y),d.s,d.m,d.fx?1:0,cx!=null?r1(cx):null,cy!=null?r1(cy):null]);
+    }
+    store.set('darts-dlog',q.slice(-60));
+    if(q.length>=12)dartLogFlush();
+  }catch(e){}
+}
+function dartLogFlush(){
+  try{
+    const q=store.get('darts-dlog')||[];if(!q.length)return;
+    store.set('darts-dlog',[]);
+    logCal('fusion','Dart log: '+q.length+' darts',null,{dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:TIP_PULL});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')dartLogFlush();});
 function commit(total,n,bust,checkout,darts){
   const p=curP(),from=remOf(p),[da,dh]=doubleTries(from,darts,n,checkout);
   leg().visits.push({p,from,total:bust?0:total,n,bust,checkout,darts:darts||null,da,dh});
   if(checkout)leg().winner=p;
+  if(!isBot(p))dartLog(darts);
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
   if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
@@ -4801,7 +4825,7 @@ function pgCommit(){
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
-  if(S.mode==='cam'&&!isBot(p))armClear();
+  if(S.mode==='cam'&&!isBot(p)){armClear();dartLog(darts);}
   const st=pgFold(false),w=PGM[S.g.pg].winner(st);
   if(S.g.pg==='killer'){
     const b=pgFoldBefore(),nm=firstName(S.g.names[p]);
@@ -6852,7 +6876,7 @@ function fixApply(a,v){
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
         else{
           const s=a==='fixbull'?25:+v,m=a==='fixbull'?2:(s===0?0:S.fixMult);
-          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1};
+          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
           if(S.fixBo&&s===0){S.cur[k].bo=1;if(smp)smp.corrected='bounce out';}
           if(smp)smp.corrected=label(S.cur[k]);
         }
@@ -7642,8 +7666,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <style>#testtag{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:1px 10px 2px;font:800 10px/14px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#c62828;border-radius:0 0 9px 9px;pointer-events:none}</style>
-<div id="testtag">TEST BUILD · ADMINS ONLY · dev 1080p 6298faf</div>
-<script>window.DAS_TEST="dev 1080p 6298faf";
+<div id="testtag">TEST BUILD · ADMINS ONLY · dev dartlog a86da4e</div>
+<script>window.DAS_TEST="dev dartlog a86da4e";
 (function(){var t0=Date.now(),go=function(){location.replace("../");},iv=setInterval(function(){
  try{
   var d=window.__das;
