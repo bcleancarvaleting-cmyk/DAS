@@ -2074,6 +2074,25 @@ body[data-page=game] #toast.on,body[data-page=game] #toast.show{transform:transl
 #fcd span{font-size:13px;color:#a9c2ee;font-weight:600}
 #fcd i{font-style:normal;font-size:30px;font-weight:800;color:#ffd24a;line-height:1}
 @media (orientation:landscape) and (max-height:540px){#fcd{top:76px;left:28%}}
+html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:#e6eefc}
+.vtpage .blk{background:#0c1a31;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px;margin-bottom:12px}
+.vtpage h3{color:#fff}.vtpage .note,.vtpage .dim{color:#9fb0c8}
+.vtpage button:not(.go):not(.link){background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 14px;font-weight:700}
+.vtpage .link{background:none;color:#8fb4ff;border:0}
+.vtpage .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* Labs: voice command test (values are flipped by the app's dark mode, like every other page) */
+.vthear{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:grid;gap:4px}
+.vthear.live{border-color:rgba(47,210,122,.6);box-shadow:0 0 0 3px rgba(47,210,122,.12)}
+.vthear span{font-size:12px;color:#9fb0c8;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.vthear b{font-size:20px;color:#fff}.vthear em{font-style:normal;color:#ffd24a;font-weight:800}.vthear i{font-style:normal;color:#8fe3b0}
+.vtslots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vts{border-radius:12px;padding:10px 6px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.vts b{display:block;font-size:20px;color:#fff}.vts small{color:#9fb0c8}
+.vts.on{border-color:rgba(90,150,255,.6)}.vts.wr{border-color:#ff8a80;background:rgba(255,80,60,.12)}.vts.tot{background:rgba(255,255,255,.12)}
+.vtlist{margin:0;padding-left:18px;color:#c9d6ee;line-height:1.7}.vtlist b{color:#fff}
+.vtlog{display:grid;gap:6px}.vtlog div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.vtlog span{font-size:12px;color:#8091ab}.vtlog em{font-style:normal;color:#9fb0c8;font-size:13px}
+.vtlog .ok em{color:#8fe3b0;font-weight:800}.vtlog .mu em{color:#ffb74d}
 </style>
 
 <script>
@@ -4222,6 +4241,80 @@ function freeTick(){
   if(Date.now()-S.freeAt>=3000){S.freeAt=0;el.remove();try{pgCommit();render();}catch(e){logErr('free',e);}}
 }
 setInterval(()=>{try{freeTick();}catch(e){}},250);
+/* ---------- Labs (admins only): voice command test game ---------- */
+const VT={on:false,rec:null,log:[],heard:'',cmd:'',darts:[],visits:0,total:0,err:'',confirm:0,note:'',callUntil:0};
+const VCMD=[
+  ['undo',['undo','undo that','take that back','take it back','remove last','remove it','go back']],
+  ['wrong',['wrong dart','wrong','that was wrong','incorrect','fix dart','fix that','correct it','correction']],
+  ['miss',['miss','missed','no score','bounce out','bounced out','bounced']],
+  ['next',['next','next player','confirm','done','that’s it','thats it','finished']],
+  ['calibrate',['calibrate','recalibrate','line up','align the board','realign']],
+  ['rematch',['rematch','play again','new game','again','restart']],
+  ['quit',['quit','stop game','end game','leave game','exit game']],
+  ['yes',['yes','yeah','yep','sure']],
+  ['no',['no','nope','cancel','stay']]
+];
+function voiceMatch(txt){
+  const t=' '+String(txt||'').toLowerCase().replace(/[^a-z’' ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+  let best=null,bl=0;
+  for(const [id,ph] of VCMD)for(const p of ph){if(t.includes(' '+p+' ')&&p.length>bl){best=id;bl=p.length;}}
+  return best;
+}
+const VT_DARTS=[['T20',60],['20',20],['5',5],['D16',32],['1',1],['T19',57],['Bull',50],['18',18],['D10',20],['3',3]];
+function vtSum(){return VT.darts.reduce((a,d)=>a+d.v,0);}
+function vtDo(cmd){
+  const d=VT.darts;VT.note='';
+  if(VT.confirm&&cmd!=='yes'&&cmd!=='no')VT.confirm=0;
+  if(cmd==='undo'){if(d.length){const x=d.pop();VT.note='Removed '+x.l;}else VT.note='Nothing to undo';}
+  else if(cmd==='miss'){if(d.length<3){d.push({l:'Miss',v:0});VT.note='Added a miss';}else VT.note='Three darts already';}
+  else if(cmd==='wrong'){if(d.length){d[d.length-1].wrong=true;VT.note='Would open the correction for '+d[d.length-1].l;}else VT.note='No dart to correct';}
+  else if(cmd==='next'){if(d.length){VT.visits++;VT.total+=vtSum();VT.note='Visit of '+vtSum()+' saved';VT.darts=[];}else VT.note='No darts to confirm';}
+  else if(cmd==='calibrate')VT.note='Would start calibration';
+  else if(cmd==='rematch'){VT.darts=[];VT.visits=0;VT.total=0;VT.note='New game started';}
+  else if(cmd==='quit'){VT.confirm=Date.now()+8000;VT.note='Quit the game? Say yes or no';}
+  else if(cmd==='yes'){if(VT.confirm&&Date.now()<VT.confirm){VT.confirm=0;VT.darts=[];VT.visits=0;VT.total=0;VT.note='Left the game (pretend)';}else VT.note='Nothing to confirm';}
+  else if(cmd==='no'){if(VT.confirm){VT.confirm=0;VT.note='Staying in the game';}else VT.note='Nothing to cancel';}
+}
+function vtHeard(txt,cmd,conf){
+  const now=Date.now(),muted=now<VT.callUntil;
+  VT.heard=txt;VT.cmd=muted?'(ignored: the caller was speaking)':cmd||'(no command)';
+  VT.log.unshift({t:now,txt,cmd:muted?null:cmd,conf,muted});if(VT.log.length>25)VT.log.pop();
+  if(cmd&&!muted)vtDo(cmd);
+  if(S.screen==='vtest')render();
+}
+function vtStart(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){VT.err='This browser has no speech recognition.';return;}
+  const r=new SR();r.lang='en-GB';r.continuous=true;r.interimResults=false;r.maxAlternatives=3;
+  r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];if(!res.isFinal)continue;
+    const alts=[...res].map(a=>a.transcript);let cmd=null,txt=alts[0]||'';
+    for(const a of alts){const c=voiceMatch(a);if(c){cmd=c;txt=a;break;}}
+    vtHeard(txt.trim(),cmd,res[0]?res[0].confidence:0);}};
+  r.onerror=e=>{VT.err=e.error||'error';if(e.error==='not-allowed'||e.error==='service-not-allowed'){VT.on=false;VT.rec=null;}if(S.screen==='vtest')render();};
+  r.onend=()=>{if(VT.on&&VT.rec===r){setTimeout(()=>{try{if(VT.on&&VT.rec===r)r.start();}catch(e){}},250);}};
+  VT.rec=r;VT.on=true;VT.err='';
+  try{r.start();}catch(e){VT.err=String(e.message||e);VT.on=false;}
+}
+function vtStop(){VT.on=false;const r=VT.rec;VT.rec=null;try{r&&r.stop();}catch(e){}}
+setInterval(()=>{if(VT.on&&(S.screen!=='vtest'||!CLOUD.isAdmin)){vtStop();if(S.screen==='vtest')render();}},1000);
+function viewVTest(){
+  if(!CLOUD.isAdmin)return `${topBar('Home')}<div class="setup home2 shell-page vtpage"><p class="note">This is for admins only.</p><button class="go" data-a="nav" data-v="home">Home</button></div>`;
+  const sup=!!(window.SpeechRecognition||window.webkitSpeechRecognition),sum=vtSum(),slots=[0,1,2].map(i=>{const d=VT.darts[i];return `<div class="vts ${d?(d.wrong?'wr':'on'):''}"><b>${d?esc(d.l):'–'}</b><small>${d?d.v:''}</small></div>`;}).join('');
+  const hr=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const cheat=[['Undo','removes the last dart'],['Miss','adds a miss'],['Wrong dart','opens the correction'],['Next','confirms the visit'],['Calibrate','lines the board up again'],['Rematch','starts again'],['Quit','then “yes” or “no”']];
+  return `${topBar('')}<div class="setup home2 shell-page vtpage"><button class="link" data-a="nav" data-v="admin" style="margin:0 0 10px">← Admin</button>
+    <section class="blk"><div class="bhead"><h3>Voice command test game</h3><small class="dim">Admins only</small></div>
+      <p class="note">Nothing here touches the camera or a real game. Press Listen, then say a command. The darts below are pretend, so you can see what each command does.</p>
+      <p class="note">${sup?'Speech recognition is <b>available</b> on this browser.':'<b>No speech recognition on this browser.</b> Try Chrome on Android.'}${VT.err?` <b style="color:#ff8a80">(${esc(VT.err)})</b>`:''}</p>
+      <div class="row"><button class="go" data-a="vton">${VT.on?'Stop listening':'Listen'}</button><button data-a="vtdart">Throw a pretend dart</button><button data-a="vtcall">Play a caller line</button></div>
+      <div class="vthear ${VT.on?'live':''}"><span>${VT.on?'Listening…':'Not listening'}</span><b>${VT.heard?'“'+esc(VT.heard)+'”':'Say something'}</b><em>${esc(VT.cmd||'')}</em>${VT.note?`<i>${esc(VT.note)}</i>`:''}</div></section>
+    <section class="blk"><div class="bhead"><h3>Pretend game</h3><small class="dim">${VT.visits} visit${VT.visits===1?'':'s'} · total ${VT.total}${VT.visits?' · avg '+(VT.total/VT.visits).toFixed(1):''}</small></div>
+      <div class="vtslots">${slots}<div class="vts tot"><b>${sum}</b><small>this visit</small></div></div></section>
+    <section class="blk"><div class="bhead"><h3>Commands</h3></div><ul class="vtlist">${cheat.map(([a,b])=>`<li><b>${a}</b> ${b}</li>`).join('')}</ul>
+      <p class="note">“Play a caller line” makes the app speak. Anything heard in the 3 seconds after that is ignored, which is how a real game would stop the caller setting off a command.</p></section>
+    <section class="blk"><div class="bhead"><h3>What it heard</h3><button class="sm" data-a="vtclr">Clear</button></div>
+      ${VT.log.length?`<div class="vtlog">${VT.log.map(l=>`<div class="${l.cmd?'ok':l.muted?'mu':''}"><span>${hr(l.t)}</span><b>“${esc(l.txt)}”</b><em>${l.cmd?esc(l.cmd):l.muted?'ignored':'no command'}${l.conf?' · '+Math.round(l.conf*100)+'%':''}</em></div>`).join('')}</div>`:'<p class="note">Nothing yet.</p>'}</section></div>`;
+}
 function olTick(){
   if(!olOn()||!OL.ch||S.screen!=='game'||!S.legs.length)return;
   const vc=olVisits();
@@ -4453,6 +4546,7 @@ function viewAdmin(){
   if(T==='set'&&!ADM.fl&&!ADM.flB){ADM.flB=true;CLOUD.sb.rpc('das_admin_flags').then(r=>{ADM.fl=r.data||{};ADM.flB=false;render();});}
   if(T==='set'){const fl=ADM.fl||{},sw=(k,t,d)=>`<button class="swrow ${fl[k]?'on':''}" data-a="admflag" data-v="${k}"><span><b>${t}</b><small>${d}</small></span><i>${fl[k]?'ON':'OFF'}</i></button>`;body=`<section class="blk"><div class="bhead"><h3>Homepage numbers</h3></div><p class="note">Show live numbers to visitors when they look good. Both are off until you switch them on.</p>${sw('home_stats','Show the numbers','Players registered, online now, darts thrown')}${sw('home_acc','Show accuracy','Adds the % accuracy tile (needs the numbers on)')}</section>`+body;}
   if(T==='set'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show under Players, then Reviews.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
+  if(T==='set'&&CLOUD.isAdmin){body=`<section class="blk"><div class="bhead"><h3>Labs</h3><small class="dim">Admins only</small></div><p class="note">Try new ideas here before players ever see them.</p><button class="go" data-a="vtopen">Voice command test game</button></section>`+body;}
   if(T==='set'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
       <p class="note">${cv.on?'<b>The cover page is ON.</b> Visitors only see the “Beta opening soon” page. Open the app with your access link below.':'<b>The cover page is off.</b> Everyone can use the app.'}</p>
@@ -7028,7 +7122,7 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={tour:viewTour,beta:viewBeta,roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  const V={vtest:viewVTest,tour:viewTour,beta:viewBeta,roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
   if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates','roadmap'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
@@ -7122,6 +7216,11 @@ app.addEventListener('click',e=>{
     case 'admtdref':ADM.tdAt=0;break;
     case 'admtclip':{const t=ADM.td||{},c=[].concat(t.clips_today||[],t.hi_today&&t.hi_today.clip?[t.hi_today.clip]:[]).find(x=>String(x.id)===String(v));if(!c)break;ADM.clipPlay={title:c.title||'Clip',name:`das-${c.id}.${(c.mime||'').includes('mp4')?'mp4':'webm'}`,url:null};
       CLOUD.sb.storage.from('recordings').createSignedUrl(c.path,3600).then(r=>{if(ADM.clipPlay&&ADM.clipPlay.name.includes(String(c.id))){ADM.clipPlay.url=r.data&&r.data.signedUrl||'';if(!ADM.clipPlay.url)toast('Couldn’t open that clip');render();}});break;}
+    case 'vtopen':if(!CLOUD.isAdmin)break;S.screen='vtest';break;
+    case 'vton':if(!CLOUD.isAdmin)break;if(VT.on)vtStop();else vtStart();break;
+    case 'vtdart':{if(!CLOUD.isAdmin)break;if(VT.darts.length<3){const q=VT_DARTS[Math.floor(Math.random()*VT_DARTS.length)];VT.darts.push({l:q[0],v:q[1]});}break;}
+    case 'vtcall':{if(!CLOUD.isAdmin)break;VT.callUntil=Date.now()+3500;try{say('One hundred and eighty!');}catch(e){}break;}
+    case 'vtclr':VT.log=[];VT.heard='';VT.cmd='';VT.note='';break;
     case 'admflag':{const on=!(ADM.fl&&ADM.fl[v]);ADM.fl=Object.assign({},ADM.fl,{[v]:on});CLOUD.sb.rpc('das_admin_set_flag',{p_key:v,p_on:on}).then(()=>{CLOUD.pubAt=0;});break;}
     case 'mlpre':{const p=MAILP[v];if(p){ADM.mail=Object.assign(mailState(),{pre:v,sub:p.sub,kick:p.kick,head:p.head,body:p.body,btn:p.btn,url:p.url,aud:p.aud,msg:''});}break;}
     case 'mlaud':{mailReadFields().aud=v;break;}
