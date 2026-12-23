@@ -2074,7 +2074,7 @@ body[data-page=game] #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 190p
 body[data-page=game] #toast.on,body[data-page=game] #toast.show{transform:translate(-50%,0)}
 @media (orientation:landscape) and (max-height:540px){body[data-page=game] #lastfix,body[data-page=game] #arem{top:72px;left:28%}}
 /* free practice score + take-out countdown */
-#fcd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 430px);transform:translateX(-50%);z-index:60;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 14px;padding:10px 18px;border-radius:18px;background:rgba(11,28,64,.94);border:1px solid rgba(90,150,255,.45);box-shadow:0 12px 34px rgba(0,0,0,.5);font-family:var(--fu,inherit)}
+#fcd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 430px);transform:translateX(-50%);z-index:9000;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 14px;padding:10px 18px;border-radius:18px;background:rgba(11,28,64,.94);border:1px solid rgba(90,150,255,.45);box-shadow:0 12px 34px rgba(0,0,0,.5);font-family:var(--fu,inherit)}
 #fcd .fcw{grid-column:1/3;margin-top:8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,210,74,.6);background:rgba(255,210,74,.14);color:#ffd24a;font:700 14px/1 var(--fu,inherit);cursor:pointer}
 #fcd b{grid-row:1/3;font-size:54px;line-height:1;color:#fff;font-weight:800}
 #fcd span{font-size:13px;color:#a9c2ee;font-weight:600}
@@ -2763,7 +2763,7 @@ function confirmVisit(){
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
-  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
+  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,ms:1}:{s:0,m:0,v:0});if(bo){const nm=3-S.cur.length;showFlash(nm>1?nm+' MISSES':'MISS',0);say(nm>1?'Two misses':'Miss');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
 }
 function enterTotal(t){
   if(olOn())return;
@@ -3028,6 +3028,8 @@ function settled0(g){
     if(!clear){try{clear=diffMap(g,CV.empty,m,T).c<minPx;}catch(e){clear=true;}}
     /* the board has settled and looks clearly different from the picture with the darts in: they have been pulled out, even if the empty board isn't a perfect match (light, a nudge) */
     if(!clear&&CV.inPic&&CV.inPic.length===g.length){try{clear=diffMap(g,CV.inPic,m,T).c>=minPx*2.5;}catch(e){}}
+    /* the picture has been still since the last look and a few seconds have passed: stop waiting, whatever is on the board is now the baseline */
+    if(!clear&&c<minPx&&Date.now()-S.freeClear>3500)clear=true;
     if(clear){S.freeClear=0;CV.ref=g;CV.empty=g;if(!paused)idleStatus();try{if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null&&!isBot(curP())){say('Step up',{rate:1});}}catch(e){}}
     else{CV.ref=g;if(!paused)setStatus('Take the darts out','warn');}
     return;
@@ -4202,12 +4204,12 @@ function reopenLast(){
   const lf=S.lastFix;if(!lf||S.screen!=='game'||S.cur.length)return;
   cancelBot();vCancel();
   const L=leg();let v=null;
-  while(L.visits.length){const x=L.visits[L.visits.length-1];if(isBot(x.p)){L.visits.pop();continue;}v=x;break;}
+  while(L.visits.length){const x=L.visits[L.visits.length-1];if(isBot(x.p)||x.skip){L.visits.pop();continue;}v=x;break;}
   if(!v||!v.darts||v.checkout)return;
   L.visits.pop();L.winner=null;
   S.cur=v.darts.map(d=>({...d}));S.mult=1;S.typed='';S.lastFix=null;
-  S.await=!!evalDarts(S.cur,remOf(curP()));CV.ref=null;
-  toast('Tap a dart to correct it, then Next');
+  S.await=S.g.pg?pgStop():!!evalDarts(S.cur,remOf(curP()));CV.ref=null;S.freeAt=0;S.freeSig=null;
+  toast('Tap a dart to correct it');
 }
 document.addEventListener('pointerdown',e=>{if(S.remT0&&e.target.closest&&!e.target.closest('#arem')===false)return;if(S.remT0){S.noRem=S.matchId;S.autoRem=0;}},true);
 setInterval(()=>{try{lastFixTick();
@@ -4261,6 +4263,7 @@ function freeTick(){
   const on=S.screen==='game'&&trainFlow()&&S.legs&&S.legs.length&&leg().winner==null&&!S.calib&&!S.walk&&S.await&&S.cur.length&&!isBot(curP());
   if(!on){S.freeAt=0;S.freeSig=null;if(el)el.remove();return;}
   /* fixing a dart: stop the clock, and start it again (with the corrected score) once the sheet closes */
+  if(S.fix!=null&&!S.cur[S.fix]){S.fix=null;render();return;}
   if(S.fix!=null||S.ask||S.menu){S.freeAt=0;if(el)el.remove();return;}
   const x01=!S.g.pg,e=x01?evalDarts(S.cur,remOf(curP())):null;
   /* the winning dart: no countdown, straight to "Game shot" */
@@ -4362,7 +4365,7 @@ function olTick(){
   const vc=olVisits();
   if(vc>OL.vc){
     const lv=leg().visits[leg().visits.length-1];
-    if(!OL.applying&&lv&&lv.p===S.g.me&&lv.darts)olSend('visit',{vc:OL.vc,darts:lv.darts.filter(d=>!d.bo).map(d=>({s:d.s,m:d.m,v:d.v,bx:d.bx,by:d.by}))});
+    if(!OL.applying&&lv&&lv.p===S.g.me&&lv.darts)olSend('visit',{vc:OL.vc,darts:lv.darts.filter(d=>!d.bo&&!d.ms).map(d=>({s:d.s,m:d.m,v:d.v,bx:d.bx,by:d.by}))});
     OL.vc=vc;OL.sentCur='';
   }else if(vc<OL.vc)OL.vc=vc;
   if(curP()===S.g.me&&leg().winner==null){
@@ -4784,8 +4787,8 @@ function pgCommit(){
   if(!S.cur.length||leg().winner!=null)return;
   const early=pgStop(),darts=S.cur.slice();
   const bo=!early&&S.mode==='cam'&&darts.length<3;
-  if(!early)while(darts.length<3)darts.push(bo?{s:0,m:0,v:0,bo:1}:{s:0,m:0,v:0});
-  if(bo){showFlash('BOUNCE OUT',0);say('Bounce out');}
+  if(!early)while(darts.length<3)darts.push(bo?{s:0,m:0,v:0,ms:1}:{s:0,m:0,v:0});
+  if(bo){const nm=3-S.cur.length;showFlash(nm>1?nm+' MISSES':'MISS',0);say(nm>1?'Two misses':'Miss');}
   const p=curP();
   leg().visits.push({p,n:darts.length,darts,total:0,from:0,bust:false,checkout:false,pg:1});
   S.cur=[];S.mult=1;S.typed='';S.await=false;
@@ -4801,6 +4804,8 @@ function pgCommit(){
   if(S.g.pg==='one21'&&st.stop&&!st.over){const lastOk=st.best&&st.tgt-1===st.best&&st.used===0&&st.rem===st.tgt;if(lastOk){showFlash('Checked out '+st.best,1);say('Game shot!');cheer(1);}}
   if(w>=0&&S.g.pg==='killer'){say(firstName(S.g.names[w])+' wins!',{rate:.9});}
   if(w>=0){leg().winner=w;cheer(2);if(S.g.pg==='cricket'||S.g.pg==='atc'){say('Game shot, and the match!',{rate:.9});say(firstName(S.g.names[w])+'!',{rate:.9});}celebrate(S.g.pg==='cricket'||S.g.pg==='atc'?'Game shot':'Done','','#2fd27a');}
+  /* same "Wrong? Fix it" pill the X01 games have, so a visit can still be corrected after it saves */
+  if(S.mode==='cam'&&!isBot(p)&&w<0&&!(S.g&&S.g.online)){try{const ds=darts.filter(d=>!d.ms&&!d.bo);S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:darts.map(d=>label(d)).join(' · ')+' = '+darts.reduce((a,d)=>a+(d.v||0),0)};}catch(e){}}
 }
 function pgFoldBefore(){const M=PGM[S.g.pg];let st=M.init(np());const vs=leg().visits.slice(0,-1);for(const l of S.legs)for(const v of (l===leg()?vs:l.visits))st=M.apply(st,v.p,v.darts||[]);return st;}
 function pgUndo(){
@@ -5380,7 +5385,16 @@ async function flushCalLog(){
   flushReviews();
   const q=store.get(CLQ)||[];if(!q.length)return;
   CLOUD.clBusy=true;
-  let ok=false;try{const{error}=await CLOUD.sb.from('cal_log').insert(q.map(r=>({...r,user_id:CLOUD.user.id})));if(!error){ok=true;store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));}}catch(e){}
+  let ok=false;try{
+    /* never let one oversized picture block everything behind it */
+    const rows=q.map(r=>({...r,img:r.img&&r.img.length>115000?null:r.img,user_id:CLOUD.user.id}));
+    const{error}=await CLOUD.sb.from('cal_log').insert(rows);
+    if(!error){ok=true;store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));CLOUD.clFail=0;}
+    else{CLOUD.clFail=(CLOUD.clFail||0)+1;
+      if(CLOUD.clFail>=2){/* still refused: send them one by one, drop the ones the server rejects */
+        let n=0;for(const r of rows){const x=await CLOUD.sb.from('cal_log').insert(r);if(x.error&&r.img){const y=await CLOUD.sb.from('cal_log').insert({...r,img:null});if(!y.error)n++;}else n++;}
+        store.set(CLQ,(store.get(CLQ)||[]).slice(q.length));CLOUD.clFail=0;ok=true;}}
+  }catch(e){}
   CLOUD.clBusy=false;if(ok&&(store.get(CLQ)||[]).length)setTimeout(flushCalLog,300);
 }
 /* small picture with the wires drawn: cyan = saved calibration, yellow dashed = the player's taps */
@@ -5870,7 +5884,7 @@ function logPlay(){
     if(!CLOUD.sb||!S.matchId||!S.g)return;
     let darts=0,cam=0,fixed=0;
     for(const l of S.legs)for(const v of l.visits){if(v.skip)continue;const ds=v.darts;
-      if(ds&&ds.length){for(const d of ds){if(d.bo)continue;darts++;if(d.cam){cam++;if(d.fx)fixed++;}}}else darts+=v.n||0;}
+      if(ds&&ds.length){for(const d of ds){if(d.bo||d.ms)continue;darts++;if(d.cam){cam++;if(d.fx)fixed++;}}}else darts+=v.n||0;}
     const key=darts+'/'+cam+'/'+fixed;
     if(darts<3||PLAYLOGGED[S.matchId]===key)return;
     const id=S.matchId,g=S.g.pg||(S.g.training||'x01');
@@ -7619,8 +7633,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <style>#testtag{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:1px 10px 2px;font:800 10px/14px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#c62828;border-radius:0 0 9px 9px;pointer-events:none}</style>
-<div id="testtag">TEST BUILD · ADMINS ONLY · dev 9f31ed7</div>
-<script>window.DAS_TEST="dev 9f31ed7";
+<div id="testtag">TEST BUILD · ADMINS ONLY · dev ab589a0</div>
+<script>window.DAS_TEST="dev ab589a0";
 (function(){var t0=Date.now(),go=function(){location.replace("../");},iv=setInterval(function(){
  try{
   var d=window.__das;
