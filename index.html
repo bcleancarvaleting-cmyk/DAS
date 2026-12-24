@@ -2176,7 +2176,8 @@ function solveH(src,dst){
 }
 function applyH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];}
 /* Measured on real games (Dec 2026): the detected tip lands about 2 mm too far from the bull, which flips darts sitting on a ring wire (T20 read as 20, doubles read as miss). Pull it back in. */
-const tipPull=()=>{try{return JSON.parse(localStorage.getItem('darts-pull'))==='0'?0:2.2;}catch(e){return 2.2;}};
+/* the inward pull on every tip. Corrections show tips reading about 2.5 mm too far in even with it, so the test build starts with it off; 'darts-pull' set to 0 or 2 overrides */
+const tipPull=()=>{const d=window.DAS_TEST?0:2.2;try{const v=JSON.parse(localStorage.getItem('darts-pull'));return v==='0'?0:v==='2'?2.2:d;}catch(e){return d;}};
 function tipAdj(det){
   /* a dart that is in the board never has its point off the board: if the 'tip' is outside the double but the other end of the blob is inside, that other end is the point (we picked the flight) */
   if(det.alt&&Math.hypot(det.bx,det.by)>RING.do+4){const q=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);
@@ -3483,6 +3484,12 @@ function loadPhoto(file){
 
 /* calibration */
 let CAL=null;
+const autoCalOnly=()=>{const v=store.get('darts-autocal');return v?v==='1':!!window.DAS_TEST;};
+function calAdvice(f){f=String(f||'');
+  if(/only found in|couldn.t lock|clean enough|couldn.t line up/.test(f))return 'Part of the board is hidden, in shadow or has glare on it. Make sure the whole board is in the picture, light it evenly and keep the phone still.';
+  if(/turn the board/.test(f))return 'The board looks turned. Check the 20 is at the top of the picture.';
+  if(/find|board/.test(f))return 'Point the phone at the board so it fills most of the picture, with nothing in front of it.';
+  return 'Make sure the whole board is in view, evenly lit, with the phone held still.';}
 function openCalib(manual){
   if(!CV.src){S.calib=true;CAL=null;return;}
   const c=document.createElement('canvas');c.width=CV.src.w;c.height=CV.src.h;
@@ -3498,6 +3505,7 @@ function calAutoRun(){
   if(!S.calib||!CAL||CAL.mode!=='auto'||CAL.state==='lock')return;
   if(CAL.tries)calGrab();
   let r;try{r=autoCalibrate(CAL.frame);}catch(e){logErr('autocal',e);r={ok:false,fail:'error'};}
+  if(r.ok&&autoCalOnly()&&!(r.auto&&r.auto.pts&&r.auto.rms<=1.5&&r.auto.cover>=19)){const a=r.auto||{};r={ok:false,fail:`the fit wasn’t clean enough (${a.cover==null?'?':a.cover}/20 ring segments, ${a.rms==null?'?':(+a.rms).toFixed(1)} mm)`,rough:r.rough};}
   if(r.ok){
     CAL.pts=r.pts;CAL.taps=r.rough;CAL.auto=r.auto;CAL.applied=true;CAL.autoDone=true;CAL.dragged=false;CAL.state='lock';CAL.anim=performance.now();
     CAL.autoMsg='';sndDing();try{navigator.vibrate&&navigator.vibrate([30,40,60]);}catch(e){}
@@ -3508,7 +3516,9 @@ function calAutoRun(){
   CAL.tries++;CAL.lastFail=r.fail;CAL.rough=r.rough||r.pts||CAL.rough;
   if(CAL.tries>=(CV.src.kind==='live'?6:1)){
     try{logCal('report','Auto-calibration could not find the board: '+(r.fail||'unknown'),null,{fail:r.fail||null,tries:CAL.tries,frame:[CAL.frame.width,CAL.frame.height],zoom:CV.zoom||1},calSnap(CAL.frame,null,null));}catch(e){}
-    CAL.state='fail';CAL.mode='manual';sndBuzz();try{navigator.vibrate&&navigator.vibrate(220);}catch(e){}
+    CAL.state='fail';sndBuzz();try{navigator.vibrate&&navigator.vibrate(220);}catch(e){}
+    if(autoCalOnly()){CAL.mode='auto';render();return;}
+    CAL.mode='manual';
     if(CAL.rough){CAL.pts=CAL.rough.map(q=>q.slice());CAL.autoDone=true;calAuto();}
     render();return;
   }
@@ -3535,6 +3545,10 @@ function drawCal(){
     x.beginPath();x.arc(W/2,H/2,R,0,7);x.stroke();x.restore();
     const hint=document.getElementById('calhint');if(hint)hint.innerHTML=`<b>Finding your board…</b> Keep the phone still.${CAL.lastFail?`<br><small>${esc(CAL.lastFail)}</small>`:''}`;
     if(!CAL.raf){CAL.raf=1;const loop=()=>{if(!CAL||CAL.state!=='search'||!S.calib){if(CAL)CAL.raf=0;return;}drawCal();requestAnimationFrame(loop);};requestAnimationFrame(loop);}
+    return;
+  }
+  if(CAL.mode==='auto'&&CAL.state==='fail'&&autoCalOnly()){
+    const hint=document.getElementById('calhint');if(hint)hint.innerHTML=`<b style="color:#FF6B7A">✕ Couldn’t lock on cleanly.</b> ${esc(calAdvice(CAL.lastFail))}<br><small>${esc(CAL.lastFail||'')}</small>`;
     return;
   }
   if(CAL.state==='lock'&&CAL.pts.length===4){
@@ -3576,6 +3590,7 @@ function hookCal(){
   const pos=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/CAL.k,(e.clientY-b.top)/CAL.k];};
   cv.onpointerdown=e=>{
     if(CAL.mode==='auto'&&CAL.state==='search')return;
+    if(autoCalOnly()&&CAL.mode==='auto')return;   /* automatic only: the points can't be dragged */
     if(CAL.state==='lock'){CAL.state='adjust';CAL.mode='manual';}
     cv.setPointerCapture(e.pointerId);
     const p=pos(e);let hit=-1,bd=30/CAL.k;
@@ -4824,7 +4839,7 @@ function viewAdmin(){
   if(T==='set'&&!ADM.fl&&!ADM.flB){ADM.flB=true;CLOUD.sb.rpc('das_admin_flags').then(r=>{ADM.fl=r.data||{};ADM.flB=false;render();});}
   if(T==='set'){const fl=ADM.fl||{},sw=(k,t,d)=>`<button class="swrow ${fl[k]?'on':''}" data-a="admflag" data-v="${k}"><span><b>${t}</b><small>${d}</small></span><i>${fl[k]?'ON':'OFF'}</i></button>`;body=`<section class="blk"><div class="bhead"><h3>Homepage numbers</h3></div><p class="note">Show live numbers to visitors when they look good. Both are off until you switch them on.</p>${sw('home_stats','Show the numbers','Players registered, online now, darts thrown')}${sw('home_acc','Show accuracy','Adds the % accuracy tile (needs the numbers on)')}</section>`+body;}
   if(T==='set'){const sp=CLOUD.spots||{cap:25,taken:0};body=`<section class="blk"><div class="bhead"><h3>Beta places</h3><small class="dim">${sp.taken} of ${sp.cap} taken</small></div><p class="note">New sign-ups stop automatically when the beta is full. Each tester gets 30 days of Plus. Reviews and group posts show under Players, then Reviews.</p><div class="prow"><input id="admcapv" type="number" min="1" value="${sp.cap}" aria-label="Beta places"><button class="sm go" data-a="admcap">Save places</button></div></section>`+body;}
-  if(T==='set'&&CLOUD.isAdmin){body=`<section class="blk"><div class="bhead"><h3>Labs</h3><small class="dim">Admins only</small></div><p class="note">Try new ideas here before players ever see them.</p><p class="note" style="margin-top:10px"><b>Tip pull toward the bull</b> (the app moves every dart 2.2 mm toward the bull). Try Off for a few games and compare accuracy.</p><div class="seg" role="group" aria-label="Tip pull">${[['2','On (2.2 mm)'],['0','Off']].map(([k,t])=>`<button data-a="tpull" data-v="${k}" class="${(store.get('darts-pull')==='0'?'0':'2')===k?'on':''}">${t}</button>`).join('')}</div><button class="go" data-a="vtopen">Voice command test game</button></section>`+body;}
+  if(T==='set'&&CLOUD.isAdmin){body=`<section class="blk"><div class="bhead"><h3>Labs</h3><small class="dim">Admins only</small></div><p class="note">Try new ideas here before players ever see them.</p><p class="note" style="margin-top:10px"><b>Tip pull toward the bull</b> (the app moves every dart 2.2 mm toward the bull). Try Off for a few games and compare accuracy.</p><div class="seg" role="group" aria-label="Tip pull">${[['2','On (2.2 mm)'],['0','Off']].map(([k,t])=>`<button data-a="tpull" data-v="${k}" class="${(tipPull()===0?'0':'2')===k?'on':''}">${t}</button>`).join('')}</div><button class="go" data-a="vtopen">Voice command test game</button></section>`+body;}
   if(T==='set'&&ADM.cv){const cv=ADM.cv,link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?access='+cv.code;
     body=`<section class="blk"><div class="bhead"><h3>Cover page</h3><button class="sm ${cv.on?'':'go'}" data-a="covertoggle">${cv.on?'Turn cover off':'Turn cover on'}</button></div>
       <p class="note">${cv.on?'<b>The cover page is ON.</b> Visitors only see the “Beta opening soon” page. Open the app with your access link below.':'<b>The cover page is off.</b> Everyone can use the app.'}</p>
@@ -7384,10 +7399,11 @@ function overlay(){
 function calView(){
   const st=CAL?CAL.state:'',auto=CAL&&CAL.mode==='auto';
   const foot=!CAL?`<button data-a="calcancel">Close</button>`
-    :st==='search'?`<button data-a="calmanual">Tap points myself</button><button data-a="calcancel">Cancel</button>`
+    :st==='search'?`${autoCalOnly()?'':'<button data-a="calmanual">Tap points myself</button>'}<button data-a="calcancel">Cancel</button>`
+    :st==='fail'&&auto&&autoCalOnly()?`<button class="save" data-a="calagain">Try again</button><button data-a="calcancel">Cancel</button><button class="ghost" data-a="calmanual">Place points by hand</button>`
     :st==='lock'?`<button data-a="calagain">Find again</button><button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave">Save</button>`
     :`<button data-a="calagain">Find automatically</button><button data-a="calreset">Reset</button>${CAL&&CAL.pts.length===4?(CAL.applied?'<button data-a="calundo">Use my taps</button>':'<button data-a="calauto">Snap to rings</button>'):''}<button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button>`;
-  return `<div class="calv ${st?'cs-'+st:''}"><header><h2>${st==='lock'?'Board locked in':auto?'Finding your board':'Line up the board'}</h2><p id="calhint"></p>${CV.src?'':'<p class="note">Turn the camera on first, then point the phone at the board.</p>'}</header>
+  return `<div class="calv ${st?'cs-'+st:''}"><header><h2>${st==='lock'?'Board locked in':st==='fail'&&auto?'Let’s try that again':auto?'Finding your board':'Line up the board'}</h2><p id="calhint"></p>${CV.src?'':'<p class="note">Turn the camera on first, then point the phone at the board.</p>'}</header>
     <div class="calbox">${CAL?'<canvas id="calc"></canvas>':`<p class="note" style="padding:20px">${CV.src?'':'Start the camera, or take a photo of the board first.'}</p>`}</div>
     <footer>${foot}</footer></div>`;
 }
