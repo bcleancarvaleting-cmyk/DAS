@@ -2139,6 +2139,9 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .ledger .lmore{text-align:center;opacity:.4;line-height:.7}
 .gphone.laytop .gbar{grid-template-columns:56px 1fr 1.2fr}
 .gtop .gi .ic{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
+#cachk{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 120px);transform:translateX(-50%);z-index:9997;width:min(88vw,340px);padding:12px 14px;border-radius:16px;background:rgba(40,22,6,.96);border:1px solid #ffb020;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#fff;display:grid;gap:6px;font-family:var(--fu,inherit)}
+#cachk b{font-size:15px;color:#ffcf6b}#cachk span{font-size:13px;color:#e8d3a8}
+#cachk div{display:flex;gap:8px;margin-top:4px}#cachk button{flex:1;padding:11px 8px;border-radius:12px;border:0;font:700 13px inherit;background:#1f6bff;color:#fff;cursor:pointer}#cachk button.alt{background:#3a2f1a;color:#ffd78a}
 </style>
 
 <script>
@@ -2768,6 +2771,20 @@ function armClear(){
     else if(trainFlow()&&S.screen==='game'&&leg()&&leg().winner==null)setTimeout(()=>{try{if(!S.freeClear&&!S.cur.length&&!isBot(curP()))say('Step up',{rate:1});}catch(x){}},500);
   }catch(e){S.freeClear=0;}
 }
+/* A big automatic re-alignment (the picture moved 10 mm or more): pause scoring and ask the player to confirm the lines sit on the rings. */
+const JUMP_MM=10;
+function caAsk(mm){
+  if(S.screen!=='game'||S.mode!=='cam'||document.getElementById('cachk'))return;
+  S.ca=true;
+  try{logCal('knock',`Big move of ${mm.toFixed(0)} mm: scoring paused until the player confirmed the lines`,mm,{ca:1});}catch(e){}
+  const el=document.createElement('div');el.id='cachk';
+  el.innerHTML=`<b>The camera view moved ${mm.toFixed(0)} mm</b><span>Check the teal lines sit on the board’s rings. Scoring is paused.</span><div><button data-k="ok">Lines look right</button><button data-k="redo" class="alt">Line it up again</button></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('click',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(!k)return;
+    el.remove();S.ca=false;CV.ref=null;CV.prev=null;CV.still=0;
+    if(k==='redo'){try{openCalib();render();}catch(x){}}else{try{idleStatus();}catch(x){}}});
+}
+setInterval(()=>{try{const el=document.getElementById('cachk');if(el&&(S.screen!=='game'||S.mode!=='cam')){el.remove();S.ca=false;}}catch(e){}},1000);
 /* where the camera is: how squashed the board looks (1 = straight on), how far off to one side, how many pixels a mm is, and how much of the picture the board fills */
 function viewInfo(){
   try{
@@ -3029,7 +3046,7 @@ function grab(){
   return o;
 }
 const csTest=()=>S.screen==='camsetup'&&S.cs&&S.cs.step===3&&S.cs.fix==null;
-const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.menu||S.calib||S.debug;
+const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.ca||!!CV.alignWarn||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
   const t0=performance.now();
@@ -3099,7 +3116,7 @@ function verifyAlign(g,settle){
       CV.cal={pts:ref.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
       CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
       if(!settle||ref.moved>=1.5)try{logCal('knock',`${settle?'Re-fit after the phone settled':'Alignment check'}: the lining-up was ${ref.moved.toFixed(1)} mm off the board's rings, so it was re-aligned. Fit ${ref.rms.toFixed(1)} mm from ${ref.used} edges, ring in ${ref.cover}/20.`,ref.moved,{check:1});}catch(e){}
-      if(ref.moved>=6)toast('Board re-aligned automatically');
+      if(ref.moved>=JUMP_MM)caAsk(ref.moved);else if(ref.moved>=6)toast('Board re-aligned automatically');
     }
     CV.alignOK=true;
   }else{
@@ -3135,7 +3152,7 @@ function checkMoved(g,force,quiet){
     logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
     CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
     CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
-    if(!quiet)toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
+    if(shiftMm>=JUMP_MM&&!quiet)caAsk(shiftMm);else if(!quiet)toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
   }else{
     logCal('knock_fail',`Camera moved ${shiftMm.toFixed(1)} mm and couldn’t re-align (${ref.fail}). Player asked to calibrate again.`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fail:ref.fail},calSnapFromGray(null,null));
     CV.needCal=true;setStatus('The camera has moved: please calibrate again','warn');toast('The camera has moved. Tap Calibrate to line it up again.',6000);
