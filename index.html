@@ -3339,7 +3339,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -4168,7 +4168,7 @@ function accStats(all){
 /* one row per dart: x, y (final tip, mm), fixed?, coarse x, y, alt x, y, miss distance to the corrected segment (fixed darts), final score s, m, early-vs-careful shift */
 function accRowsNow(){/* last column: how the second sharp look went (ok, far, nofind, small, none) */const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.ms?null:(d.bx!=null?d.bx:d.ox),y=d.ms?null:(d.by!=null?d.by:d.oy),cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
   let md=null;if(d.fx&&x!=null){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
-  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null];});}
+  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null,d.ft||null];});}
 
 /* ---------- Admin testing: the impact microphone ----------
    A dart that hits the wall or bounces out is never seen on the board, so it was never counted. A thud means a dart was thrown:
@@ -5917,7 +5917,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,ft:old.ft||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
