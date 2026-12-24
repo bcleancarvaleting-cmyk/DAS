@@ -3213,6 +3213,7 @@ function diffMap(g,ref,m,T){
 const HD_CV=[document.createElement('canvas'),document.createElement('canvas')];
 function hdRefine(det,pref){
   try{
+    det.hds='none';
     if(!hdActive()||!CV.hdPrev||!CV.Hib||Date.now()-(CV.hdPrevAt||0)>180000)return;
     const w=CV.src.w,h=CV.src.h,s=CV.s;
     if(CV.hdPrev.width!==w||CV.hdPrev.height!==h)return;
@@ -3233,14 +3234,15 @@ function hdRefine(det,pref){
     const T=CV.set.T,D=new Uint8Array(n);let c=0;
     for(let i=0;i<n;i++)if(Math.abs(ga[i]-gb[i]-off)>T){D[i]=1;c++;}
     const k=1/(s*s),minPx=Math.max(12,CV.set.minPx*(CV.rpx/100)**2*k*.6);
-    if(c<minPx)return;
+    if(c<minPx){det.hds='small';return;}
     const lt=findTip.lastThin;
     const r=findTip(D,N,N,minPx,CV.mergeR/s,pref);findTip.lastThin=lt;
-    if(!r)return;
+    if(!r){det.hds='nofind';return;}
     const fx=(x0+r.px)*s,fy=(y0+r.py)*s;
     const b0=applyH(CV.Hib,det.px/s,det.py/s),b1=applyH(CV.Hib,fx/s,fy/s),dmm=Math.hypot(b1[0]-b0[0],b1[1]-b0[1]);
     det.cb=[b0[0],b0[1]];
-    if(!(dmm<=9))return;
+    if(!(dmm<=9)){det.hds='far';det.hdd=+dmm.toFixed(1);return;}
+    det.hds='ok';
     if(r.alt)det.alt=[(x0+r.alt[0])*s,(y0+r.alt[1])*s];
     det.px=fx;det.py=fy;det.hd=+dmm.toFixed(2);
   }catch(e){}
@@ -3337,7 +3339,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -3374,9 +3376,9 @@ function dartCrop(det){
     if(!CV.Hbi||!CV.src||!CV.src.el||det.vx==null||det.bx==null)return null;
     const p0=applyH(CV.Hbi,det.bx,det.by),p1=applyH(CV.Hbi,det.bx+10,det.by),ppm=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])/10;
     if(!(ppm>.2&&ppm<8))return null;
-    const side=64*ppm,c=document.createElement('canvas');c.width=c.height=80;
-    c.getContext('2d').drawImage(CV.src.el,det.vx-side/2,det.vy-side/2,side,side,0,0,80,80);
-    return{d:c.toDataURL('image/jpeg',.5).slice(23),ppm:+ppm.toFixed(3)};
+    const side=64*ppm,Z=window.DAS_TEST?160:80,c=document.createElement('canvas');c.width=c.height=Z;
+    c.getContext('2d').drawImage(CV.src.el,det.vx-side/2,det.vy-side/2,side,side,0,0,Z,Z);
+    return{d:c.toDataURL('image/jpeg',window.DAS_TEST?.6:.5).slice(23),ppm:+ppm.toFixed(3)};
   }catch(e){return null;}
 }
 function saveSample(sc,det){
@@ -4164,9 +4166,9 @@ function accStats(all){
   return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:np?Math.sqrt(v/np):0,miss:all.filter(r=>r[0]==null).length,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
 }
 /* one row per dart: x, y (final tip, mm), fixed?, coarse x, y, alt x, y, miss distance to the corrected segment (fixed darts), final score s, m, early-vs-careful shift */
-function accRowsNow(){const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.ms?null:(d.bx!=null?d.bx:d.ox),y=d.ms?null:(d.by!=null?d.by:d.oy),cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
+function accRowsNow(){/* last column: how the second sharp look went (ok, far, nofind, small, none) */const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.ms?null:(d.bx!=null?d.bx:d.ox),y=d.ms?null:(d.by!=null?d.by:d.oy),cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
   let md=null;if(d.fx&&x!=null){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
-  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly)];});}
+  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null];});}
 
 /* ---------- Admin testing: the impact microphone ----------
    A dart that hits the wall or bounces out is never seen on the board, so it was never counted. A thud means a dart was thrown:
@@ -5915,7 +5917,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
