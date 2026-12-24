@@ -2520,10 +2520,8 @@ function refineCal2(rgba,W,H,pts,opt){
   if(moved>45)return{fail:'auto-align moved a point '+moved.toFixed(0)+' mm: tap the points again',moved};
   if(cover<16)return{fail:'double ring only found in '+cover+' of 20 segments',cover};
   if(rms>2)return{fail:'board edges disagree (fit error '+rms.toFixed(1)+' mm)',rms};
-  /* a very clean geometric fit (tiny error, every ring segment found, barely turned) is trusted even when the colour match is low: steep side-on views blur and shift the colours */
-  const cleanFit=rms<=1.2&&cover>=19&&turn<=10&&moved<=40&&score1>=.03;
-  if(score1<.2&&!cleanFit)return{fail:'couldn’t lock onto the red and green rings (match '+score1.toFixed(2)+', fit '+rms.toFixed(1)+' mm, ring '+cover+'/20)',score0,score1,rms,cover};
-  if(score1<score0-.01&&!cleanFit)return{fail:'auto-align matched the board worse than your taps',score0,score1};
+  if(score1<.2)return{fail:'couldn’t lock onto the red and green rings (match '+score1.toFixed(2)+', fit '+rms.toFixed(1)+' mm, ring '+cover+'/20)',score0,score1,rms,cover};
+  if(score1<score0-.01)return{fail:'auto-align matched the board worse than your taps',score0,score1};
   return{pts:np,moved,movedEach,turn,rms,used,cover,wires:nw,score0,score1,why:`fit ${rms.toFixed(2)}mm, ${used} edges, ring in ${cover}/20, ${nw} wires`};
 }
 
