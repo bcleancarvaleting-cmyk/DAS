@@ -4148,8 +4148,8 @@ function recentRows(list){
 /* ---------- Admin testing: accuracy sessions (admins only) ----------
    Pick where the camera is and what you are aiming at, throw 99 darts, fix any wrong ones, and get a heat map.
    Every dart is saved with the position, so we can show it reads from anywhere. */
-const ACC_POS=[['front','Straight on, bullseye height'],['below','Below the board, centre'],['bl','Below the board, left'],['br','Below the board, right'],['left','Left of the board, bullseye height'],['right','Right of the board, bullseye height'],['above','Above the board'],['other','Other']];
-const accShort=k=>({front:'Straight on',below:'Below centre',bl:'Below left',br:'Below right',left:'Left side',right:'Right side',above:'Above',other:'Other'}[k]||k);
+const ACC_POS=[['k20','Kit position: on the ring at 20 (top)'],['k15','Kit position: on the ring at 15 (lower right)'],['k16','Kit position: on the ring at 16 (lower left)'],['front','Straight on, bullseye height'],['below','Below the board, centre'],['bl','Below the board, left'],['br','Below the board, right'],['left','Left of the board, bullseye height'],['right','Right of the board, bullseye height'],['above','Above the board'],['other','Other']];
+const accShort=k=>({k20:'Kit at 20',k15:'Kit at 15',k16:'Kit at 16',front:'Straight on',below:'Below centre',bl:'Below left',br:'Below right',left:'Left side',right:'Right side',above:'Above',other:'Other'}[k]||k);
 const ACC_TGT=[['T20',20,3],['T19',19,3],['T3',3,3],['T11',11,3],['T6',6,3],['D16',16,2],['D8',8,2],['Bull',25,2]];
 let ACCREFS=[];window.ACC_TAG=null;
 const accLabel=k=>(ACC_POS.find(a=>a[0]===k)||[k,k])[1];
