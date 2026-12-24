@@ -3059,7 +3059,7 @@ function tickInner(){
     if(CV.still>=CV.set.settle&&!CV.fired&&Date.now()-CV.stillT0>=CARE_MS){CV.fired=1;settled(g);}
   }else if(CV.still===CV.set.settle){CV.fired=1;settled(g);}
 }
-const carefulOn=()=>{const v=store.get('darts-careful');return v?v==='1':!!window.DAS_TEST;};
+const carefulOn=()=>{const v=store.get('darts-careful');return v?v==='1':true;};
 const CARE_MS=1400;
 /* where the tip looks to be at the first still moment (for comparing with the careful read); nothing is scored from it */
 function earlyProbe(g){
