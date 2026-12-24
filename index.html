@@ -7340,7 +7340,7 @@ function fixApply(a,v){
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
         else{
           const s=a==='fixbull'?25:+v,m=a==='fixbull'?2:(s===0?0:S.fixMult);
-          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,unseen:old.unseen,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
+          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,unseen:old.unseen,hds:old.hds,ft:old.ft,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
           if(S.fixBo&&s===0){S.cur[k].bo=1;if(smp)smp.corrected='bounce out';}
           if(smp)smp.corrected=label(S.cur[k]);
         }
