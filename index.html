@@ -2148,6 +2148,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 #app .fixcard{max-height:calc(100dvh - 28px);max-height:calc(100svh - 28px);overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#app .fixcard .grid button{min-height:46px}#app .fixcard .row{position:sticky;bottom:0;padding-top:6px;background:linear-gradient(180deg,rgba(4,10,28,0),rgba(4,10,28,.92) 40%)}
 .accview .acc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 10px 0}.accd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:2px solid #2a5da8;background:#10243f;color:#fff;font:inherit}.accd b{font-size:30px;font-weight:900;line-height:1.1}.accd small{opacity:.75;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.accd.empty{border-style:dashed;border-color:#26354d;color:#5b6b85;background:transparent}.acchint{margin:8px 12px 0;text-align:center;color:#9fb3cc;font-size:13px}
 #fcd.accfc{top:auto;bottom:calc(env(safe-area-inset-bottom) + 18px);left:12px;right:12px;transform:none;display:flex;gap:12px;padding:8px 14px;border-radius:14px}#fcd.accfc b{font-size:28px}#fcd.accfc span{flex:1;font-size:13px}#fcd.accfc i{font-size:26px}.accd.new{border-color:#ffd24a;box-shadow:0 0 0 3px rgba(255,210,74,.25)}.accview .acc3{margin-top:10px}.accd b{font-size:34px}
+.sstrip{display:flex;align-items:center;justify-content:center;gap:0;margin:10px 12px 0;border-radius:14px;background:#0d1c36;border:1px solid #2a5da8;overflow:hidden}.sstrip .sp{flex:1;display:flex;align-items:baseline;justify-content:center;gap:8px;padding:8px 6px;color:#9fb3cc}.sstrip .sp b{font-size:30px;color:#fff;line-height:1}.sstrip .sp small{font-size:12px;text-transform:uppercase;letter-spacing:.05em}.sstrip .sp.on{background:#173a72}.sstrip .sdiv{width:1px;align-self:stretch;background:#2a5da8}.sroute{margin:6px 12px 0;text-align:center;font-weight:800;font-size:18px;color:#ffd24a;letter-spacing:.02em}
 </style>
 
 <script>
@@ -7453,6 +7454,13 @@ function scoreCards(){
       ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
     </div>`;}).join('')}</div>`;
 }
+/* Admin testing layout for real games: board, dart boxes, then one thin strip with the scores and the checkout under it */
+function stripHtml(){
+  const p=curP(),n=np(),ns=S.g.names;
+  const cell=i=>{const on=i===p,rem=on?remOf(i)-curSum():remOf(i);return `<div class="sp ${on?'on':''}"><small>${esc(isBot(i)?plainName(ns[i]):(i===0?'You':ns[i]))}</small><b class="num">${rem}</b></div>`;};
+  const r=routeFor(p),rr=r&&!isBot(p)?`<div class="sroute">${r}</div>`:'';
+  return `<div class="sstrip">${ns.map((x,i)=>cell(i)).join('<i class="sdiv"></i>')}</div>${rr}`;
+}
 function dartRow(){
   const cam=S.mode==='cam';
   return `<div class="drow">${[0,1,2].map(k=>{const d=S.cur[k];
@@ -7492,6 +7500,13 @@ function viewGamePhone(top,pad,tabs){
     <div class="mstage stage gst">${stage}</div>
     <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}</small><b>${esc(label(d))}</b></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`;}).join('')}</div>
     <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
+  </div>${overlay()}`;
+  if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return `${top}<div class="gphone laytop strip">${olbar}
+    <div class="mstage stage gst">${stage}</div>
+    ${dartRow()}
+    ${stripHtml()}
+    ${ctl}
+    <div class="gtabs">${tabs}</div>
   </div>${overlay()}`;
   if(layTop())return `${top}${accBanner()}<div class="gphone laytop ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     <div class="mstage stage gst">${stage}</div>
