@@ -2165,6 +2165,10 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .sroute.pop{transform-origin:top left;animation:routeIn .28s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes routeIn{from{opacity:0;transform:translateY(-14px) scaleY(.4)}to{opacity:1;transform:none}}
 .sstrip{margin-bottom:0}
+/* checkout boxes: white, white, green for the finishing dart */
+.sroute{gap:5px;padding:5px 8px 7px;border-radius:0 0 10px 10px}
+.sroute i,.sroute i.dbl{font-size:15px;padding:4px 9px 3px;border-radius:4px;background:#f3f5f8;border:1px solid #fff;color:#0a1220;min-width:34px;text-align:center}
+.sroute i.fin{background:#17A862;border-color:#3fd68c;color:#fff}
 </style>
 
 <script>
@@ -7475,7 +7479,7 @@ function stripHtml(){
   const p=curP(),n=np(),ns=S.g.names;
   const cell=i=>{const on=i===p,rem=on?remOf(i)-curSum():remOf(i);return `<div class="sp ${on?'on':''}"><small>${esc(isBot(i)?plainName(ns[i]):(i===0?'You':ns[i]))}</small><b class="num">${rem}</b></div>`;};
   const r=routeFor(p),show=r&&!isBot(p),pop=show&&S.routeSig!==r;S.routeSig=show?r:null;
-  const rr=show?`<div class="sroute${pop?' pop':''}">${String(r).replace(/<[^>]*>/g,'').trim().split(/\s+/).map(x=>`<i class="${/^(D|Bull)/i.test(x)?'dbl':''}">${esc(x)}</i>`).join('')}</div>`:'';
+  const rr=show?`<div class="sroute${pop?' pop':''}">${String(r).replace(/<[^>]*>/g,'').trim().split(/\s+/).map((x,k,a)=>`<i class="${k===a.length-1?'fin':''}">${esc(x)}</i>`).join('')}</div>`:'';
   return `<div class="sstrip">${ns.map((x,i)=>cell(i)).join('<i class="sdiv"></i>')}</div>${rr}`;
 }
 function dartRow(){
