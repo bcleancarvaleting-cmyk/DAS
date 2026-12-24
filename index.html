@@ -2142,6 +2142,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 #cachk{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 120px);transform:translateX(-50%);z-index:9997;width:min(88vw,340px);padding:12px 14px;border-radius:16px;background:rgba(40,22,6,.96);border:1px solid #ffb020;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#fff;display:grid;gap:6px;font-family:var(--fu,inherit)}
 #cachk b{font-size:15px;color:#ffcf6b}#cachk span{font-size:13px;color:#e8d3a8}
 #cachk div{display:flex;gap:8px;margin-top:4px}#cachk button{flex:1;padding:11px 8px;border-radius:12px;border:0;font:700 13px inherit;background:#1f6bff;color:#fff;cursor:pointer}#cachk button.alt{background:#3a2f1a;color:#ffd78a}
+@media (orientation:landscape) and (max-height:520px){body[data-page=game]::after,body[data-page=camsetup]::after{content:"Turn your phone upright\A Darts Auto Scoring plays in portrait";white-space:pre;position:fixed;inset:0;z-index:99999;display:grid;place-items:center;text-align:center;background:#04070D;color:#fff;font:800 20px/1.5 var(--fd,system-ui);padding:24px}}
 </style>
 
 <script>
@@ -2750,7 +2751,7 @@ function startMatch(o){
   S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);S.camStat={};
   S.walk=null;startWalk(0);
   S.legs=[{starter:0,visits:[],winner:null}];
-  Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});
+  Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});syncTest();try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{});}catch(e){}
   CV.ref=null;
 }
 /* darts thrown at a double, and doubles hit, in one visit */
@@ -2775,6 +2776,7 @@ function armClear(){
 /* A big automatic re-alignment (the picture moved 10 mm or more): pause scoring and ask the player to confirm the lines sit on the rings. */
 const JUMP_MM=10;
 function caAsk(mm){
+  if(!window.DAS_TEST)return;
   if(S.screen!=='game'||S.mode!=='cam'||document.getElementById('cachk'))return;
   S.ca=true;
   try{logCal('knock',`Big move of ${mm.toFixed(0)} mm: scoring paused until the player confirmed the lines`,mm,{ca:1});}catch(e){}
@@ -3047,7 +3049,7 @@ function grab(){
   return o;
 }
 const csTest=()=>S.screen==='camsetup'&&S.cs&&S.cs.step===3&&S.cs.fix==null;
-const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.ca||!!CV.alignWarn||S.menu||S.calib||S.debug;
+const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.ca||(window.DAS_TEST&&!!CV.alignWarn)||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
   const t0=performance.now();
@@ -3210,7 +3212,7 @@ function hdRefine(det,pref){
 }
 /* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
 /* 1080p is the default on every phone; a player can pick Standard, and a phone that can't keep up drops back to 720p by itself */
-const hdWanted=()=>store.get('darts-hd')!=='0'&&!store.get('darts-hd-slow');
+const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return !!window.DAS_TEST&&!store.get('darts-hd-slow');};
 function hdFallback(){
   store.set('darts-hd-slow','1');
   try{toast('This phone is struggling at 1080p, switching to 720p');}catch(e){}
@@ -3430,7 +3432,7 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
-    const ori=store.get('darts-cam-orient')||'auto',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
+    const ori='port',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -4050,6 +4052,7 @@ function viewHome(){
       ${BETA?`<div class="betanote" style="margin-top:12px">${ico('stats')}<span><b>More stats are coming.</b> Your stats are kept as the beta grows into the full app.</span></div>`:''}
     </section>
     ${mine.length?`<section class="blk"><div class="bhead"><h3>Recent games</h3><button class="link" data-a="nav" data-v="stats">History ${ico('chev')}</button></div><div class="recent">${recentRows(mine.slice(-5).reverse())}</div></section>`:''}
+    ${CLOUD.isAdmin?`<button class="lrow solo" data-a="admintest">${ico('target')}<div><b>Admin testing</b><small>Camera 501 v a bot with the newest features switched on. Only you see this.</small></div>${ico('chev','chev')}</button>`:''}
     ${CLOUD.isAdmin?`<button class="lrow solo" data-a="nav" data-v="admin">${ico('admin')}<div><b>Admin</b><small>Downloads, darts, revenue, accuracy, beta feedback</small></div>${ico('chev','chev')}</button>`:''}
   </div>`;
 }
@@ -7182,7 +7185,7 @@ function camChooser(){
   const opts=[];
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
-  const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p><div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(hdWanted()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail (the default) films at 1080p so each dart is placed more exactly. Phones that can’t keep up drop back to 720p on their own.${CV.src&&CV.src.kind==='live'?` Camera now: <b>${CV.src.w}×${CV.src.h}</b>.`:''}</p>`;
+  const ori='port',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(hdWanted()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail (the default) films at 1080p so each dart is placed more exactly. Phones that can’t keep up drop back to 720p on their own.${CV.src&&CV.src.kind==='live'?` Camera now: <b>${CV.src.w}×${CV.src.h}</b>.`:''}</p>`;
   const askUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Close calls">${[['1','Ask on close calls'],['0','Never ask']].map(([k,t])=>`<button data-a="askset" data-v="${k}" class="${(askOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">When a dart lands right on a wire (bull or outer bull, treble or single), the app shows a close-up and asks which it was. One tap. Checking out? It asks straight away, otherwise after your third dart.</p>`;
   const layUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Screen layout">${[['top','Board first'],['classic','Classic']].map(([k,t])=>`<button data-a="layset" data-v="${k}" class="${(layTop()?'top':'classic')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Board first: the camera picture on top with each dart numbered, then your darts and buttons, then the scores.</p>`;
   const careUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Reading">${[['1','Careful reading'],['0','Quick reading']].map(([k,t])=>`<button data-a="careset" data-v="${k}" class="${(carefulOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Careful waits about 1.4 seconds after a dart lands so it has stopped shaking, which gives a more exact score. Quick reads it after about a third of a second.</p>`;
@@ -7190,8 +7193,8 @@ function camChooser(){
   if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
     zoomUI=`<div class="zrow" role="group" aria-label="Zoom"><button data-a="camzoomd" data-v="-1" aria-label="Zoom out"${cur<=zc.min+.01?' disabled':''}>−</button><b>${cur.toFixed(1)}×</b><button data-a="camzoomd" data-v="1" aria-label="Zoom in"${cur>=zc.max-.01?' disabled':''}>+</button></div><div class="seg" style="margin:8px 0">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div>
     <p class="note" style="margin:0 0 8px"><b>Make sure the whole board is in view</b>, right out to the outer edge of the doubles, and away from bright lights, windows and glare. Zoom in until the board fills the picture, then line it up again. A bigger board means a more exact score.</p>`;}
-  if(opts.length<2)return oriUI+layUI+careUI+askUI+zoomUI;
-  return oriUI+layUI+careUI+askUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  if(opts.length<2)return oriUI+(CLOUD.isAdmin?layUI:'')+careUI+askUI+zoomUI;
+  return oriUI+(CLOUD.isAdmin?layUI:'')+careUI+askUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 }
 function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
@@ -7504,8 +7507,10 @@ function navBack(){
 }
 const navHome=()=>{NAV.h=[];S.planWhy=null;S.screen=signedIn()?'home':'landing';};
 const backBtn=()=>NAV.h.length&&!NAV_ROOT.includes(S.screen)&&S.screen!=='game'?`<button data-a="navback" class="achip hp-mbtn appback" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
+/* admin testing: games started from Home > Admin testing switch the newest features on (window.DAS_TEST); everything else stays as players have it */
+function syncTest(){window.DAS_TEST=!!(S.g&&S.g.adminTest&&CLOUD.isAdmin);}
 function render(){
-  try{navTrack();renderInner();mountMenu();tourSnapSave();}
+  try{syncTest();navTrack();renderInner();mountMenu();tourSnapSave();}
   catch(e){
     logErr('render',e);
     try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
@@ -7598,6 +7603,7 @@ app.addEventListener('click',e=>{
     case 'dbl':S.cfg.dbl=v==='1';break;
     case 'first':S.cfg.first=+v;break;
     case 'go':preGame(()=>startMatch());break;
+    case 'admintest':if(!CLOUD.isAdmin)break;S.cfg.scoring='cam';preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}

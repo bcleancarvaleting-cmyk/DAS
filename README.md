@@ -33,8 +33,10 @@ Pick up your phone and play darts. DAS is a phone web app (PWA): the phone camer
 
 Each player's invite link is `https://<site>/?ref=<their username>`. It's on their Profile page.
 
-## Admin test build
+## Admin testing
 
-`/test/` is a copy of the app for admins only. It uses the same accounts and database as the live app, so sign in on the live site first, then open `dasautoscoring.com/test/`. Anyone who isn't an admin is sent back to the live app.
+There is no separate test site any more. Admins see **Admin testing** on the Home page. It starts a camera 501 against a bot with the newest features switched on (board-first screen, automatic-only calibration, tips read without the inward pull, alignment safeguards, 1080p). Games started any other way run exactly as players have them.
 
-Update it from the working branch with `python3 tools/make-test.py index.html "label"` and commit `test/index.html` (the live `index.html` is not touched). When the test build is approved, promote the same changes to the live `index.html`.
+New features ship in `index.html` behind `window.DAS_TEST`, which is only true for a game started from Admin testing by an admin (`syncTest()`). When a feature is approved, remove its gate.
+
+`/test/` now just redirects to the main app. `tools/make-test.py` is kept for reference only.
