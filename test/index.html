@@ -2126,7 +2126,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .qdarts span b{display:block;font-size:16px}
 .qdarts span.on{opacity:1;border-color:#ffd24a;background:rgba(255,210,74,.14)}
 .qdarts span em{display:block;font-style:normal;font-size:10px;font-weight:800;color:#ffd24a;margin-top:1px}
-@media (max-width:999px),(orientation:portrait){.gphone.laytop .gst.mstage.stage{height:min(40vh,100vw);border-radius:16px}.gphone.laytop{gap:7px}.gphone.laytop .sc4 .srem{font-size:34px}}
+@media (max-width:999px),(orientation:portrait){.gphone.laytop .gst.mstage.stage{height:min(50vh,104vw);border-radius:16px}.gphone.laytop{gap:7px}.gphone.laytop .sc4 .srem{font-size:34px}}
 .ledger{border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);padding:4px 6px}
 .ledger .lrow{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:6px;padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
 .ledger.n1{--n:1}.ledger.n2{--n:2}.ledger.n3{--n:3}.ledger.n4{--n:4}
@@ -2137,6 +2137,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .ledger .bust b{color:#ff8a8a}.ledger .out b{color:#7ee0a8}
 .ledger .live b{color:#ffd24a}.ledger .live{opacity:.95}
 .ledger .lmore{text-align:center;opacity:.4;line-height:.7}
+.gphone.laytop .gbar{grid-template-columns:56px 1fr 1.2fr}
 </style>
 
 <script>
@@ -7204,7 +7205,7 @@ function viewGamePhone(top,pad,tabs){
   const pic=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':'';
   const stage=pic||(cam&&!bot?camView(true):`<div class="bstage2">${bigBoard(S.cur.map(dartPos),S.g.pg==='killer'?killerAim().hl:null)}${bot?`<div class="bthrow"><b>${esc(plainName(S.g.names[p]))}</b> is throwing…</div>`:''}</div>`);
   const ctl=cam&&!bot?`<div class="gbar">
-      <button class="gi" data-a="calib" aria-label="Calibrate">${ico('target')}</button>
+      ${layTop()?'':`<button class="gi" data-a="calib" aria-label="Calibrate">${ico('target')}</button>`}
       <button class="gi" data-a="undo" aria-label="Undo">↶</button>
       <button class="gwrong" data-a="${S.cur.length?'fix':'report'}" data-v="${Math.max(0,S.cur.length-1)}">Wrong dart?</button>
       <button class="gnext ${S.cur.length?'ok':''}" data-a="confirm" ${S.cur.length?'':'disabled'}>Next</button>
@@ -7212,9 +7213,9 @@ function viewGamePhone(top,pad,tabs){
   const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
   if(layTop())return `${top}<div class="gphone laytop ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     <div class="mstage stage gst">${stage}</div>
+    ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
     ${ctl}
-    ${S.g.pg?pgCards():scoreCards()}
     ${ledgerHtml()}
     <div class="gtabs">${tabs}</div>
     ${cam||bot?'':`<div class="gpad">${pad}</div>`}
@@ -7354,7 +7355,7 @@ function overlay2(l){
   if(S.fix!=null)return fixSheet();
   if(S.menu)return `<div class="ov"><div class="card"><h2>${S.g.pg?PGDEF[S.g.pg].name:'Match stats'}</h2>${S.g.pg?'':statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
-    <div class="row">${S.g.pg?'':'<button data-a="sumcard">Match summary</button>'}${S.mode==='cam'?'<button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
+    <div class="row">${S.g.pg?'':'<button data-a="sumcard">Match summary</button>'}${S.mode==='cam'?'<button data-a="calib">Calibrate camera</button><button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
     <div class="row"><button data-a="closemenu">Back to game</button>${S.g.tour?'<button data-a="tleave">Back to tournament</button>':S.g.rr?'<button data-a="rrleave">Back to round robin</button>':S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
   if(S.ask)return `<div class="ov"><div class="card"><h2>Checked out ${S.ask.total}</h2><p class="note">How many darts did the finish take?</p>
     <div class="row">${[1,2,3].map(k=>`<button class="num" data-a="askn" data-v="${k}" ${k<S.ask.min?'disabled':''} style="font-size:22px">${k} dart${k>1?'s':''}</button>`).join('')}</div>
@@ -7737,7 +7738,7 @@ app.addEventListener('click',e=>{
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
     case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
-    case 'calib':openCalib();break;
+    case 'calib':S.menu=false;openCalib();break;
     case 'calreset':if(CAL){CAL.pts=[];CAL.autoDone=false;CAL.autoMsg='';CAL.taps=null;CAL.auto=null;CAL.applied=false;CAL.undone=false;}break;
     case 'calundo':calUndo();drawCal();render();return;
     case 'calauto':calAuto();drawCal();render();return;
@@ -7861,8 +7862,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <style>#testtag{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:1px 10px 2px;font:800 10px/14px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#c62828;border-radius:0 0 9px 9px;pointer-events:none}</style>
-<div id="testtag">TEST BUILD · ADMINS ONLY · dev board-first 785ac94</div>
-<script>window.DAS_TEST="dev board-first 785ac94";
+<div id="testtag">TEST BUILD · ADMINS ONLY · dev board-first2 7dd66b1</div>
+<script>window.DAS_TEST="dev board-first2 7dd66b1";
 (function(){var t0=Date.now(),go=function(){location.replace("../");},iv=setInterval(function(){
  try{
   var d=window.__das;
