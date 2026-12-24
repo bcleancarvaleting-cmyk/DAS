@@ -45,7 +45,7 @@ button:disabled{opacity:.6}
 .app{margin-top:26px;font-size:13.5px;color:#a9b8cd;max-width:420px}
 .app b{color:#fff}
 footer{position:relative;padding:18px 22px calc(env(safe-area-inset-bottom) + 22px);font-size:12px;color:#6f7f96;text-align:center}
-footer a{color:#8fa0b8}
+footer a{color:#8fa0b8}.admb{display:inline-block;min-width:150px;padding:13px 22px;border-radius:999px;border:1px solid rgba(90,174,255,.5);background:rgba(30,123,255,.14);color:#cfe3ff!important;font-weight:800;font-size:15px;text-decoration:none}.cp{margin-top:12px}
 .hp{position:absolute;left:-9999px;opacity:0;height:0;width:0}
 @media(max-width:420px){.how{grid-template-columns:1fr}}
 #am{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(2,5,12,.82);backdrop-filter:blur(6px)}
@@ -83,7 +83,7 @@ footer a{color:#8fa0b8}
   </div>
   <p class="app"><b>Get the app:</b> there’s no app store. When it’s back you’ll open one link on your iPhone or Android and add it to your home screen in a few taps.</p>
 </main>
-<footer>© Darts Auto Scoring · <a href="#" id="adm">Administration</a></footer>
+<footer><a href="#" id="adm" class="admb">Admin login</a><div class="cp">© Darts Auto Scoring</div></footer>
 <div id="am" hidden><form id="af" autocomplete="on"><h3>Administration</h3><p>Admin sign in only.</p>
 <input id="ae" type="email" placeholder="Email" autocomplete="username" required><input id="ap" type="password" placeholder="Password" autocomplete="current-password" required>
 <div id="amsg" class="msg" role="alert"></div><button id="ab" type="submit">Sign in</button><button type="button" id="ac" class="x">Cancel</button></form></div>
@@ -113,7 +113,7 @@ document.getElementById('af').addEventListener('submit',async ev=>{
     const j=await r.json();if(!r.ok||!j.access_token)throw new Error('login');
     const c=await fetch(URL_+'/rest/v1/rpc/das_admin_cover',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+j.access_token},body:'{}'});
     const cv=await c.json();if(!c.ok||!cv||!cv.code)throw new Error('admin');
-    try{localStorage.setItem('das-access',cv.code);}catch(e){}
+    try{localStorage.setItem('das-access',cv.code);localStorage.setItem('sb-ofndlkoqyhthvakkqelk-auth-token',JSON.stringify(j));}catch(e){}
     location.href='./';
   }catch(e){amsg.className='msg err';amsg.textContent=e.message==='admin'?'That account is not an administrator.':'Email or password is wrong.';ab.disabled=false;ab.textContent='Sign in';}
 });
