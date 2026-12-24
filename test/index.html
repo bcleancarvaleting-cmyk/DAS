@@ -2138,6 +2138,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .ledger .live b{color:#ffd24a}.ledger .live{opacity:.95}
 .ledger .lmore{text-align:center;opacity:.4;line-height:.7}
 .gphone.laytop .gbar{grid-template-columns:56px 1fr 1.2fr}
+.gtop .gi .ic{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
 </style>
 
 <script>
@@ -7241,7 +7242,7 @@ function viewGame(){
   else pad=camPad();
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
-  const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)}${S.g.pg?'':' · '+S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button><button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
+  const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)}${S.g.pg?'':' · '+S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button>${layTop()&&S.mode==='cam'?`<button class="gi" data-a="calib" aria-label="Calibrate">${ico('target')}</button>`:''}<button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
   const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button>${S.g.pg?'':`<button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button>`}<button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
   if(S.g.pg)return viewGamePhone(top,pad,tabs);
   if(isWide()){
@@ -7355,7 +7356,7 @@ function overlay2(l){
   if(S.fix!=null)return fixSheet();
   if(S.menu)return `<div class="ov"><div class="card"><h2>${S.g.pg?PGDEF[S.g.pg].name:'Match stats'}</h2>${S.g.pg?'':statsTable()}
     <div class="seg"><button data-a="sfx" class="${SND.fx?'on':''}">Walk-ons &amp; crowd ${SND.fx?'on':'off'}</button><button data-a="caller" class="${SND.caller?'on':''}">Caller ${SND.caller?'on':'off'}</button></div>
-    <div class="row">${S.g.pg?'':'<button data-a="sumcard">Match summary</button>'}${S.mode==='cam'?'<button data-a="calib">Calibrate camera</button><button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
+    <div class="row">${S.g.pg?'':'<button data-a="sumcard">Match summary</button>'}${S.mode==='cam'?'<button data-a="cstest">Test darts</button>':''}<button data-a="report">Report a problem</button></div>
     <div class="row"><button data-a="closemenu">Back to game</button>${S.g.tour?'<button data-a="tleave">Back to tournament</button>':S.g.rr?'<button data-a="rrleave">Back to round robin</button>':S.g.league?'<button data-a="leavelg">Back to league</button>':'<button data-a="rematch">Restart match</button><button data-a="setup">Main menu</button>'}</div></div></div>`;
   if(S.ask)return `<div class="ov"><div class="card"><h2>Checked out ${S.ask.total}</h2><p class="note">How many darts did the finish take?</p>
     <div class="row">${[1,2,3].map(k=>`<button class="num" data-a="askn" data-v="${k}" ${k<S.ask.min?'disabled':''} style="font-size:22px">${k} dart${k>1?'s':''}</button>`).join('')}</div>
@@ -7862,8 +7863,8 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 }
 </script>
 <style>#testtag{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:1px 10px 2px;font:800 10px/14px system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:#c62828;border-radius:0 0 9px 9px;pointer-events:none}</style>
-<div id="testtag">TEST BUILD · ADMINS ONLY · dev board-first2 7dd66b1</div>
-<script>window.DAS_TEST="dev board-first2 7dd66b1";
+<div id="testtag">TEST BUILD · ADMINS ONLY · dev board-first3 1eb5edf</div>
+<script>window.DAS_TEST="dev board-first3 1eb5edf";
 (function(){var t0=Date.now(),go=function(){location.replace("../");},iv=setInterval(function(){
  try{
   var d=window.__das;
