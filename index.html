@@ -2975,6 +2975,7 @@ function confirmVisit(){
   if(!S.cur.length||leg().winner!=null||olBlocked())return;
   if(S.q){S.qGo=true;return;}
   if(qNext(true)){S.qGo=true;return;}
+  try{if(S.g.acc&&window.DAS_TEST)S.cur.forEach(d=>{if(!d.fx&&!d.ms&&!d.kept&&d.sid){d.kept=1;logCorrection(d,null,true);}});}catch(e){}
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
@@ -5902,10 +5903,10 @@ function distToBed(bx,by,s,m){
   let best=1e9;for(const[r0,r1]of bands){const rc=Math.min(r1,Math.max(r0,r)),ac=c+Math.sign(da)*Math.min(9,Math.abs(da));const t=ac*Math.PI/180;best=Math.min(best,Math.hypot(bx-rc*Math.sin(t),by-rc*Math.cos(t)));}
   return ex===0&&best<1e-6?0:best;
 }
-function logCorrection(old,ns){
-  const was=label(old),now=ns?label({...ns,v:ns.s*ns.m}):null;
+function logCorrection(old,ns,kept){
+  const was=label(old),now=kept?was:ns?label({...ns,v:ns.s*ns.m}):null;
   const dmm=ns&&old.bx!=null?distToBed(old.bx,old.by,ns.s,ns.m):null;
-  const reason=ns?`Camera read ${was}, player changed it to ${now}.${dmm!=null?` The tip the camera found was ${dmm.toFixed(1)} mm from ${now}.`:''}`:`Camera read ${was}, player deleted it (not a dart).`;
+  const reason=kept?`Camera read ${was}, player left it (right).`:ns?`Camera read ${was}, player changed it to ${now}.${dmm!=null?` The tip the camera found was ${dmm.toFixed(1)} mm from ${now}.`:''}`:`Camera read ${was}, player deleted it (not a dart).`;
   const smp=CV.samples.find(x=>x.id===old.sid);
   const img=smp&&smp.img?new Promise(res=>{const im=new Image();im.onload=()=>{try{
       const[fw,fh]=smp.frame,k=im.width/fw,c=document.createElement('canvas'),Z=280;c.width=Z;c.height=Z;const x=c.getContext('2d');
@@ -5914,7 +5915,7 @@ function logCorrection(old,ns){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal('correction',reason,dmm,{zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
