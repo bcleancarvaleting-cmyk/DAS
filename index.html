@@ -2170,6 +2170,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .sroute i,.sroute i.dbl{font-size:15px;padding:4px 9px 3px;border-radius:4px;background:#f3f5f8;border:1px solid #fff;color:#0a1220;min-width:34px;text-align:center}
 .sroute i.fin{background:#17A862;border-color:#3fd68c;color:#fff}
 .accd.ask{border-color:#ffb800;color:#ffd24a;background:rgba(255,184,0,.1)}.accd.ask b{font-size:34px}.accd em{font-style:normal;font-size:11px;color:#ffd24a}.accd.unseen{border-color:#ffb800}.accd.unseen small{color:#ffd24a}
+.accd.doubt{border-color:#ffb800;border-style:dashed}.accd.doubt small{color:#ffd24a}
 </style>
 
 <script>
@@ -2963,6 +2964,8 @@ function finishOutcome(e){
   else if(e.type==='checkout')commit(e.total,e.n,false,true,d);
   else commit(e.total,3,false,false,d);
 }
+/* a read the app is not sure of: its sharp second look failed or found nothing, or the shape it found is far too long for one dart */
+const accDoubt=d=>!!(d&&d.cam&&!d.fx&&!d.unseen&&((d.hds&&d.hds!=='ok')||(d.ft&&d.ft[0]>100)));
 function accDing(){try{if(!(S.g&&S.g.acc)||!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;[[1318.5,0],[1975.5,.09]].forEach(([f,d])=>{const q=c.createOscillator(),g=c.createGain();q.type='sine';q.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.5);q.connect(g);g.connect(o);q.start(t+d);q.stop(t+d+.55);});}catch(e){}}
 function addDart(s,m){accDing();
   if(S.screen!=='game'||leg().winner!=null||S.ask||olBlocked())return;
@@ -7524,7 +7527,7 @@ function viewGamePhone(top,pad,tabs){
   const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
   if(S.g.acc)return `${top}${accBanner()}<div class="gphone accview">
     <div class="mstage stage gst">${stage}</div>
-    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}${d.unseen?' unseen':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}${d.unseen?' · unseen':''}</small><b>${esc(label(d))}</b></button>`:(S.await||S.freeAt?`<button class="accd empty ask" data-a="accadd"><small>Dart ${k+1}</small><b>?</b><em>On the board? Tap</em></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`);}).join('')}</div>
+    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}${d.unseen?' unseen':''}${accDoubt(d)?' doubt':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}${d.unseen?' · unseen':accDoubt(d)?' · check':''}</small><b>${esc(label(d))}</b></button>`:(S.await||S.freeAt?`<button class="accd empty ask" data-a="accadd"><small>Dart ${k+1}</small><b>?</b><em>On the board? Tap</em></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`);}).join('')}</div>
     <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
   </div>${overlay()}`;
   if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return `${top}<div class="gphone laytop strip">${olbar}
