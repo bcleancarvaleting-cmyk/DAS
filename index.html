@@ -2146,6 +2146,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .accbar{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:1px;align-items:center;margin:6px 10px 0;padding:7px 12px;background:#10243f;border:1px solid #2a5da8;border-radius:12px;color:#fff;font-size:13px;position:relative;z-index:1}.accbar b{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.accbar span{grid-column:1;white-space:nowrap;opacity:.85}.accbar button{grid-column:2;grid-row:1/3;background:#2a5da8;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:800}.accnote{margin:4px 12px 0;color:#9fb3cc;font-size:12.5px}.acctab{width:100%;border-collapse:collapse;font-size:14px}.acctab th,.acctab td{text-align:center;padding:6px 3px;border-bottom:1px solid #1d2b40;font-size:12.5px}.acctab td:first-child,.acctab th:first-child{text-align:left}.acctab small{display:block;opacity:.7;font-size:10px}.acc0{color:#4b5a70}.acc1{background:#103a24;color:#2BFF8A}.acc2{background:#3b2c0d;color:#ffd23f}.acc3{background:#16243a;color:#9fb3cc}
 .qcard.qwide .qpic{width:150px;height:150px;margin-bottom:8px}.qcard.qwide h2{margin-bottom:6px}.qopts.g2{grid-template-columns:1fr 1fr}.qopts.g2 .qopt{flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px}.qopts.g2 .qelse{grid-column:span 2;flex-direction:row;align-items:center}.qopt.qelse{border-style:dashed}
 #app .fixcard{max-height:calc(100dvh - 28px);max-height:calc(100svh - 28px);overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#app .fixcard .grid button{min-height:46px}#app .fixcard .row{position:sticky;bottom:0;padding-top:6px;background:linear-gradient(180deg,rgba(4,10,28,0),rgba(4,10,28,.92) 40%)}
+.accview .acc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 10px 0}.accd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:2px solid #2a5da8;background:#10243f;color:#fff;font:inherit}.accd b{font-size:30px;font-weight:900;line-height:1.1}.accd small{opacity:.75;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.accd.empty{border-style:dashed;border-color:#26354d;color:#5b6b85;background:transparent}.acchint{margin:8px 12px 0;text-align:center;color:#9fb3cc;font-size:13px}
 </style>
 
 <script>
@@ -3543,7 +3544,7 @@ function calAutoRun(){
 function calAnimate(){if(!CAL||CAL.state!=='lock')return;drawCal();if(performance.now()-CAL.anim<1300)requestAnimationFrame(calAnimate);}
 function sndDing(){const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.02;osc(c,o,'sine',1046,t,.5,.32);osc(c,o,'sine',1568,t+.12,.7,.28);osc(c,o,'triangle',2093,t+.12,.35,.06);}
 /* a soft "thunk" for each dart the camera reads (a sound effect, not a recording); it plays through the speaker and is picked up in highlight clips */
-function sndThunk(){if(!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;
+function sndThunk(){try{IMP.mute=Math.max(IMP.mute,performance.now()+450);}catch(e){}if(!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;
   osc(c,o,'sine',190,t,.17,.3,58);
   try{const n=Math.floor(c.sampleRate*.05),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
     const sr=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;g.gain.value=.45;sr.buffer=b;sr.connect(f);f.connect(g);g.connect(o);sr.start(t);}catch(e){}}
@@ -4132,16 +4133,60 @@ function segDist(x,y,s,m){
   for(const[r0,r1]of rg)for(let a=a0;a<=a1;a+=s===25?15:1.5)for(let r=r0;r<=r1+.01;r+=Math.max(.5,(r1-r0)/6)){const q=P(r,a),d=Math.hypot(q[0]-x,q[1]-y);if(d<best)best=d;}
   return best;
 }
-function accStats(rows){
-  const n=rows.length,fx=rows.filter(r=>r[2]).length;let sx=0,sy=0;rows.forEach(r=>{sx+=r[0];sy+=r[1];});
-  const mx=n?sx/n:0,my=n?sy/n:0;let v=0;rows.forEach(r=>{v+=(r[0]-mx)**2+(r[1]-my)**2;});
+function accStats(all){
+  const rows=all.filter(r=>r[0]!=null),n=all.length,fx=all.filter(r=>r[2]).length,np=rows.length;let sx=0,sy=0;rows.forEach(r=>{sx+=r[0];sy+=r[1];});
+  const mx=np?sx/np:0,my=np?sy/np:0;let v=0;rows.forEach(r=>{v+=(r[0]-mx)**2+(r[1]-my)**2;});
   const fixd=rows.filter(r=>r[2]&&r[7]!=null).map(r=>r[7]);
-  return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:n?Math.sqrt(v/n):0,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
+  return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:np?Math.sqrt(v/np):0,miss:all.filter(r=>r[0]==null).length,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
 }
 /* one row per dart: x, y (final tip, mm), fixed?, coarse x, y, alt x, y, miss distance to the corrected segment (fixed darts), final score s, m, early-vs-careful shift */
-function accRowsNow(){const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.bx!=null?d.bx:d.ox,y=d.by!=null?d.by:d.oy,cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
-  let md=null;if(d.fx){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
+function accRowsNow(){const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.ms?null:(d.bx!=null?d.bx:d.ox),y=d.ms?null:(d.by!=null?d.by:d.oy),cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
+  let md=null;if(d.fx&&x!=null){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
   return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly)];});}
+
+/* ---------- Admin testing: the impact microphone ----------
+   A dart that hits the wall or bounces out is never seen on the board, so it was never counted. A thud means a dart was thrown:
+   if no dart shows up on the board within about 3 seconds of a thud, it counts as a miss (with the thud and a "Miss" call). */
+const IMP={on:false,base:.004,last:0,mute:0,armedSince:0,n:0,total:0,added:0,tAt:0,log:[]};
+async function impactStart(){
+  if(IMP.on||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const AC=window.AudioContext||window.webkitAudioContext;IMP.ctx=new AC();if(IMP.ctx.state==='suspended')await IMP.ctx.resume().catch(()=>{});
+    const src=IMP.ctx.createMediaStreamSource(st),hp=IMP.ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;
+    IMP.an=IMP.ctx.createAnalyser();IMP.an.fftSize=1024;src.connect(hp);hp.connect(IMP.an);IMP.buf=new Float32Array(IMP.an.fftSize);IMP.st=st;IMP.on=true;IMP.err='';
+    IMP.timer=setInterval(()=>{try{impactTick();}catch(e){}},25);IMP.timer2=setInterval(()=>{try{impactMatch();}catch(e){}},400);
+  }catch(e){IMP.err=(e&&e.name)||'error';}
+}
+function impactStop(){try{clearInterval(IMP.timer);clearInterval(IMP.timer2);IMP.st&&IMP.st.getTracks().forEach(t=>t.stop());IMP.ctx&&IMP.ctx.close();}catch(e){}IMP.on=false;IMP.st=null;IMP.ctx=null;}
+const impactWanted=()=>!!(CLOUD.isAdmin&&S.screen==='game'&&S.g&&S.mode==='cam'&&(S.g.acc||S.g.adminTest));
+function impactTick(){
+  if(!IMP.on)return;
+  if(!impactWanted()){IMP.armedSince=0;return;}
+  IMP.an.getFloatTimeDomainData(IMP.buf);let sum=0;for(let i=0;i<IMP.buf.length;i++)sum+=IMP.buf[i]*IMP.buf[i];
+  const rms=Math.sqrt(sum/IMP.buf.length),now=performance.now();
+  const armed=!S.freeClear&&!S.await&&S.fix==null&&!S.menu&&!S.calib&&!S.q&&S.cur.length<3;
+  if(!armed){IMP.armedSince=0;IMP.base=IMP.base*.97+rms*.03;return;}
+  if(!IMP.armedSince)IMP.armedSince=now;
+  if(S.cur.length===0&&IMP.n&&!IMP.tAt)IMP.n=0;
+  const ratio=rms/(IMP.base+.002);
+  if(now-IMP.armedSince>1500&&now>IMP.mute&&now-IMP.last>650&&ratio>7&&rms>.02){
+    IMP.last=now;IMP.n++;IMP.total++;IMP.tAt=Date.now();IMP.log.push([Math.round(rms*1000)/1000,Math.round(ratio*10)/10]);if(IMP.log.length>200)IMP.log.shift();
+  }else if(ratio<4)IMP.base=IMP.base*.98+rms*.02;
+}
+function impactMatch(){
+  if(!IMP.on||!impactWanted())return;
+  if(!IMP.tAt||Date.now()-IMP.tAt<3200)return;
+  if(S.freeClear||S.await||S.fix!=null||S.q||S.calib||S.cur.length>=3){return;}
+  const missing=IMP.n-S.cur.length;IMP.tAt=0;
+  if(missing<=0){return;}
+  const add=Math.min(missing,3-S.cur.length);
+  for(let i=0;i<add;i++){const d={s:0,m:0,v:0,ms:1,cam:1,imp:1};S.cur.push(d);IMP.added++;try{accCount(d);}catch(e){}}
+  try{sndThunk();}catch(e){}try{say('Miss',{rate:1});}catch(e){}
+  IMP.mute=performance.now()+900;
+  S.await=S.g.pg?(S.cur.length?pgStop():false):!!evalDarts(S.cur,remOf(curP()));
+  render();
+}
 function accCount(d){
   try{if(!S.g||!S.g.acc||S.g.acc.done)return;ACCREFS.push(d);
     if(ACCREFS.length>=S.g.acc.goal){S.g.acc.done=1;setTimeout(accFinish,2200);}}catch(e){}
@@ -4152,18 +4197,18 @@ function accFinish(){
     const rows=accRowsNow(),st=accStats(rows),A=S.g.acc,ses={t:Date.now(),pos:A.pos,tgt:A.tgt,rows:rows.slice(0,150),n:st.n,fixed:st.fixed};
     const all=store.get('darts-acc')||[];all.push(ses);store.set('darts-acc',all.slice(-60));
     dartLogFlush();
-    logCal('fusion','Accuracy session: '+accLabel(A.pos)+', '+A.tgt+', '+st.n+' darts, '+st.fixed+' fixed ('+st.right+'% right)',null,{accs:{pos:A.pos,tgt:A.tgt,n:st.n,fixed:st.fixed,right:st.right,mx:+st.mx.toFixed(1),my:+st.my.toFixed(1),spread:+st.spread.toFixed(1),corr:+st.corr.toFixed(1),zoom:CV.zoom||1,view:viewInfo(),rows,pull:tipPull(),hd:hdActive()?1:0}});
+    logCal('fusion','Accuracy session: '+accLabel(A.pos)+', '+A.tgt+', '+st.n+' darts, '+st.fixed+' fixed ('+st.right+'% right)',null,{accs:{pos:A.pos,tgt:A.tgt,n:st.n,fixed:st.fixed,right:st.right,mx:+st.mx.toFixed(1),my:+st.my.toFixed(1),spread:+st.spread.toFixed(1),corr:+st.corr.toFixed(1),zoom:CV.zoom||1,view:viewInfo(),miss:st.miss,thuds:IMP.total,thudLog:IMP.log.slice(-60),rows,pull:tipPull(),hd:hdActive()?1:0}});
     window.ACC_TAG=null;S.accShow=ses;S.screen='accres';render();
   }catch(e){logErr('accfinish',e);}
 }
 function accBanner(){
   const A=S.g&&S.g.acc;if(!A)return '';
   const n=ACCREFS.length,fx=ACCREFS.filter(d=>d.fx).length;
-  return `<div class="accbar"><b>${esc(accShort(A.pos))} · ${esc(A.tgt)}</b><span>${n}/${A.goal} darts · ${fx} fixed</span><button data-a="accend">Finish</button></div><div class="accnote">Aim at ${esc(A.tgt)}. If a dart is read wrong, fix it. Taking no action means it was right.</div>`;
+  return `<div class="accbar"><b>${esc(accShort(A.pos))} · ${esc(A.tgt)}</b><span>${n}/${A.goal} darts · ${fx} fixed</span><button data-a="accend">Finish</button></div><div class="accnote">Aim at ${esc(A.tgt)}.</div>`;
 }
 function accHeat(rows,tgt){
   const k=92/170,T=accTgtMm(tgt);
-  const dots=rows.map(r=>`<circle cx="${(r[0]*k).toFixed(1)}" cy="${(-r[1]*k).toFixed(1)}" r="2.1" fill="${r[2]?'#ff3b4e':'#2BFF8A'}" fill-opacity=".75" stroke="#000" stroke-opacity=".5" stroke-width=".4"/>`).join('');
+  const dots=rows.filter(r=>r[0]!=null).map(r=>`<circle cx="${(r[0]*k).toFixed(1)}" cy="${(-r[1]*k).toFixed(1)}" r="2.1" fill="${r[2]?'#ff3b4e':'#2BFF8A'}" fill-opacity=".75" stroke="#000" stroke-opacity=".5" stroke-width=".4"/>`).join('');
   const t=T?`<circle cx="${(T[0]*k).toFixed(1)}" cy="${(-T[1]*k).toFixed(1)}" r="6" fill="none" stroke="#ffd23f" stroke-width="1.6" stroke-dasharray="3 2"/>`:'';
   return `<svg viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;max-width:380px;display:block;margin:0 auto">${BOARD_BASE}${t}${dots}</svg>`;
 }
@@ -4190,7 +4235,7 @@ function viewAccRes(){
   return `${topBar('Home')}<div class="setup home2 shell-page"><section class="blk"><div class="bhead"><h3>${esc(accLabel(x.pos))} · ${esc(x.tgt)}</h3></div>
     ${accHeat(x.rows,x.tgt)}
     <p class="note" style="text-align:center">Green: read as you threw it. Red: you fixed it. Dashed ring: the target.</p>
-    <div style="${grid}">${k('Darts',st.n)}${k('Right',st.right+'%')}${k('Fixed',st.fixed)}</div>
+    <div style="${grid}">${k('Darts',st.n)}${k('Right',st.right+'%')}${k('Fixed',st.fixed)}${st.miss?k('Misses',st.miss):''}</div>
     <div style="${grid}">${k('Group off target',off.toFixed(0)+' mm')}${k('Spread',st.spread.toFixed(0)+' mm')}${k('Fixed ones out by',st.corr?st.corr.toFixed(0)+' mm':'–')}</div>
     <button class="go" data-a="nav" data-v="atest" style="margin-top:12px">Done</button></section></div>`;
 }
@@ -4689,16 +4734,16 @@ function freeTick(){
     const sig=S.cur.map(d=>d.s+'x'+d.m).join(',');
     if(S.freeSig!==sig){S.freeSig=sig;
     try{
-      if(x01)S.callSkipScore=true;
+      if(S.g.acc){}else{if(x01)S.callSkipScore=true;
       if(bust)say('No score!',{rate:1});else if(tot===180){say('One hundred and eighty!');cheer(2);}else{say(numWords(tot)+(tot>=100?'!':'.'),{rate:tot>=100?.85:.98});if(tot>=140)cheer(1);}
-      say('Take out your darts',{rate:1.02});
+      say('Take out your darts',{rate:1.02});}
     }catch(x){}}
   }
-  const left=Math.max(1,6-Math.floor((Date.now()-S.freeAt)/1000));
+  const WIN=S.g.acc?9:6,left=Math.max(1,WIN-Math.floor((Date.now()-S.freeAt)/1000));
   if(!el){el=document.createElement('div');el.id='fcd';document.body.appendChild(el);
     el.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.fcw')){S.fix=0;S.fixMult=1;S.freeAt=0;render();}});}
-  const h=`<b>${bust?'Bust':tot}</b><span>Take out your darts</span><i>${left}</i><button class="fcw">Wrong score?</button>`;if(el.innerHTML!==h)el.innerHTML=h;
-  if(Date.now()-S.freeAt>=6000){S.freeAt=0;el.remove();try{confirmVisit();render();}catch(x){logErr('free',x);}}
+  const h=S.g.acc?`<b>${tot}</b><span>Check the scores, then take out your darts</span><i>${left}</i>`:`<b>${bust?'Bust':tot}</b><span>Take out your darts</span><i>${left}</i><button class="fcw">Wrong score?</button>`;if(el.innerHTML!==h)el.innerHTML=h;
+  if(Date.now()-S.freeAt>=WIN*1000){S.freeAt=0;el.remove();try{confirmVisit();render();}catch(x){logErr('free',x);}}
 }
 setInterval(()=>{try{freeTick();}catch(e){}},250);
 /* ---------- Labs (admins only): voice command test game ---------- */
@@ -6660,6 +6705,7 @@ function vPump(){
 }
 function vCancel(){VC.gen++;VC.q=[];VC.busy=false;try{if(VC.src)VC.src.stop();}catch(e){}VC.src=null;try{speechSynthesis.cancel();}catch(e){}}
 function say(text,o){
+  try{IMP.mute=Math.max(IMP.mute,performance.now()+1500);}catch(e){}
   if(!SND.caller)return;
   VC.q.push({text,o});vPump();
 }
@@ -7438,6 +7484,11 @@ function viewGamePhone(top,pad,tabs){
       <button class="gnext ${S.cur.length?'ok':''}" data-a="confirm" ${S.cur.length?'':'disabled'}>Next</button>
     </div><div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span></div>`:'';
   const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
+  if(S.g.acc)return `${top}${accBanner()}<div class="gphone accview">
+    <div class="mstage stage gst">${stage}</div>
+    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd" data-a="fix" data-v="${k}"><small>Dart ${k+1}</small><b>${esc(label(d))}</b></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`;}).join('')}</div>
+    <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
+  </div>${overlay()}`;
   if(layTop())return `${top}${accBanner()}<div class="gphone laytop ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     <div class="mstage stage gst">${stage}</div>
     ${S.g.pg?pgCards():scoreCards()}
@@ -7771,9 +7822,9 @@ app.addEventListener('click',e=>{
     case 'accpos':S.atPos=v;break;
     case 'acctgt':S.atTgt=v;break;
     case 'accend':accFinish();break;
-    case 'accstart':{if(!CLOUD.isAdmin)break;const pos=S.atPos||'below',tgt=S.atTgt||'T20';dartLogFlush();ACCREFS=[];S.cfg.scoring='cam';S.adminPending=true;
+    case 'accstart':{if(!CLOUD.isAdmin)break;impactStart();const pos=S.atPos||'below',tgt=S.atTgt||'T20';dartLogFlush();ACCREFS=[];S.cfg.scoring='cam';S.adminPending=true;
       preGame(()=>{dartLogFlush();ACCREFS=[];window.ACC_TAG={pos,tgt,id:Date.now().toString(36)};return startMatch({names:[meName()||'Admin'],bots:{},start:0,dbl:true,first:1,sets:0,training:'pg',pg:'free',adminTest:true,acc:{pos,tgt,goal:99}});});break;}
-    case 'admintest':if(!CLOUD.isAdmin)break;S.cfg.scoring='cam';S.adminPending=true;preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
+    case 'admintest':if(!CLOUD.isAdmin)break;impactStart();S.cfg.scoring='cam';S.adminPending=true;preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
