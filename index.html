@@ -4039,6 +4039,7 @@ function viewHome(){
     <section class="hello smoke"><img class="hlogo" src="das-mark.png" alt=""><h2>${greet()}${me?', '+esc(me.split(' ')[0]):''}</h2><p>${BETA?(isPro()?planLabel():'Free plan · beta'):CLOUD.sub?planLabel():'Ready when you are'}</p>
       <div class="hstats"><div><b>${c&&c.avg?c.avg.toFixed(1):'–'}</b><span>Average</span></div><div><b>${c?c.t180:'–'}</b><span>180s</span></div><div><b>${c&&c.hi?c.hi:'–'}</b><span>Best out</span></div></div>
     </section>
+    ${CLOUD.isAdmin?`<button class="lrow solo" data-a="admintest">${ico('target')}<div><b>Admin testing</b><small>Camera 501 v a bot with the newest features switched on. Only you see this.</small></div>${ico('chev','chev')}</button>`:''}
     ${betaBanner()}<div class="quick">
       ${tile('gosetup','friends','t-friend','Friendly','Two players, one board')}
       ${tile('gosetup','bot','t-solo','Play a bot','Pub player to world class')}
@@ -4052,7 +4053,6 @@ function viewHome(){
       ${BETA?`<div class="betanote" style="margin-top:12px">${ico('stats')}<span><b>More stats are coming.</b> Your stats are kept as the beta grows into the full app.</span></div>`:''}
     </section>
     ${mine.length?`<section class="blk"><div class="bhead"><h3>Recent games</h3><button class="link" data-a="nav" data-v="stats">History ${ico('chev')}</button></div><div class="recent">${recentRows(mine.slice(-5).reverse())}</div></section>`:''}
-    ${CLOUD.isAdmin?`<button class="lrow solo" data-a="admintest">${ico('target')}<div><b>Admin testing</b><small>Camera 501 v a bot with the newest features switched on. Only you see this.</small></div>${ico('chev','chev')}</button>`:''}
     ${CLOUD.isAdmin?`<button class="lrow solo" data-a="nav" data-v="admin">${ico('admin')}<div><b>Admin</b><small>Downloads, darts, revenue, accuracy, beta feedback</small></div>${ico('chev','chev')}</button>`:''}
   </div>`;
 }
