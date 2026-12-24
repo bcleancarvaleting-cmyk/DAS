@@ -3432,7 +3432,8 @@ async function startCamera(){
   if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
-    const ori='port',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
+    /* ask the way it has always worked: a sideways-shaped request comes back upright on a phone held upright (iPhone sends the sensor's sideways picture if we ask for a tall one) */
+    const ori='auto',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
