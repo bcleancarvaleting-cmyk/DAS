@@ -2158,6 +2158,13 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .sstrip .sdiv{background:rgba(90,174,255,.45)}
 .sroute{font-family:var(--fd);font-style:italic;text-transform:uppercase;font-weight:800;font-size:24px;letter-spacing:.06em;color:#ffd24a;text-shadow:0 0 14px rgba(255,210,74,.35)}
 .accd{background:linear-gradient(rgba(4,10,28,.7),rgba(10,38,92,.82)),url(das-smoke.jpg) center/cover;border-color:rgba(90,174,255,.55)}.accd b{font-family:var(--fd);font-style:italic;font-weight:800;font-size:40px}.accd small{font-family:var(--fd);font-style:italic;letter-spacing:.1em}.accd.empty{background:transparent}.accd.new{border-color:#ffd24a}
+/* checkout: a small tab that slides out from under the strip only when there is one */
+.sroute{display:flex;gap:6px;width:fit-content;margin:0 0 0 12px;padding:6px 10px 8px;border-radius:0 0 14px 14px;background:linear-gradient(rgba(4,10,28,.85),rgba(4,10,28,.95)),url(das-smoke.jpg) center/cover;border:1px solid rgba(90,174,255,.45);border-top:0;font-size:0;text-shadow:none;letter-spacing:0;text-transform:none}
+.sroute i{font-style:italic;font-family:var(--fd);font-weight:800;font-size:19px;line-height:1;padding:5px 12px 4px;border-radius:999px;background:rgba(255,210,74,.14);border:1px solid rgba(255,210,74,.6);color:#ffd24a}
+.sroute i.dbl{background:rgba(255,46,77,.16);border-color:rgba(255,46,77,.7);color:#ff8a9b}
+.sroute.pop{transform-origin:top left;animation:routeIn .28s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes routeIn{from{opacity:0;transform:translateY(-14px) scaleY(.4)}to{opacity:1;transform:none}}
+.sstrip{margin-bottom:0}
 </style>
 
 <script>
@@ -7467,7 +7474,8 @@ function scoreCards(){
 function stripHtml(){
   const p=curP(),n=np(),ns=S.g.names;
   const cell=i=>{const on=i===p,rem=on?remOf(i)-curSum():remOf(i);return `<div class="sp ${on?'on':''}"><small>${esc(isBot(i)?plainName(ns[i]):(i===0?'You':ns[i]))}</small><b class="num">${rem}</b></div>`;};
-  const r=routeFor(p),rr=r&&!isBot(p)?`<div class="sroute">${r}</div>`:'';
+  const r=routeFor(p),show=r&&!isBot(p),pop=show&&S.routeSig!==r;S.routeSig=show?r:null;
+  const rr=show?`<div class="sroute${pop?' pop':''}">${String(r).replace(/<[^>]*>/g,'').trim().split(/\s+/).map(x=>`<i class="${/^(D|Bull)/i.test(x)?'dbl':''}">${esc(x)}</i>`).join('')}</div>`:'';
   return `<div class="sstrip">${ns.map((x,i)=>cell(i)).join('<i class="sdiv"></i>')}</div>${rr}`;
 }
 function dartRow(){
