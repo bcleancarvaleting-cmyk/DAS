@@ -3212,7 +3212,7 @@ function hdRefine(det,pref){
 }
 /* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
 /* 1080p is the default on every phone; a player can pick Standard, and a phone that can't keep up drops back to 720p by itself */
-const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return !!window.DAS_TEST&&!store.get('darts-hd-slow');};
+const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return false;};
 function hdFallback(){
   store.set('darts-hd-slow','1');
   try{toast('This phone is struggling at 1080p, switching to 720p');}catch(e){}
@@ -3433,7 +3433,7 @@ async function startCamera(){
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
     /* ask the way it has always worked: a sideways-shaped request comes back upright on a phone held upright (iPhone sends the sensor's sideways picture if we ask for a tall one) */
-    const ori='auto',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
+    const ori=CV.flip?'port':'auto',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -3445,10 +3445,13 @@ async function startCamera(){
       catch(e2){if(e2&&(e2.name==='NotAllowedError'||e2.name==='SecurityError'))throw e2;st=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
     }
     CV.stream=st;CV.video.srcObject=st;
-    CV.video.onresize=()=>{const v=CV.video;if(CV.src&&CV.src.kind==='live'&&v.videoWidth&&(v.videoWidth!==CV.src.w||v.videoHeight!==CV.src.h)){setSource(v,v.videoWidth,v.videoHeight,'live');render();}};
+    CV.video.onresize=()=>{const v=CV.video;
+      /* an upright phone must give a tall picture. If it came back wide (iPhone can send the sensor's sideways picture), ask the other way round, once */
+      try{if(v.videoWidth&&innerHeight>innerWidth*1.1&&v.videoWidth>v.videoHeight*1.1&&!CV.flipTried){CV.flipTried=true;CV.flip=!CV.flip;logCal('report','Camera sent a wide picture on an upright phone ('+v.videoWidth+'x'+v.videoHeight+'): asking the other way round',null,{wide:[v.videoWidth,v.videoHeight],flip:!!CV.flip});try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();return;}}catch(e){}if(CV.src&&CV.src.kind==='live'&&v.videoWidth&&(v.videoWidth!==CV.src.w||v.videoHeight!==CV.src.h)){setSource(v,v.videoWidth,v.videoHeight,'live');render();}};
     try{CV.cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');CV.camId=st.getVideoTracks()[0].getSettings().deviceId;}catch(e){CV.cams=[];}
     await CV.video.play().catch(()=>{});
     await new Promise(r=>{if(CV.video.videoWidth)r();else CV.video.onloadedmetadata=r;});
+    {const v=CV.video;if(v.videoWidth&&innerHeight>innerWidth*1.1&&v.videoWidth>v.videoHeight*1.1&&!CV.flipTried){CV.flipTried=true;CV.flip=!CV.flip;try{logCal('report','Camera sent a wide picture on an upright phone ('+v.videoWidth+'x'+v.videoHeight+'): asking the other way round',null,{wide:[v.videoWidth,v.videoHeight],flip:!!CV.flip});}catch(e){}try{st.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;return startCamera();}}
     /* optical zoom, where the phone lets a web page use it (Android Chrome does; iPhone Safari doesn't) */
     CV.zoomCap=null;CV.zoom=1;
     try{const tr0=st.getVideoTracks()[0],cap0=tr0.getCapabilities&&tr0.getCapabilities();
