@@ -24,7 +24,7 @@ def once(a, b):
 
 # 1. head: root-relative files, no indexing, hidden until we know it is an admin
 HEAD = ('<meta charset="utf-8"><base href="../"><meta name="robots" content="noindex,nofollow">'
-        '<style>html.dwait body{display:none!important}</style><script>document.documentElement.className+=" dwait";'
+        '<style>html.dwait body{display:none!important}</style><script>window.DAS_TEST=1;document.documentElement.className+=" dwait";'
         'try{if(!Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)}))location.replace("../");}catch(e){}</script>')
 assert '<meta charset="utf-8">' in s
 s = s.replace('<meta charset="utf-8">', HEAD, 1)
