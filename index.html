@@ -2147,6 +2147,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .qcard.qwide .qpic{width:150px;height:150px;margin-bottom:8px}.qcard.qwide h2{margin-bottom:6px}.qopts.g2{grid-template-columns:1fr 1fr}.qopts.g2 .qopt{flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px}.qopts.g2 .qelse{grid-column:span 2;flex-direction:row;align-items:center}.qopt.qelse{border-style:dashed}
 #app .fixcard{max-height:calc(100dvh - 28px);max-height:calc(100svh - 28px);overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#app .fixcard .grid button{min-height:46px}#app .fixcard .row{position:sticky;bottom:0;padding-top:6px;background:linear-gradient(180deg,rgba(4,10,28,0),rgba(4,10,28,.92) 40%)}
 .accview .acc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 10px 0}.accd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:2px solid #2a5da8;background:#10243f;color:#fff;font:inherit}.accd b{font-size:30px;font-weight:900;line-height:1.1}.accd small{opacity:.75;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.accd.empty{border-style:dashed;border-color:#26354d;color:#5b6b85;background:transparent}.acchint{margin:8px 12px 0;text-align:center;color:#9fb3cc;font-size:13px}
+#fcd.accfc{top:auto;bottom:calc(env(safe-area-inset-bottom) + 18px);left:12px;right:12px;transform:none;display:flex;gap:12px;padding:8px 14px;border-radius:14px}#fcd.accfc b{font-size:28px}#fcd.accfc span{flex:1;font-size:13px}#fcd.accfc i{font-size:26px}.accd.new{border-color:#ffd24a;box-shadow:0 0 0 3px rgba(255,210,74,.25)}.accview .acc3{margin-top:10px}.accd b{font-size:34px}
 </style>
 
 <script>
@@ -2939,7 +2940,8 @@ function finishOutcome(e){
   else if(e.type==='checkout')commit(e.total,e.n,false,true,d);
   else commit(e.total,3,false,false,d);
 }
-function addDart(s,m){
+function accDing(){try{if(!(S.g&&S.g.acc)||!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;[[1318.5,0],[1975.5,.09]].forEach(([f,d])=>{const q=c.createOscillator(),g=c.createGain();q.type='sine';q.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.01);g.gain.exponentialRampToValueAtTime(.001,t+d+.5);q.connect(g);g.connect(o);q.start(t+d);q.stop(t+d+.55);});}catch(e){}}
+function addDart(s,m){accDing();
   if(S.screen!=='game'||leg().winner!=null||S.ask||olBlocked())return;
   if(S.g.pg){pgDart(s,m);return;}
   S.cur.push({s,m:s===0?0:m,v:s===0?0:s*m});
@@ -4703,6 +4705,7 @@ function cueTick(){
       else{k='bot';txt=nm+' is throwing';}
     }else k=S.await?'remove':(S.cur.length===0?'throw':'mid');
   }
+  if(S.g&&S.g.acc)k=null;
   if(k==='mid')return;            /* darts being thrown: keep whatever state we were in */
   const sig=k?k+'|'+txt:null;
   let el=document.getElementById('cue');
@@ -4742,7 +4745,8 @@ function freeTick(){
   const WIN=S.g.acc?9:6,left=Math.max(1,WIN-Math.floor((Date.now()-S.freeAt)/1000));
   if(!el){el=document.createElement('div');el.id='fcd';document.body.appendChild(el);
     el.addEventListener('click',ev=>{if(ev.target.closest&&ev.target.closest('.fcw')){S.fix=0;S.fixMult=1;S.freeAt=0;render();}});}
-  const h=S.g.acc?`<b>${tot}</b><span>Check the scores, then take out your darts</span><i>${left}</i>`:`<b>${bust?'Bust':tot}</b><span>Take out your darts</span><i>${left}</i><button class="fcw">Wrong score?</button>`;if(el.innerHTML!==h)el.innerHTML=h;
+  el.className=S.g.acc?'accfc':'';
+  const h=S.g.acc?`<b>${tot}</b><span>Tap a score to change it, then take out your darts</span><i>${left}</i>`:`<b>${bust?'Bust':tot}</b><span>Take out your darts</span><i>${left}</i><button class="fcw">Wrong score?</button>`;if(el.innerHTML!==h)el.innerHTML=h;
   if(Date.now()-S.freeAt>=WIN*1000){S.freeAt=0;el.remove();try{confirmVisit();render();}catch(x){logErr('free',x);}}
 }
 setInterval(()=>{try{freeTick();}catch(e){}},250);
@@ -7486,7 +7490,7 @@ function viewGamePhone(top,pad,tabs){
   const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
   if(S.g.acc)return `${top}${accBanner()}<div class="gphone accview">
     <div class="mstage stage gst">${stage}</div>
-    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd" data-a="fix" data-v="${k}"><small>Dart ${k+1}</small><b>${esc(label(d))}</b></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`;}).join('')}</div>
+    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}</small><b>${esc(label(d))}</b></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`;}).join('')}</div>
     <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
   </div>${overlay()}`;
   if(layTop())return `${top}${accBanner()}<div class="gphone laytop ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
