@@ -2144,6 +2144,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 #cachk div{display:flex;gap:8px;margin-top:4px}#cachk button{flex:1;padding:11px 8px;border-radius:12px;border:0;font:700 13px inherit;background:#1f6bff;color:#fff;cursor:pointer}#cachk button.alt{background:#3a2f1a;color:#ffd78a}
 @media (orientation:landscape) and (max-height:520px){body[data-page=game]::after,body[data-page=camsetup]::after{content:"Turn your phone upright\A Darts Auto Scoring plays in portrait";white-space:pre;position:fixed;inset:0;z-index:99999;display:grid;place-items:center;text-align:center;background:#04070D;color:#fff;font:800 20px/1.5 var(--fd,system-ui);padding:24px}}
 .accbar{display:flex;align-items:center;gap:10px;margin:6px 10px 0;padding:8px 12px;background:#10243f;border:1px solid #2a5da8;border-radius:12px;color:#fff;font-size:14px}.accbar span{flex:1;opacity:.85}.accbar button{background:#2a5da8;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800}.accnote{margin:4px 12px 0;color:#9fb3cc;font-size:12.5px}.acctab{width:100%;border-collapse:collapse;font-size:14px}.acctab th,.acctab td{text-align:center;padding:6px 3px;border-bottom:1px solid #1d2b40;font-size:12.5px}.acctab td:first-child,.acctab th:first-child{text-align:left}.acctab small{display:block;opacity:.7;font-size:10px}.acc0{color:#4b5a70}.acc1{background:#103a24;color:#2BFF8A}.acc2{background:#3b2c0d;color:#ffd23f}.acc3{background:#16243a;color:#9fb3cc}
+.qcard.qwide .qpic{width:150px;height:150px;margin-bottom:8px}.qcard.qwide h2{margin-bottom:6px}.qopts.g2{grid-template-columns:1fr 1fr}.qopts.g2 .qopt{flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px}.qopts.g2 .qelse{grid-column:span 2;flex-direction:row;align-items:center}.qopt.qelse{border-style:dashed}
 </style>
 
 <script>
@@ -2820,7 +2821,7 @@ function fillGuideTick(){
 setInterval(()=>{try{fillGuideTick();}catch(e){}},700);
 /* CLOSE CALLS: when the tip sits within a few mm of a wire, say which two (or three) things it could be, and ask the player to pick.
    Tips were found to read about 2-3 mm too far in, so the check reaches further inward than outward. */
-const askOn=()=>store.get('darts-ask')!=='0';
+const askOn=()=>store.get('darts-ask')!=='0'&&!(S.g&&S.g.acc);
 function closeCall(x,y){
   const r=Math.hypot(x,y);if(r<.01)return[];
   const ux=x/r,uy=y/r,tx=-uy,ty=ux,seen=new Map(),add=(px,py)=>{const q=scoreAt(px,py),k=q.s+'x'+q.m;if(!seen.has(k))seen.set(k,{s:q.s,m:q.s===0?0:q.m});};
@@ -2828,6 +2829,13 @@ function closeCall(x,y){
   for(const dr of[-2,.8])add(x+ux*dr,y+uy*dr);
   for(const da of[-.8,.8])add(x+tx*da,y+ty*da);
   return[...seen.values()].slice(0,3);
+}
+/* every result within about 5 mm of the tip, nearest first: the camera's own read always leads (Admin testing) */
+function closeOptions(x,y){
+  const seen=new Map(),add=(px,py,w)=>{const q=scoreAt(px,py),k=q.s+'x'+q.m;if(!seen.has(k))seen.set(k,{s:q.s,m:q.s===0?0:q.m,w});};
+  add(x,y,0);
+  for(const rad of[.8,1.6,2.6,3.8,5])for(let a=0;a<360;a+=30){const t=a*Math.PI/180;add(x+Math.cos(t)*rad,y+Math.sin(t)*rad,rad);}
+  return[...seen.values()].sort((u,v)=>u.w-v.w).slice(0,6);
 }
 const closeName=o=>o.s===0?'Miss':o.s===25?(o.m===2?'Bullseye':'Outer bull'):['','Single ','Double ','Treble '][o.m]+o.s;
 function bigCrop(det){
@@ -2844,7 +2852,7 @@ const QCROPS=new Map();
 function markClose(d,det){
   if(!askOn()||!d||d.bx==null)return;
   const o=closeCall(d.bx,d.by);if(o.length<2)return;
-  d.q=o;const im=bigCrop(det);if(im){QCROPS.set(d.sid,im);if(QCROPS.size>12)QCROPS.delete(QCROPS.keys().next().value);}
+  d.q=window.DAS_TEST?closeOptions(d.bx,d.by):o;const im=bigCrop(det);if(im){QCROPS.set(d.sid,im);if(QCROPS.size>12)QCROPS.delete(QCROPS.keys().next().value);}
 }
 /* open the next unanswered close call, if the moment is right */
 function qNext(force){
@@ -2862,7 +2870,7 @@ function qSheet(){
   const im=QCROPS.get(d.sid),mid=S.cur.length>1?`Dart ${S.q.i+1} of ${S.cur.length}`:'Your dart';
   const btn=d.q.map((o,k)=>`<button class="qopt c${o.s===25?(o.m===2?'bull':'obull'):'m'+o.m}" data-a="qpick" data-s="${o.s}" data-m="${o.m}"><b>${closeName(o)}</b><small>${o.s===25?(o.m===2?'red centre':'green ring'):k===0?'camera read':o.s===0?'':o.s*o.m+' points'}</small></button>`).join('');
   const strip=S.cur.length>1?`<div class="qdarts">${S.cur.map((x,k)=>`<span class="${k===S.q.i?'on':''}"><small>Dart ${k+1}</small><b>${label(x)}</b>${k===S.q.i?'<em>this one</em>':''}</span>`).join('')}</div>`:'';
-  return `<div class="ov"><div class="card qcard"><small class="qk">${mid} · close call</small><h2>Which did it land in?</h2>${strip}${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts">${btn}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
+  return `<div class="ov"><div class="card qcard${window.DAS_TEST?' qwide':''}"><small class="qk">${mid} · close call</small><h2>Which did it land in?</h2>${strip}${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts${window.DAS_TEST&&d.q.length>2?' g2':''}">${btn}${window.DAS_TEST?'<button class="qopt qelse" data-a="qelse"><b>Something else</b><small>open the full list</small></button>':''}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
 }
 function qAnswer(s,m){
   const d=S.cur[S.q&&S.q.i];if(!d){S.q=null;return;}
@@ -7758,6 +7766,7 @@ app.addEventListener('click',e=>{
     case 'dbl':S.cfg.dbl=v==='1';break;
     case 'first':S.cfg.first=+v;break;
     case 'go':preGame(()=>startMatch());break;
+    case 'qelse':{const d=S.cur[S.q&&S.q.i];if(d){d.qd=1;QCROPS.delete(d.sid);S.fix=S.q.i;S.fixMult=1;}S.q=null;render();break;}
     case 'accpos':S.atPos=v;break;
     case 'acctgt':S.atTgt=v;break;
     case 'accend':accFinish();break;
