@@ -3767,12 +3767,12 @@ function calSearch(M,pts0){
   const M1=calBlur(M,Math.max(6,Math.round(W/40))),M2=calBlur(M,Math.max(3,Math.round(W/100)));
   /* 1. wide sweep over the picture: centre, size, squash, turn */
   const grid=[];
-  for(let cy=.25;cy<=.76;cy+=.05)for(let cx=.25;cx<=.76;cx+=.05)for(const ra of[.26,.32,.38,.44,.5])for(const asp of[.6,.75,.9,1])for(const ph of[-25,0,25]){
+  for(let cy=.25;cy<=.76;cy+=.065)for(let cx=.25;cx<=.76;cx+=.065)for(const ra of[.22,.27,.32,.37,.42,.47,.52])for(const asp of[.55,.7,.85,1,1.15,1.3,1.5,1.7])for(const ph of[-20,0,20]){
     const A=ra*W,B=A*asp,t=ph*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),C=[cx*W,cy*Hh],rot=(x,y)=>[C[0]+x*c-y*sn,C[1]+x*sn+y*c];
     const p=[rot(0,-B*1.15),rot(A,0),rot(0,B*1.15),rot(-A,0)];grid.push({p,s:sc(M1,p),c:C});}
   grid.sort((u,v)=>v.s-u.s);
   const starts=[pts0.map(a=>a.slice())],seen=[];
-  for(const g of grid){if(starts.length>=11)break;if(seen.some(q=>Math.hypot(q[0]-g.c[0],q[1]-g.c[1])<W*.06))continue;seen.push(g.c);starts.push(g.p);}
+  for(const g of grid){if(starts.length>=(window.__NS||18))break;if(seen.some(q=>Math.hypot(q[0]-g.c[0],q[1]-g.c[1])<W*.06))continue;seen.push(g.c);starts.push(g.p);}
   /* 2. coarse to fine: heavy blur, light blur, then the picture itself */
   const res=[];
   for(const st of starts){let r=climb(M1,st,W/14,W/90,220);r=pattern(M1,r.p,W/60,1);r=climb(M2,r.p,W/60,.8,120);r=pattern(M2,r.p,W/120,.3);res.push(r);}
