@@ -2516,12 +2516,12 @@ function refineCal2(rgba,W,H,pts,opt){
   const moved=Math.max(...movedEach),score1=calScore(M,Hbi);
   /* the taps say which segment is 20; the fit may only turn the board a few degrees from them */
   const turn=Math.max(...pts.map((q,i)=>{const b=applyH(H1,q[0],q[1]);const a=Math.atan2(b[0],b[1])*180/Math.PI,a0=Math.atan2(CAL_BOARD[i][0],CAL_BOARD[i][1])*180/Math.PI;return Math.abs(((a-a0)%360+540)%360-180);}));
-  if(turn>15)return{fail:'auto-align wanted to turn the board '+turn.toFixed(0)+'°: check you tapped 20, 6, 3 and 11 in that order',turn};
-  if(moved>45)return{fail:'auto-align moved a point '+moved.toFixed(0)+' mm: tap the points again',moved};
+  if(turn>15&&!opt.fromSearch)return{fail:'auto-align wanted to turn the board '+turn.toFixed(0)+'°: check you tapped 20, 6, 3 and 11 in that order',turn};
+  if(moved>45&&!opt.fromSearch)return{fail:'auto-align moved a point '+moved.toFixed(0)+' mm: tap the points again',moved};
   if(cover<16)return{fail:'double ring only found in '+cover+' of 20 segments',cover};
   if(rms>2)return{fail:'board edges disagree (fit error '+rms.toFixed(1)+' mm)',rms};
   if(score1<.2)return{fail:'couldn’t lock onto the red and green rings (match '+score1.toFixed(2)+', fit '+rms.toFixed(1)+' mm, ring '+cover+'/20)',score0,score1,rms,cover};
-  if(score1<score0-.01)return{fail:'auto-align matched the board worse than your taps',score0,score1};
+  if(score1<score0-.01&&!opt.fromSearch)return{fail:'auto-align matched the board worse than your taps',score0,score1};
   return{pts:np,moved,movedEach,turn,rms,used,cover,wires:nw,score0,score1,why:`fit ${rms.toFixed(2)}mm, ${used} edges, ring in ${cover}/20, ${nw} wires`};
 }
 
@@ -2741,7 +2741,7 @@ const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return nu
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
   try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
-  S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];S.q=null;S.qGo=false;CV.legFit=1;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;LASTDARTS=-1;
+  S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];S.q=null;S.qGo=false;CV.legFit=1;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;S.adminPending=false;LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
   if(!g0.training&&!g0.league&&!g0.rr)rememberNames((g0.names||[]).filter((n,i)=>!(g0.bots&&g0.bots[i])));
@@ -3693,12 +3693,80 @@ function fitConic(P){
 }
 function conicVal(E,x,y){return E[0]*x*x+E[1]*x*y+E[2]*y*y+E[3]*x+E[4]*y;}
 /* one call: find the board in a frame and snap it to the rings and wires */
+
+/* Admin testing: find the board by searching for the position where the red/green rings match the picture best.
+   The old way guessed the centre from the board's outline, which is off on steep side-on views (the bull isn't at the middle of the squashed outline). */
+function calBlur(M,r){
+  const W=M.W,H=M.H,out={W,H,lum:M.lum};
+  for(const key of['sat','red']){
+    const src=M[key],tmp=new Float32Array(W*H),dst=new Float32Array(W*H),n=2*r+1;
+    for(let y=0;y<H;y++){let a=0;const o=y*W;for(let x=-r;x<=r;x++)a+=src[o+Math.min(W-1,Math.max(0,x))];
+      for(let x=0;x<W;x++){tmp[o+x]=a/n;a+=src[o+Math.min(W-1,x+r+1)]-src[o+Math.max(0,x-r)];}}
+    for(let x=0;x<W;x++){let a=0;for(let y=-r;y<=r;y++)a+=tmp[Math.min(H-1,Math.max(0,y))*W+x];
+      for(let y=0;y<H;y++){dst[y*W+x]=a/n;a+=tmp[Math.min(H-1,y+r+1)*W+x]-tmp[Math.max(0,y-r)*W+x];}}
+    out[key]=dst;}
+  return out;
+}
+function calSearch(M,pts0){
+  let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;},gau=()=>{let a=0;for(let i=0;i<4;i++)a+=rnd();return(a-2)*1.7;};
+  const sc=(Mm,p)=>{const H=solveH(CAL_BOARD,p);return H?calScore(Mm,H):-9;};
+  const move=(p,st)=>{
+    const q=p.map(a=>a.slice()),t=rnd();
+    if(t<.35){const i=(rnd()*4)|0;q[i][0]+=gau()*st;q[i][1]+=gau()*st;}
+    else if(t<.6){const dx=gau()*st,dy=gau()*st;for(const a of q){a[0]+=dx;a[1]+=dy;}}
+    else if(t<.8){const f=1+gau()*st*.004,cx=(q[0][0]+q[2][0])/2,cy=(q[0][1]+q[2][1])/2;for(const a of q){a[0]=cx+(a[0]-cx)*f;a[1]=cy+(a[1]-cy)*f;}}
+    else{const i=(rnd()*4)|0,j=(i+2)%4;const dx=gau()*st,dy=gau()*st;q[i][0]+=dx;q[i][1]+=dy;q[j][0]-=dx*.5;q[j][1]-=dy*.5;}
+    return q;};
+  const climb=(Mm,p,s0,s1,its)=>{let b=p,bs=sc(Mm,b),st=s0;const k=Math.pow(s1/s0,1/its);for(let i=0;i<its;i++){const q=move(b,st),v=sc(Mm,q);if(v>bs){b=q;bs=v;}st*=k;}return{p:b,s:bs};};
+  /* steady refinement: nudge each coordinate, and the whole shape, both ways; keep what improves; halve the step when nothing does */
+  const pattern=(Mm,p,s0,s1)=>{let b=p.map(a=>a.slice()),bs=sc(Mm,b),st=s0,rounds=0;
+    while(st>s1&&rounds<160){rounds++;let imp=false;
+      const tryq=q=>{const v=sc(Mm,q);if(v>bs+1e-5){b=q;bs=v;imp=true;}};
+      for(let i=0;i<4;i++)for(let c=0;c<2;c++)for(const d of[-1,1]){const q=b.map(a=>a.slice());q[i][c]+=d*st;tryq(q);}
+      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){tryq(b.map(a=>[a[0]+dx*st,a[1]+dy*st]));}
+      {const cx=(b[0][0]+b[2][0])/2,cy=(b[0][1]+b[2][1])/2;for(const f of[1+st*.006,1-st*.006])tryq(b.map(a=>[cx+(a[0]-cx)*f,cy+(a[1]-cy)*f]));}
+      for(let i=0;i<4;i++)for(const d of[-1,1]){const j=(i+2)%4,q=b.map(a=>a.slice());q[i][0]+=d*st;q[i][1]+=d*st*.5;q[j][0]-=d*st*.5;q[j][1]-=d*st*.25;tryq(q);}
+      if(!imp)st*=.5;}
+    return{p:b,s:bs};};
+  const W=M.W,Hh=M.H;
+  const M1=calBlur(M,Math.max(6,Math.round(W/40))),M2=calBlur(M,Math.max(3,Math.round(W/100)));
+  /* 1. wide sweep over the picture: centre, size, squash, turn */
+  const grid=[];
+  for(let cy=.25;cy<=.76;cy+=.05)for(let cx=.25;cx<=.76;cx+=.05)for(const ra of[.26,.32,.38,.44,.5])for(const asp of[.6,.75,.9,1])for(const ph of[-25,0,25]){
+    const A=ra*W,B=A*asp,t=ph*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),C=[cx*W,cy*Hh],rot=(x,y)=>[C[0]+x*c-y*sn,C[1]+x*sn+y*c];
+    const p=[rot(0,-B*1.15),rot(A,0),rot(0,B*1.15),rot(-A,0)];grid.push({p,s:sc(M1,p),c:C});}
+  grid.sort((u,v)=>v.s-u.s);
+  const starts=[pts0.map(a=>a.slice())],seen=[];
+  for(const g of grid){if(starts.length>=11)break;if(seen.some(q=>Math.hypot(q[0]-g.c[0],q[1]-g.c[1])<W*.06))continue;seen.push(g.c);starts.push(g.p);}
+  /* 2. coarse to fine: heavy blur, light blur, then the picture itself */
+  const res=[];
+  for(const st of starts){let r=climb(M1,st,W/14,W/90,220);r=pattern(M1,r.p,W/60,1);r=climb(M2,r.p,W/60,.8,120);r=pattern(M2,r.p,W/120,.3);res.push(r);}
+  res.sort((u,v)=>v.s-u.s);
+  const out=[];
+  for(const r of res){if(out.length>=5)break;const c=[(r.p[0][0]+r.p[2][0])/2,(r.p[0][1]+r.p[2][1])/2];
+    if(out.some(o=>Math.hypot(o.c[0]-c[0],o.c[1]-c[1])<W*.04))continue;
+    let fin=climb(M,r.p,2.5,.2,120);fin=pattern(M,fin.p,1.5,.05);out.push({pts:fin.p,score:fin.s,coarse:r.s,c});}
+  return out;
+}
 function autoCalibrate(frame){
-  const f=autoFindBoard(frame);if(!f.pts)return{ok:false,fail:f.fail};
+  const f=autoFindBoard(frame);if(!f.pts&&!window.DAS_TEST)return{ok:false,fail:f.fail};
   const W=frame.width,H=frame.height,k=Math.min(1,640/W),w=Math.round(W*k),h=Math.round(H*k);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(frame,0,0,w,h);
-  const r=refineCal2(x.getImageData(0,0,w,h).data,w,h,f.pts.map(([u,v])=>[u*k,v*k]));
-  if(!r||!r.pts)return{ok:false,fail:r&&r.fail?'Found the board but couldn’t line up the wires ('+r.fail+')':'Couldn’t line up the wires',rough:f.pts};
+  const idata=x.getImageData(0,0,w,h).data,px0=f.pts?f.pts.map(([u,v])=>[u*k,v*k]):[[w*.5,h*.3],[w*.8,h*.5],[w*.5,h*.7],[w*.2,h*.5]];
+  let r=null,srch=null;
+  if(window.DAS_TEST){
+    try{const M0=calMaps(idata,w,h);let bestS=-9;
+      for(const cand of calSearch(M0,px0)){
+        /* the board's 20 must point roughly up the picture (a wrong turn of a multiple of 36 looks the same in colour) */
+        {const Hb=solveH(CAL_BOARD,cand.pts);if(!Hb)continue;const bl=applyH(Hb,0,0),t20=applyH(Hb,0,170),ang=Math.atan2(t20[0]-bl[0],-(t20[1]-bl[1]))*180/Math.PI;if(Math.abs(ang)>50)continue;}
+        const r2=refineCal2(idata,w,h,cand.pts,{maps:M0,fromSearch:1});
+        if(r2&&r2.pts&&r2.score1>bestS){bestS=r2.score1;r=r2;srch=cand;}
+        else if(!srch&&r2&&r2.fail)srch={score:cand.score,fail:r2.fail};}
+    }catch(e){logErr('calsearch',e);}
+  }
+  if(!r||!r.pts)r=refineCal2(idata,w,h,px0);
+  if(r&&r.pts&&srch)r.srch=+srch.score.toFixed(2);
+  if(!r||!r.pts)return{ok:false,fail:r&&r.fail?'Found the board but couldn’t line up the wires ('+r.fail+')':(f.fail||'Couldn’t line up the wires'),rough:f.pts||px0.map(([u,v])=>[u/k,v/k])};
   const good=r.rms<=3.2&&(r.cover==null||r.cover>=12);
   return{ok:good,pts:r.pts.map(([u,v])=>[u/k,v/k]),rough:f.pts,auto:r,fail:good?null:`Board found, but the line-up is only within ${r.rms.toFixed(1)} mm`};
 }
@@ -7512,7 +7580,7 @@ function navBack(){
 const navHome=()=>{NAV.h=[];S.planWhy=null;S.screen=signedIn()?'home':'landing';};
 const backBtn=()=>NAV.h.length&&!NAV_ROOT.includes(S.screen)&&S.screen!=='game'?`<button data-a="navback" class="achip hp-mbtn appback" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
 /* admin testing: games started from Home > Admin testing switch the newest features on (window.DAS_TEST); everything else stays as players have it */
-function syncTest(){window.DAS_TEST=!!(S.g&&S.g.adminTest&&CLOUD.isAdmin);}
+function syncTest(){if(S.screen==='home'||S.screen==='play')S.adminPending=false;window.DAS_TEST=!!(CLOUD.isAdmin&&((S.screen==='game'&&S.g&&S.g.adminTest)||S.adminPending));}
 function render(){
   try{syncTest();navTrack();renderInner();mountMenu();tourSnapSave();}
   catch(e){
@@ -7607,7 +7675,7 @@ app.addEventListener('click',e=>{
     case 'dbl':S.cfg.dbl=v==='1';break;
     case 'first':S.cfg.first=+v;break;
     case 'go':preGame(()=>startMatch());break;
-    case 'admintest':if(!CLOUD.isAdmin)break;S.cfg.scoring='cam';preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
+    case 'admintest':if(!CLOUD.isAdmin)break;S.cfg.scoring='cam';S.adminPending=true;preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
