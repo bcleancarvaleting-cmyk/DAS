@@ -3303,7 +3303,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -4113,13 +4113,26 @@ const ACC_TGT=[['T20',20,3],['T19',19,3],['T3',3,3],['T11',11,3],['T6',6,3],['D1
 let ACCREFS=[];window.ACC_TAG=null;
 const accLabel=k=>(ACC_POS.find(a=>a[0]===k)||[k,k])[1];
 function accTgtMm(t){const T=ACC_TGT.find(a=>a[0]===t);if(!T)return null;if(T[1]===25)return[0,0];const i=ORDER.indexOf(T[1]),a=i*18*Math.PI/180,r=T[2]===3?(RING.ti+RING.to)/2:(RING.di+RING.do)/2;return[r*Math.sin(a),r*Math.cos(a)];}
+function segDist(x,y,s,m){
+  const P=(r,a)=>[r*Math.sin(a*Math.PI/180),r*Math.cos(a*Math.PI/180)],h=Math.hypot(x,y);
+  if(!s)return h>=RING.do?0:RING.do-h;
+  let rg,a0,a1;
+  if(s===25){rg=m===2?[[0,RING.ib]]:[[RING.ib,RING.ob]];a0=0;a1=360;}
+  else{const i=ORDER.indexOf(s);if(i<0)return null;a0=i*18-9;a1=i*18+9;rg=m===3?[[RING.ti,RING.to]]:m===2?[[RING.di,RING.do]]:[[RING.ob,RING.ti],[RING.to,RING.di]];}
+  let best=1e9;
+  for(const[r0,r1]of rg)for(let a=a0;a<=a1;a+=s===25?15:1.5)for(let r=r0;r<=r1+.01;r+=Math.max(.5,(r1-r0)/6)){const q=P(r,a),d=Math.hypot(q[0]-x,q[1]-y);if(d<best)best=d;}
+  return best;
+}
 function accStats(rows){
   const n=rows.length,fx=rows.filter(r=>r[2]).length;let sx=0,sy=0;rows.forEach(r=>{sx+=r[0];sy+=r[1];});
   const mx=n?sx/n:0,my=n?sy/n:0;let v=0;rows.forEach(r=>{v+=(r[0]-mx)**2+(r[1]-my)**2;});
-  const fixd=rows.filter(r=>r[2]&&r[3]!=null).map(r=>Math.hypot(r[0]-r[3],r[1]-r[4]));
+  const fixd=rows.filter(r=>r[2]&&r[7]!=null).map(r=>r[7]);
   return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:n?Math.sqrt(v/n):0,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
 }
-function accRowsNow(){return ACCREFS.map(d=>{const x=d.bx!=null?d.bx:d.ox,y=d.by!=null?d.by:d.oy,cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;return[+x.toFixed(1),+y.toFixed(1),d.fx?1:0,cx!=null?+cx.toFixed(1):null,cy!=null?+cy.toFixed(1):null];});}
+/* one row per dart: x, y (final tip, mm), fixed?, coarse x, y, alt x, y, miss distance to the corrected segment (fixed darts), final score s, m, early-vs-careful shift */
+function accRowsNow(){const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.bx!=null?d.bx:d.ox,y=d.by!=null?d.by:d.oy,cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
+  let md=null;if(d.fx){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
+  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly)];});}
 function accCount(d){
   try{if(!S.g||!S.g.acc||S.g.acc.done)return;ACCREFS.push(d);
     if(ACCREFS.length>=S.g.acc.goal){S.g.acc.done=1;setTimeout(accFinish,2200);}}catch(e){}
@@ -4130,7 +4143,7 @@ function accFinish(){
     const rows=accRowsNow(),st=accStats(rows),A=S.g.acc,ses={t:Date.now(),pos:A.pos,tgt:A.tgt,rows:rows.slice(0,150),n:st.n,fixed:st.fixed};
     const all=store.get('darts-acc')||[];all.push(ses);store.set('darts-acc',all.slice(-60));
     dartLogFlush();
-    logCal('fusion','Accuracy session: '+accLabel(A.pos)+', '+A.tgt+', '+st.n+' darts, '+st.fixed+' fixed ('+st.right+'% right)',null,{accs:{pos:A.pos,tgt:A.tgt,n:st.n,fixed:st.fixed,right:st.right,mx:+st.mx.toFixed(1),my:+st.my.toFixed(1),spread:+st.spread.toFixed(1),corr:+st.corr.toFixed(1),zoom:CV.zoom||1,view:viewInfo()}});
+    logCal('fusion','Accuracy session: '+accLabel(A.pos)+', '+A.tgt+', '+st.n+' darts, '+st.fixed+' fixed ('+st.right+'% right)',null,{accs:{pos:A.pos,tgt:A.tgt,n:st.n,fixed:st.fixed,right:st.right,mx:+st.mx.toFixed(1),my:+st.my.toFixed(1),spread:+st.spread.toFixed(1),corr:+st.corr.toFixed(1),zoom:CV.zoom||1,view:viewInfo(),rows,pull:tipPull(),hd:hdActive()?1:0}});
     window.ACC_TAG=null;S.accShow=ses;S.screen='accres';render();
   }catch(e){logErr('accfinish',e);}
 }
