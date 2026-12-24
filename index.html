@@ -2169,6 +2169,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .sroute{gap:5px;padding:5px 8px 7px;border-radius:0 0 10px 10px}
 .sroute i,.sroute i.dbl{font-size:15px;padding:4px 9px 3px;border-radius:4px;background:#f3f5f8;border:1px solid #fff;color:#0a1220;min-width:34px;text-align:center}
 .sroute i.fin{background:#17A862;border-color:#3fd68c;color:#fff}
+.accd.ask{border-color:#ffb800;color:#ffd24a;background:rgba(255,184,0,.1)}.accd.ask b{font-size:34px}.accd em{font-style:normal;font-size:11px;color:#ffd24a}.accd.unseen{border-color:#ffb800}.accd.unseen small{color:#ffd24a}
 </style>
 
 <script>
@@ -2918,6 +2919,7 @@ function dartLog(darts){
     if(S.mode!=='cam'||!darts||(S.g&&S.g.online))return;
     const q=store.get('darts-dlog')||[];
     for(const d of darts){
+      if(d&&d.unseen&&S.g&&S.g.acc){try{accCount(d);}catch(e){}continue;}
       if(!d||!d.cam||d.bo||d.ms)continue;
       const x=d.bx!=null?d.bx:d.ox,y=d.by!=null?d.by:d.oy;if(x==null||y==null||!isFinite(x)||!isFinite(y))continue;
       const cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy,r1=v=>Math.round(v*10)/10;
@@ -4163,12 +4165,12 @@ function accStats(all){
   const rows=all.filter(r=>r[0]!=null),n=all.length,fx=all.filter(r=>r[2]).length,np=rows.length;let sx=0,sy=0;rows.forEach(r=>{sx+=r[0];sy+=r[1];});
   const mx=np?sx/np:0,my=np?sy/np:0;let v=0;rows.forEach(r=>{v+=(r[0]-mx)**2+(r[1]-my)**2;});
   const fixd=rows.filter(r=>r[2]&&r[7]!=null).map(r=>r[7]);
-  return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:np?Math.sqrt(v/np):0,miss:all.filter(r=>r[0]==null).length,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
+  return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:np?Math.sqrt(v/np):0,miss:all.filter(r=>r[0]==null).length,unseen:all.filter(r=>r[13]).length,unseenFixed:all.filter(r=>r[13]&&r[2]).length,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
 }
 /* one row per dart: x, y (final tip, mm), fixed?, coarse x, y, alt x, y, miss distance to the corrected segment (fixed darts), final score s, m, early-vs-careful shift */
 function accRowsNow(){/* last column: how the second sharp look went (ok, far, nofind, small, none) */const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.ms?null:(d.bx!=null?d.bx:d.ox),y=d.ms?null:(d.by!=null?d.by:d.oy),cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
   let md=null;if(d.fx&&x!=null){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
-  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null,d.ft||null];});}
+  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null,d.ft||null,d.unseen?1:0];});}
 
 /* ---------- Admin testing: the impact microphone ----------
    A dart that hits the wall or bounces out is never seen on the board, so it was never counted. A thud means a dart was thrown:
@@ -4207,7 +4209,7 @@ function impactMatch(){
   const missing=IMP.n-S.cur.length;IMP.tAt=0;
   if(missing<=0){return;}
   const add=Math.min(missing,3-S.cur.length);
-  for(let i=0;i<add;i++){const d={s:0,m:0,v:0,ms:1,cam:1,imp:1};S.cur.push(d);IMP.added++;try{accCount(d);}catch(e){}}
+  for(let i=0;i<add;i++){const d={s:0,m:0,v:0,ms:1,cam:1,imp:1,unseen:1};S.cur.push(d);IMP.added++;}
   try{sndThunk();}catch(e){}try{say('Miss',{rate:1});}catch(e){}
   IMP.mute=performance.now()+900;
   S.await=S.g.pg?(S.cur.length?pgStop():false):!!evalDarts(S.cur,remOf(curP()));
@@ -4261,7 +4263,7 @@ function viewAccRes(){
   return `${topBar('Home')}<div class="setup home2 shell-page"><section class="blk"><div class="bhead"><h3>${esc(accLabel(x.pos))} · ${esc(x.tgt)}</h3></div>
     ${accHeat(x.rows,x.tgt)}
     <p class="note" style="text-align:center">Green: read as you threw it. Red: you fixed it. Dashed ring: the target.</p>
-    <div style="${grid}">${k('Darts',st.n)}${k('Right',st.right+'%')}${k('Fixed',st.fixed)}${st.miss?k('Misses',st.miss):''}</div>
+    <div style="${grid}">${k('Darts',st.n)}${k('Right',st.right+'%')}${k('Fixed',st.fixed)}${st.miss?k('Misses',st.miss):''}${st.unseen?k('Not seen',st.unseen+' ('+st.unseenFixed+' were on the board)'):''}</div>
     <div style="${grid}">${k('Group off target',off.toFixed(0)+' mm')}${k('Spread',st.spread.toFixed(0)+' mm')}${k('Fixed ones out by',st.corr?st.corr.toFixed(0)+' mm':'–')}</div>
     <button class="go" data-a="nav" data-v="atest" style="margin-top:12px">Done</button></section></div>`;
 }
@@ -7335,7 +7337,7 @@ function fixApply(a,v){
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
         else{
           const s=a==='fixbull'?25:+v,m=a==='fixbull'?2:(s===0?0:S.fixMult);
-          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
+          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,unseen:old.unseen,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
           if(S.fixBo&&s===0){S.cur[k].bo=1;if(smp)smp.corrected='bounce out';}
           if(smp)smp.corrected=label(S.cur[k]);
         }
@@ -7522,7 +7524,7 @@ function viewGamePhone(top,pad,tabs){
   const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
   if(S.g.acc)return `${top}${accBanner()}<div class="gphone accview">
     <div class="mstage stage gst">${stage}</div>
-    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}</small><b>${esc(label(d))}</b></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`;}).join('')}</div>
+    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}${d.unseen?' unseen':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}${d.unseen?' · unseen':''}</small><b>${esc(label(d))}</b></button>`:(S.await||S.freeAt?`<button class="accd empty ask" data-a="accadd"><small>Dart ${k+1}</small><b>?</b><em>On the board? Tap</em></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`);}).join('')}</div>
     <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
   </div>${overlay()}`;
   if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return `${top}<div class="gphone laytop strip">${olbar}
@@ -8132,6 +8134,7 @@ app.addEventListener('click',e=>{
     case 'mfmult':S.fixMult=S.fixMult===+v?1:+v;break;
     case 'mfdart':case 'mfbull':case 'mfdel':{const x=S.mfix;if(x){const d=S.legs[x.li].visits[x.vi].darts[x.di];const ns=a==='mfdel'?null:a==='mfbull'?{s:25,m:2}:{s:+v,m:+v===0?0:S.fixMult};
       try{logCorrection(d,ns);}catch(e){}d.rep=ns?label({...ns,v:ns.s*ns.m}):'not a dart';toast('Thanks, reported to the Darts Auto Scoring team');}S.mfix=null;break;}
+    case 'accadd':{if(S.g&&S.g.acc&&S.cur.length<3){const d={s:0,m:0,v:0,ms:1,cam:1,unseen:1};S.cur.push(d);S.fix=S.cur.length-1;S.fixMult=1;S.freeAt=0;}break;}
     case 'fix':S.fix=+v;S.fixMult=1;break;
     case 'fixclose':S.fix=null;break;
     case 'qpick':qAnswer(+b.dataset.s,+b.dataset.m);break;
