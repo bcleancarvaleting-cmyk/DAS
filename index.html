@@ -3051,9 +3051,34 @@ function tickInner(){
   for(let i=0;i<g.length;i++)if(m[i]&&Math.abs(g[i]-CV.prev[i]-op)>T)mot++;
   CV.prev=g;
   if(mot>Math.max(40,CV.maskCount*.004))CV.shakeAt=Date.now();   /* the picture moved (wobbly stand, a touch on the screen, a hand): re-fit the rings once it is still again */
-  if(mot<=Math.max(3,CV.maskCount*.0012))CV.still++;
-  else{CV.still=0;if(!camPaused())setStatus('Movement…','move');}
-  if(CV.still===CV.set.settle)settled(g);
+  if(mot<=Math.max(3,CV.maskCount*.0012)){CV.still++;if(CV.still===1)CV.stillT0=Date.now();}
+  else{CV.still=0;CV.fired=0;if(!camPaused())setStatus('Movement…','move');}
+  /* careful reading: a dart's shaft and flights keep shaking for a moment after it lands, so while waiting for darts, hold off until the picture has been still for 1.4 s */
+  if(carefulOn()&&S.mode==='cam'&&!S.await&&!S.freeClear&&!csTest()&&!camPaused()){
+    if(CV.still===CV.set.settle){try{earlyProbe(g);}catch(e){}}
+    if(CV.still>=CV.set.settle&&!CV.fired&&Date.now()-CV.stillT0>=CARE_MS){CV.fired=1;settled(g);}
+  }else if(CV.still===CV.set.settle){CV.fired=1;settled(g);}
+}
+const carefulOn=()=>{const v=store.get('darts-careful');return v?v==='1':!!window.DAS_TEST;};
+const CARE_MS=1400;
+/* where the tip looks to be at the first still moment (for comparing with the careful read); nothing is scored from it */
+function earlyProbe(g){
+  CV.early=null;
+  const {D,c}=diffMap(g,CV.ref,CV.mask,CV.set.T),minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
+  if(c<minPx||c>CV.maskCount*CV.set.maxFrac)return;
+  const n=D.length;let sx=0,sy=0,sn=0;for(let i=0;i<n;i++)if(D[i]){sx+=i%CV.PW;sy+=(i/CV.PW|0);sn++;}
+  if(!sn)return;
+  const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s),pref=outDir(CV.Hbi,CV.src.w,CV.src.h,cb[0],cb[1]),det=findTip(D,CV.PW,CV.PH,minPx,CV.mergeR,pref);
+  if(!det)return;
+  const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];}
+  const b=applyH(CV.Hib,det.px/CV.s,det.py/CV.s);CV.early={x:b[0],y:b[1],t:Date.now()};
+}
+/* after the careful read: how far the tip moved between the first still moment and now */
+function earlyNote(det){
+  const e=CV.early;CV.early=null;if(!e||Date.now()-e.t>5000||!det.b0)return;
+  const dd=Math.hypot(e.x-det.b0[0],e.y-det.b0[1]);if(!(dd<60))return;
+  (CV.dlyBuf=CV.dlyBuf||[]).push(+dd.toFixed(2));
+  if(CV.dlyBuf.length>=12){const b=CV.dlyBuf;CV.dlyBuf=[];try{logCal('fusion','Careful read: tip moved this many mm between the first still moment and 1.4 s later',null,{dly:b});}catch(e){}}
 }
 /* keep a picture of the empty board; if the phone gets knocked, re-align the calibration automatically */
 /* is the saved lining-up still on the board's rings? Fits the rings to the picture on an empty board: once at the start, then about every 90 s.
@@ -3246,6 +3271,7 @@ function settled0(g){
   {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
   [det.bx,det.by]=applyH(CV.Hib,det.vx,det.vy);
+  det.b0=[det.bx,det.by];
   tipAdj(det);
   /* the same spot the player already said was NOT a dart this game: ignore it */
   if(S.ghosts&&S.ghosts.some(q=>Date.now()-q.t<3600000&&Math.hypot(q.x-det.bx,q.y-det.by)<3)){CV.ghostSkips=(CV.ghostSkips||0)+1;idleStatus();return;}
@@ -3256,7 +3282,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}d.sid=saveSample(sc,det);markClose(d,det);CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -7127,12 +7153,13 @@ function camChooser(){
   const ori=store.get('darts-cam-orient')||'auto',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Phone held">${[['auto','Auto'],['land','Landscape'],['port','Portrait']].map(([k,t])=>`<button data-a="camori" data-v="${k}" class="${ori===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Phone held sideways or upright. Each way needs lining up once.</p><div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(hdWanted()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail (the default) films at 1080p so each dart is placed more exactly. Phones that can’t keep up drop back to 720p on their own.${CV.src&&CV.src.kind==='live'?` Camera now: <b>${CV.src.w}×${CV.src.h}</b>.`:''}</p>`;
   const askUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Close calls">${[['1','Ask on close calls'],['0','Never ask']].map(([k,t])=>`<button data-a="askset" data-v="${k}" class="${(askOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">When a dart lands right on a wire (bull or outer bull, treble or single), the app shows a close-up and asks which it was. One tap. Checking out? It asks straight away, otherwise after your third dart.</p>`;
   const layUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Screen layout">${[['top','Board first'],['classic','Classic']].map(([k,t])=>`<button data-a="layset" data-v="${k}" class="${(layTop()?'top':'classic')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Board first: the camera picture on top with each dart numbered, then your darts and buttons, then the scores.</p>`;
+  const careUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Reading">${[['1','Careful reading'],['0','Quick reading']].map(([k,t])=>`<button data-a="careset" data-v="${k}" class="${(carefulOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Careful waits about 1.4 seconds after a dart lands so it has stopped shaking, which gives a more exact score. Quick reads it after about a third of a second.</p>`;
   let zoomUI='';
   if(CV.zoomCap){const zc=CV.zoomCap,cur=CV.zoom||1,list=[1,1.5,2,3,4,5].filter(v=>v>=zc.min-.01&&v<=zc.max+.01);
     zoomUI=`<div class="zrow" role="group" aria-label="Zoom"><button data-a="camzoomd" data-v="-1" aria-label="Zoom out"${cur<=zc.min+.01?' disabled':''}>−</button><b>${cur.toFixed(1)}×</b><button data-a="camzoomd" data-v="1" aria-label="Zoom in"${cur>=zc.max-.01?' disabled':''}>+</button></div><div class="seg" style="margin:8px 0">${list.map(v=>`<button data-a="camzoom" data-v="${v}" class="${Math.abs(cur-v)<.26?'on':''}">${v}×</button>`).join('')}</div>
     <p class="note" style="margin:0 0 8px"><b>Make sure the whole board is in view</b>, right out to the outer edge of the doubles, and away from bright lights, windows and glare. Zoom in until the board fills the picture, then line it up again. A bigger board means a more exact score.</p>`;}
-  if(opts.length<2)return oriUI+layUI+askUI+zoomUI;
-  return oriUI+layUI+askUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  if(opts.length<2)return oriUI+layUI+careUI+askUI+zoomUI;
+  return oriUI+layUI+careUI+askUI+zoomUI+`<label class="camsel">${ico('clips')}<select id="camsel" aria-label="Choose camera">${opts.map(([v,t,on])=>`<option value="${esc(v)}" ${on?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 }
 function camPad(noView){
   const live=CV.src&&CV.src.kind==='live',photo=CV.src&&CV.src.kind==='photo';
@@ -7807,6 +7834,7 @@ app.addEventListener('click',e=>{
     case 'qpick':qAnswer(+b.dataset.s,+b.dataset.m);break;
     case 'askset':store.set('darts-ask',v);break;
     case 'layset':store.set('darts-lay',v);break;
+    case 'careset':store.set('darts-careful',v);break;
     case 'fixmult':S.fixMult=S.fixMult===+v?1:+v;break;
     case 'fixdart':case 'fixbull':case 'fixdel':fixApply(a,v);break;
     case 'fixseg':S.fixMult=+b.dataset.m;S.fixBo=b.dataset.bo==='1';fixApply('fixdart',+b.dataset.s);break;
