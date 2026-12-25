@@ -5,7 +5,7 @@ function logErr(w,e){try{console.warn(w,e);}catch(x){}}
 const SUPA_URL='https://ofndlkoqyhthvakkqelk.supabase.co',SUPA_KEY='sb_publishable_AEYWkjrYMQlW2zPrR176oA_gHnxDTeI';
 const POS=[['right','Right of the board'],['left','Left of the board'],['k20','Kit: on the ring at 20 (top)'],['k15','Kit: on the ring at 15'],['k16','Kit: on the ring at 16'],['front','Straight on'],['below','Below the board'],['other','Other']];
 const TGT=['T20','T19','T3','T11','T6','D16','D8','Bull','Anywhere'];
-const L={step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
+const L={mode:localStorage.getItem('lab-mode')||'throw',step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
   pts:null,auto:null,cand:null,Hbi:null,Hib:null,mask:null,maskCount:0,minPx:8,T:16,ref:null,refFull:null,empty:null,prevG:null,still:0,
   cur:[],rows:[],stats:{n:0,right:0,fixed:0,phantom:0,unseen:0},msg:'',status:'',sheet:null,tapMode:false,taps:[],timer:null,sess:Date.now().toString(36),sb:null,user:null,isAdmin:false,q:[],busy:false};
 window.DAS_TEST=true;
@@ -276,9 +276,9 @@ function endVisit(){
     if(d.phantom){L.stats.phantom++;} else {L.stats.n++;if(d.fixed)L.stats.fixed++;else L.stats.right++;if(d.unseen)L.stats.unseen++;}
     const same=d.read&&d.s===d.read.s&&d.m===d.read.m;
     const row={kind:'test',dev:devId(),amount:d.fixed&&d.read&&d.bx!=null?null:null,
-      reason:`Lab dart: read ${d.read?lab({s:d.read.s,m:d.read.m}):'none'}, answer ${lab(d)}${d.phantom?' (not a dart)':d.unseen?' (not seen)':same?'':' (corrected)'}. ${POS.find(p=>p[0]===L.pos)[1]}, aim ${L.tgt}, zoom ${L.zoom.toFixed?L.zoom.toFixed(1):L.zoom}x`,
+      reason:`Lab dart: read ${d.read?lab({s:d.read.s,m:d.read.m}):'none'}, answer ${lab(d)}${d.phantom?' (not a dart)':d.unseen?' (not seen)':same?'':' (corrected)'}. ${POS.find(p=>p[0]===L.pos)[1]}, ${L.mode==='placed'?'placed by hand':'aim '+L.tgt}, zoom ${L.zoom.toFixed?L.zoom.toFixed(1):L.zoom}x`,
       img:d.imgs?d.imgs.post:null,
-      data:{lab:1,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
+      data:{lab:1,mode:L.mode,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
         read:d.read||null,answer:{s:d.s,m:d.m},fixed:!!d.fixed,phantom:!!d.phantom,unseen:!!d.unseen,
         tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tapped:!!d.tapped,auto:d.auto||null,autoErr:d.autoErr==null?null:d.autoErr,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
         len:d.len,area:d.area,tc:d.tc==null?null:+d.tc.toFixed(3),box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
@@ -330,7 +330,7 @@ function panel(){
   if(L.step==='throw'){
     const boxes=[0,1,2].map(i=>{const d=L.cur[i];return d?`<button class="db ${d.fixed?'fx':''} ${d.unseen?'un':''} ${d.phantom?'ph':''}" data-a="fix" data-v="${i}"><small>Dart ${i+1}${d.unseen?' · not seen':d.fixed?' · changed':''}</small><b>${lab(d)}</b></button>`:`<div class="db empty"><small>Dart ${i+1}</small><b>–</b></div>`;}).join('');
     return `<div class="card thr"><div class="aim"><span>Aim</span><b>${esc(L.tgt)}</b><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
-      <div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
+      <div class="mt2"><button class="${L.mode==='throw'?'on':''}" data-a="mode" data-v="throw">Throwing</button><button class="${L.mode==='placed'?'on':''}" data-a="mode" data-v="placed">Placing by hand</button></div>${L.mode==='placed'?'<p class="note">Push one dart into the board wherever you like (try wires, the bull, near other darts), take your hand away, then tap its point. One dart at a time.</p>':''}<div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
       <div class="boxes">${boxes}</div>
       <div class="btns"><button class="go" style="margin:0" data-a="markbtn" ${L.cur.length>=3?'disabled':''}>Mark a dart</button><button data-a="pull">Darts are out</button></div>
       <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div>
@@ -365,6 +365,7 @@ document.addEventListener('click',e=>{
     case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
     case 'chk':checkAlign();break;
     case 'fix':openSheet(+v);break;
+    case 'mode':L.mode=v;localStorage.setItem('lab-mode',v);render();break;
     case 'markbtn':markDartNow();break;
     case 'mkuse':if(L.mark&&L.mark.auto){L.mark.tx=L.mark.auto.vx;L.mark.ty=L.mark.auto.vy;L.mark.step=2;render();}break;
     case 'mksave':saveMark();break;
