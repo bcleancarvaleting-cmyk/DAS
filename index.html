@@ -1343,11 +1343,10 @@ button.dslot{cursor:pointer}
 .camwrap canvas{position:absolute;inset:0;width:100%;height:100%}
 .camwrap .flash{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);font:800 64px/1 var(--fd);padding:6px 18px;border-radius:12px;background:rgba(0,0,0,.7);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 .camwrap .vz{position:absolute;right:8px;bottom:8px;z-index:3;display:flex;flex-direction:row-reverse;align-items:center;gap:6px}
-.camwrap .vz button{width:40px;height:40px;padding:0;border:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:21px;line-height:40px}
+.camwrap .vz button{min-width:46px;height:40px;padding:0;border:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:800 15px var(--fu);line-height:40px}
 .camwrap .vz span{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;opacity:0;visibility:hidden;transform:translateX(16px);transition:opacity .2s,transform .2s,visibility .2s}
 .camwrap .vz.open span{opacity:1;visibility:visible;transform:none}
 .camwrap .vz input{width:min(42vw,180px);margin:0}
-.camwrap .vz b{min-width:34px;font-size:14px;text-align:right}
 .camwrap .flash.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .camempty{aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px;color:var(--dim);background:var(--panel);border:1px dashed var(--line);border-radius:14px}
 .stat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:8px 12px;background:var(--panel);border-radius:10px;border:1px solid var(--line)}
@@ -2144,6 +2143,40 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .ledger .live b{color:#ffd24a}.ledger .live{opacity:.95}
 .ledger .lmore{text-align:center;opacity:.4;line-height:.7}
 .gphone.laytop .gbar{grid-template-columns:56px 1fr 1.2fr}
+.gphone.dm{display:flex;flex-direction:column;gap:8px}
+.dm .dmh{display:flex;align-items:center;gap:8px;padding:4px 8px}
+.dm .dmh span{margin-right:auto;font:italic 800 30px/1 var(--fd);color:#fff}.dm .dmh span small{font-size:13px;margin-left:5px;color:#9fb3cc}.dm .dmh em{display:block;margin-top:2px;font:700 11px var(--fu);color:#7fe3b0;white-space:nowrap}
+.dm .dmh button{min-height:40px;padding:0 12px;border:1px solid rgba(90,174,255,.45);border-radius:10px;background:#0F1B30;color:#fff;font:700 13px var(--fu);text-transform:uppercase}
+.dm .dmh button:disabled{opacity:.4}.dm .dmh .dmm{padding:0;width:40px;overflow:hidden}.dm .dmm img{width:100%;display:block}
+.dm .gst.mstage.stage{position:relative;height:min(46vh,104vw)!important;border-radius:0;border-width:1px 0}
+.dm .gst .camwrap{width:100%!important;height:100%!important;max-height:none;aspect-ratio:auto!important}
+.dm .gst .camwrap video,.dm .gst .camwrap img,.dm .gst .camwrap canvas{object-fit:cover}
+.dm .dmr,.dm .dmt{position:absolute;bottom:8px;z-index:3}
+.dm .dmr{left:8px;padding:4px 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:italic 800 24px/1.3 var(--fd)}.dm .dmr small{font-size:14px;color:#BFD9FF}
+.dm .dmt{right:62px;display:flex;gap:6px}
+.dm .dmt button{width:40px;height:40px;padding:0;border:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:18px}.dm .dmt button.on{color:#FF5A6A}
+.dm .dmt .ic{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
+.dm .dmc{margin:0 8px;padding:10px;border-radius:16px;border:1px solid rgba(90,174,255,.45);background:linear-gradient(rgba(4,10,28,.82),rgba(4,10,28,.92)),url(das-smoke.jpg) center/cover}
+.dm .pds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.3)}
+.dm .pd{display:grid;place-items:center;min-height:54px;padding:0;border:0;border-radius:10px;background:none;color:#fff}
+.dm .pd svg{width:72px;height:18px}
+.dm .pd.hit{background:linear-gradient(180deg,#3D95FF,#1E7BFF 55%,#0B5FD8);box-shadow:0 6px 18px rgba(30,123,255,.35)}
+.dm .pd.hit.m0{background:#3a4458;box-shadow:none}
+.dm .pd b{font:italic 800 30px/1 var(--fd)}
+.dm .pd.new{animation:dmpop .3s ease-out}@keyframes dmpop{from{transform:scale(.6)}60%{transform:scale(1.1)}}
+.dm .dmsc{display:grid;grid-template-columns:64px 1fr 64px;align-items:start;padding-top:6px;color:#fff;text-align:center}
+.dm .dml s{display:block;font:italic 800 30px/1.2 var(--fd);color:#7f8da3}
+.dm .dml b{display:inline-block;min-width:52px;border:2px solid rgba(90,174,255,.7);border-radius:6px;font:italic 800 30px/1.3 var(--fd)}
+.dm .dmb b{display:block;font:italic 800 84px/.95 var(--fd)}
+.dm .dmb span{font:italic 700 20px var(--fd);letter-spacing:.08em;text-transform:uppercase}
+.dm .dma small{display:block;font:700 11px var(--fu);color:#9fb3cc;text-transform:uppercase}.dm .dma b{font:italic 800 26px var(--fd)}
+.dm .dmco{margin-top:4px;text-align:center;color:#ffd24a;font-weight:800;font-size:17px}
+.dm .dmp{display:flex;gap:2px;margin:0 8px;border-radius:12px;overflow:hidden}
+.dm .dmp div{position:relative;flex:1;padding:4px;background:#0d1c36;color:#9fb3cc;text-align:center}
+.dm .dmp div.on{background:#0B4FB8;color:#fff}
+.dm .dmp b{display:block;font:italic 800 30px/1 var(--fd)}
+.dm .dmp span{font:italic 700 13px var(--fd);text-transform:uppercase;letter-spacing:.08em}
+.dm .dmp i{position:absolute;right:8px;top:6px;font:800 12px var(--fu);font-style:normal}
 .gtop .gi .ic{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8}
 #cachk{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 120px);transform:translateX(-50%);z-index:9997;width:min(88vw,340px);padding:12px 14px;border-radius:16px;background:rgba(40,22,6,.96);border:1px solid #ffb020;box-shadow:0 10px 30px rgba(0,0,0,.55);color:#fff;display:grid;gap:6px;font-family:var(--fu,inherit)}
 #cachk b{font-size:15px;color:#ffcf6b}#cachk span{font-size:13px;color:#e8d3a8}
@@ -2154,14 +2187,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 #app .fixcard{max-height:calc(100dvh - 28px);max-height:calc(100svh - 28px);overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}#app .fixcard .grid button{min-height:46px}#app .fixcard .row{position:sticky;bottom:0;padding-top:6px;background:linear-gradient(180deg,rgba(4,10,28,0),rgba(4,10,28,.92) 40%)}
 .accview .acc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 10px 0}.accd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:14px;border:2px solid #2a5da8;background:#10243f;color:#fff;font:inherit}.accd b{font-size:30px;font-weight:900;line-height:1.1}.accd small{opacity:.75;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.accd.empty{border-style:dashed;border-color:#26354d;color:#5b6b85;background:transparent}.acchint{margin:8px 12px 0;text-align:center;color:#9fb3cc;font-size:13px}
 #fcd.accfc{top:auto;bottom:calc(env(safe-area-inset-bottom) + 18px);left:12px;right:12px;transform:none;display:flex;gap:12px;padding:8px 14px;border-radius:14px}#fcd.accfc b{font-size:28px}#fcd.accfc span{flex:1;font-size:13px}#fcd.accfc i{font-size:26px}.accd.new{border-color:#ffd24a;box-shadow:0 0 0 3px rgba(255,210,74,.25)}.accview .acc3{margin-top:10px}.accd b{font-size:34px}
-.sstrip{display:flex;align-items:center;justify-content:center;gap:0;margin:10px 12px 0;border-radius:14px;background:#0d1c36;border:1px solid #2a5da8;overflow:hidden}.sstrip .sp{flex:1;display:flex;align-items:baseline;justify-content:center;gap:8px;padding:8px 6px;color:#9fb3cc}.sstrip .sp b{font-size:30px;color:#fff;line-height:1}.sstrip .sp small{font-size:12px;text-transform:uppercase;letter-spacing:.05em}.sstrip .sp.on{background:#173a72}.sstrip .sdiv{width:1px;align-self:stretch;background:#2a5da8}.sroute{margin:6px 12px 0;text-align:center;font-weight:800;font-size:18px;color:#ffd24a;letter-spacing:.02em}
 /* brand pass: smoke texture, DAS blue, condensed italic numerals */
-.sstrip{background:linear-gradient(rgba(4,10,28,.78),rgba(4,10,28,.9)),url(das-smoke.jpg) center/cover;border:1px solid rgba(90,174,255,.45);box-shadow:0 10px 28px rgba(0,0,0,.45)}
-.sstrip .sp{position:relative;color:#BFD9FF}.sstrip .sp b{font-family:var(--fd);font-style:italic;font-weight:800;font-size:44px;letter-spacing:.01em}
-.sstrip .sp small{font-family:var(--fd);font-style:italic;font-weight:700;font-size:15px;letter-spacing:.08em}
-.sstrip .sp.on{background:linear-gradient(150deg,rgba(61,149,255,.78),rgba(11,79,184,.82)),url(das-smoke.jpg) center/cover #0B4FB8;color:#fff}
-.sstrip .sp.on::after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#fff;box-shadow:0 0 12px #fff}
-.sstrip .sdiv{background:rgba(90,174,255,.45)}
 .sroute{font-family:var(--fd);font-style:italic;text-transform:uppercase;font-weight:800;font-size:24px;letter-spacing:.06em;color:#ffd24a;text-shadow:0 0 14px rgba(255,210,74,.35)}
 .accd{background:linear-gradient(rgba(4,10,28,.7),rgba(10,38,92,.82)),url(das-smoke.jpg) center/cover;border-color:rgba(90,174,255,.55)}.accd b{font-family:var(--fd);font-style:italic;font-weight:800;font-size:40px}.accd small{font-family:var(--fd);font-style:italic;letter-spacing:.1em}.accd.empty{background:transparent}.accd.new{border-color:#ffd24a}
 /* checkout: a small tab that slides out from under the strip only when there is one */
@@ -2170,7 +2196,6 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .sroute i.dbl{background:rgba(255,46,77,.16);border-color:rgba(255,46,77,.7);color:#ff8a9b}
 .sroute.pop{transform-origin:top left;animation:routeIn .28s cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes routeIn{from{opacity:0;transform:translateY(-14px) scaleY(.4)}to{opacity:1;transform:none}}
-.sstrip{margin-bottom:0}
 /* checkout boxes: white, white, green for the finishing dart */
 .sroute{gap:5px;padding:5px 8px 7px;border-radius:0 0 10px 10px}
 .sroute i,.sroute i.dbl{font-size:15px;padding:4px 9px 3px;border-radius:4px;background:#f3f5f8;border:1px solid #fff;color:#0a1220;min-width:34px;text-align:center}
@@ -3038,6 +3063,7 @@ function commit(total,n,bust,checkout,darts){
   if(!isBot(p))dartLog(darts);
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
+  if(checkout&&S.g.adminTest&&!S.g.acc){try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
   if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
@@ -3151,27 +3177,33 @@ function setSource(el,w,h,kind){
 const VZKEY='darts-view-zoom';
 function viewZoomOn(){return !!(window.DAS_TEST&&S.screen==='game'&&S.mode==='cam'&&CV.src);}
 function applyViewZoom(){
-  const z=viewZoomOn()?Math.min(3,Math.max(1,+store.get(VZKEY)||1)):1;
-  let tx=0,ty=0;
-  if(z>1){
-    const c=CV.Hbi?applyH(CV.Hbi,0,0):[CV.src.w/2,CV.src.h/2],at=f=>Math.min(0,Math.max(100*(1-z),50-f*z*100));
-    tx=at(c[0]/CV.src.w);ty=at(c[1]/CV.src.h);
+  const on=viewZoomOn(),z=on?Math.min(3,Math.max(1,+store.get(VZKEY)||1)):1;
+  const src=CV.src,els=[src&&src.el,CV.ovc].filter(Boolean);
+  const c=on&&CV.Hbi?applyH(CV.Hbi,0,0):src?[src.w/2,src.h/2]:[0,0];
+  /* where the board's middle sits in the box; the full-width layout crops the picture to fill it, keeping the board central */
+  let fx=src?c[0]/src.w:.5,fy=src?c[1]/src.h:.5,pos='';
+  const W=CV.wrap.clientWidth,H=CV.wrap.clientHeight;
+  if(on&&W&&H&&CV.wrap.closest('.dm')){
+    const k=Math.max(W/src.w,H/src.h),p=(box,len,at)=>box-len>-1?.5:Math.min(1,Math.max(0,(box/2-at*k)/(box-len)));
+    const px=p(W,src.w*k,c[0]),py=p(H,src.h*k,c[1]);
+    fx=((W-src.w*k)*px+c[0]*k)/W;fy=((H-src.h*k)*py+c[1]*k)/H;pos=`${px*100}% ${py*100}%`;
   }
-  for(const el of[CV.src&&CV.src.el,CV.ovc])if(el){el.style.transformOrigin='0 0';el.style.transform=z>1?`translate(${tx}%,${ty}%) scale(${z})`:'';}
+  const at=f=>Math.min(0,Math.max(100*(1-z),50-f*z*100));
+  for(const el of els){el.style.objectPosition=pos;el.style.transformOrigin='0 0';el.style.transform=z>1?`translate(${at(fx)}%,${at(fy)}%) scale(${z})`:'';}
   return z;
 }
 function syncViewZoom(){
   if(!viewZoomOn()){if(CV.vz){CV.vz.remove();}applyViewZoom();return;}
   if(!CV.vz){
     const d=CV.vz=document.createElement('div');d.className='vz';
-    d.innerHTML='<button type="button" aria-label="Zoom the board view" aria-expanded="false">⚙</button><span><input type="range" min="1" max="3" step="0.1" aria-label="View zoom"><b></b></span>';
+    d.innerHTML='<button type="button" aria-label="Zoom the board view" aria-expanded="false"></button><span><input type="range" min="1" max="3" step="0.1" aria-label="View zoom"></span>';
     for(const t of['click','input','pointerdown'])d.addEventListener(t,e=>e.stopPropagation());
     const btn=d.querySelector('button'),inp=d.querySelector('input');
     btn.addEventListener('click',()=>{btn.setAttribute('aria-expanded',String(d.classList.toggle('open')));});
-    inp.addEventListener('input',()=>{store.set(VZKEY,+inp.value);d.querySelector('b').textContent=applyViewZoom().toFixed(1)+'×';drawOverlay();});
+    inp.addEventListener('input',()=>{store.set(VZKEY,+inp.value);btn.textContent=applyViewZoom().toFixed(1)+'×';drawOverlay();});
   }
   const z=applyViewZoom();
-  CV.vz.querySelector('input').value=z;CV.vz.querySelector('b').textContent=z.toFixed(1)+'×';
+  CV.vz.querySelector('input').value=z;CV.vz.querySelector('button').textContent=z.toFixed(1)+'×';
   if(CV.vz.parentNode!==CV.wrap)CV.wrap.appendChild(CV.vz);
 }
 function buildMask(){
@@ -3528,7 +3560,7 @@ function settled0(g){
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
   const blob=new Uint8Array(CV.PW*CV.PH);let bn=0;for(const p of det.comp)if(D[p]){blob[p]=1;bn++;}
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
-  addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
+  addDart(sc.s,sc.m);try{window.DAS_TEST?sndHit(sc):sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
   if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
@@ -3768,6 +3800,13 @@ function calAutoRun(){
 }
 function calAnimate(){if(!CAL||CAL.state!=='lock')return;drawCal();if(performance.now()-CAL.anim<1300)requestAnimationFrame(calAnimate);}
 function sndDing(){const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.02;osc(c,o,'sine',1046,t,.5,.32);osc(c,o,'sine',1568,t+.12,.7,.28);osc(c,o,'triangle',2093,t+.12,.35,.06);}
+/* Admin testing: a bright two-note blip as the dart's box turns blue; a miss is called */
+function sndHit(sc){
+  if(sc.m===0){sndThunk();try{say('Miss',{rate:1});}catch(e){}return;}
+  try{IMP.mute=Math.max(IMP.mute,performance.now()+500);}catch(e){}
+  if(!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;
+  osc(c,o,'sine',880,t,.12,.3);osc(c,o,'sine',1318.5,t+.09,.26,.3);
+}
 /* a soft "thunk" for each dart the camera reads (a sound effect, not a recording); it plays through the speaker and is picked up in highlight clips */
 function sndThunk(){try{IMP.mute=Math.max(IMP.mute,performance.now()+450);}catch(e){}if(!SND.fx)return;const c=ac();if(!c)return;const o=aout(c),t=c.currentTime+.01;
   osc(c,o,'sine',190,t,.17,.3,58);
@@ -7550,6 +7589,7 @@ function fixApply(a,v){
         try{if(old.cam&&old.bx!=null){const far=a==='fixdel'||distToBed(old.bx,old.by,a==='fixbull'?25:+v,a==='fixbull'?2:(+v===0?0:S.fixMult))>20;
           if(far){S.ghosts=(S.ghosts||[]).concat([{x:old.bx,y:old.by,t:Date.now()}]).slice(-12);}}}catch(e){}
         if(old.cam&&!old.fx){CV.acc.c++;camCount('c');}
+        if(a==='fixdel'&&(old.cam||old.fx)&&S.g.adminTest)S.g.accDel=(S.g.accDel||0)+1;
         try{if(old.cam){const ns=a==='fixdel'?null:(a==='fixbull'?{s:25,m:2}:{s:+v,m:+v===0?0:S.fixMult});logCorrection(old,ns);}}catch(e){}
         const smp=CV.samples.find(x=>x.id===old.sid);
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
@@ -7697,13 +7737,42 @@ function scoreCards(){
       ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
     </div>`;}).join('')}</div>`;
 }
-/* Admin testing layout for real games: board, dart boxes, then one thin strip with the scores and the checkout under it */
-function stripHtml(){
-  const p=curP(),n=np(),ns=S.g.names;
-  const cell=i=>{const on=i===p,rem=on?remOf(i)-curSum():remOf(i);return `<div class="sp ${on?'on':''}"><small>${esc(isBot(i)?plainName(ns[i]):(i===0?'You':ns[i]))}</small><b class="num">${rem}</b></div>`;};
-  const r=routeFor(p),show=r&&!isBot(p),pop=show&&S.routeSig!==r;S.routeSig=show?r:null;
-  const rr=show?`<div class="sroute${pop?' pop':''}">${String(r).replace(/<[^>]*>/g,'').trim().split(/\s+/).map((x,k,a)=>`<i class="${k===a.length-1?'fin':''}">${esc(x)}</i>`).join('')}</div>`:'';
-  return `<div class="sstrip">${ns.map((x,i)=>cell(i)).join('<i class="sdiv"></i>')}</div>${rr}`;
+/* camera accuracy over a real 501, so the darts being judged land all over the board. Counted from the match itself:
+   a dart you changed or deleted was wrong; darts filled in as Miss at take-out (bounce-outs, or not seen) are shown apart. */
+function acc501(){
+  let n=(S.g&&S.g.accDel)||0,wrong=n,miss=0;
+  const add=d=>{if(!d||d.bot)return;if(d.ms&&!d.fx)miss++;else if(d.cam||d.fx){n++;if(d.fx)wrong++;}};
+  for(const l of S.legs||[])for(const v of l.visits)if(!isBot(v.p))(v.darts||[]).forEach(add);
+  if(!isBot(curP()))S.cur.forEach(add);
+  return{n,wrong,right:n-wrong,miss,pct:n?Math.round((n-wrong)/n*100):null};
+}
+/* Admin testing layout for real games: header with previous / next player, a full-width board, one card with the
+   three darts and the score, then a tab per player */
+const DART_ICO='<svg viewBox="0 0 64 16" aria-hidden="true"><path d="M2 8l13-1.6v3.2z" fill="#D7E2F2"/><rect x="14" y="5.6" width="18" height="4.8" rx="2" fill="#8A96A8"/><path d="M32 8h15" stroke="#D7E2F2" stroke-width="2" fill="none"/><path d="M45 8l7-7h10l-5 7 5 7H52z" fill="#1E7BFF"/></svg>';
+function proGame(top,stage,olbar,tabs){
+  const p=curP(),ns=S.g.names,bot=isBot(p),rem=remOf(p),sum=curSum(),st=stats(p),r=!bot&&routeFor(p);
+  const nm=i=>esc(isBot(i)?plainName(ns[i]):ns[i]);
+  const slot=k=>{const d=S.cur[k];
+    if(!d)return `<div class="pd empty">${DART_ICO}</div>`;
+    const t=d.m===0?'Miss':esc(label(d));
+    return d.bot?`<div class="pd hit m${d.m}"><b>${t}</b></div>`:`<button class="pd hit m${d.m}${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${t}. Tap to change"><b>${t}</b></button>`;};
+  return `<div class="gphone laytop dm">${olbar}
+    <header class="dmh"><button class="dmm" data-a="menu" aria-label="Menu"><img src="das-64.png" alt=""></button><span>${S.g.start}<small>${S.g.dbl?'DO':'SO'}</small>${(()=>{const a=acc501();return a.n?`<em>${a.pct}% · ${a.right}/${a.n}${a.miss?` · ${a.miss} miss`:''}</em>`:'';})()}</span>
+      <button data-a="prevp">Prev. player</button><button data-a="nextp" ${bot?'disabled':''}>Next player</button></header>
+    <div class="mstage stage gst">${stage}
+      <div class="dmr">R${leg().visits.filter(v=>v.p===p).length+1} <small>Leg ${S.legs.length}</small></div>
+      <div class="dmt"><button data-a="rec" class="${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button><button data-a="calib" aria-label="Line up the board">${ico('target')}</button></div></div>
+    <div class="dmc">
+      <div class="pds">${[0,1,2].map(slot).join('')}</div>
+      <div class="dmsc"><div class="dml">${sum?`<s>${rem}</s><b>${sum}</b>`:''}</div>
+        <div class="dmb"><b>${rem-sum}</b><span>${nm(p)}</span></div>
+        <div class="dma"><small>Avg</small><b>${st.darts?st.avg.toFixed(1):'–'}</b></div></div>
+      ${r?`<div class="dmco">${String(r)}</div>`:''}
+    </div>
+    <div class="dmp">${ns.map((x,i)=>`<div class="${i===p?'on':''}"><b>${i===p?rem-sum:remOf(i)}</b><span>${nm(i)}</span><i>${legsWon(i)}</i></div>`).join('')}</div>
+    ${bot?'':`<div id="camstat" class="stat ${CV.status[1]}"><i></i><span>${esc(CV.status[0])}</span></div>`}
+    <div class="gtabs">${tabs}</div>
+  </div>${overlay()}`;
 }
 function dartRow(){
   const cam=S.mode==='cam';
@@ -7759,14 +7828,7 @@ function viewGamePhone(top,pad,tabs){
     <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}${d.unseen?' unseen':''}${accDoubt(d)?' doubt':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}${d.unseen?' · unseen':accDoubt(d)?' · check':''}</small><b>${esc(label(d))}</b>${zcDiffers(d)?`<em class="zz">zoom: ${esc(label(zcSeg(d)))}</em>`:''}</button>`:(S.await||S.freeAt?`<button class="accd empty ask" data-a="accadd"><small>Dart ${k+1}</small><b>?</b><em>On the board? Tap</em></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`);}).join('')}</div>
     <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
   </div>${overlay()}`;
-  if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return `${top}<div class="gphone laytop strip">${olbar}
-    <div class="mstage stage gst">${stage}</div>
-    ${dartRow()}
-    ${dartTiles()}
-    ${stripHtml()}
-    ${ctl}
-    <div class="gtabs">${tabs}</div>
-  </div>${overlay()}`;
+  if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return proGame(top,stage,olbar,tabs);
   if(layTop())return `${top}${accBanner()}<div class="gphone laytop ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     <div class="mstage stage gst">${stage}</div>
     ${S.g.pg?pgCards():scoreCards()}
@@ -7901,7 +7963,7 @@ function calView(){
     :st==='fail'&&auto&&autoCalOnly()?`<button class="save" data-a="calagain">Try again</button><button data-a="calcancel">Cancel</button><button class="ghost" data-a="calmanual">Place points by hand</button>`
     :st==='lock'?`<button data-a="calagain">Find again</button><button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave">Save</button>`
     :`<button data-a="calagain">Find automatically</button><button data-a="calreset">Reset</button>${CAL&&CAL.pts.length===4?(CAL.applied?'<button data-a="calundo">Use my taps</button>':'<button data-a="calauto">Snap to rings</button>'):''}<button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button>`;
-  return `<div class="calv ${st?'cs-'+st:''}"><header><h2>${st==='lock'?'Board locked in':st==='fail'&&auto?'Let’s try that again':auto?'Finding your board':'Line up the board'}</h2><p id="calhint"></p>${CV.src?'':'<p class="note">Turn the camera on first, then point the phone at the board.</p>'}</header>
+  return `<div class="calv ${st?'cs-'+st:''}"><header><h2>${st==='lock'?'Board locked in':st==='fail'&&auto?'Let’s try that again':auto?'Finding your board':'Line up the board'}</h2><p id="calhint"></p>${window.DAS_TEST&&CV.src&&st!=='lock'?`<p class="note"><b>Zoom or move the phone in or out until all of the board’s wiring is in the picture.</b></p>${CV.zoomCap?`<div class="zrow" role="group" aria-label="Camera zoom"><button data-a="calzoom" data-v="-1" aria-label="Zoom out">−</button><b>${(CV.zoom||1).toFixed(1)}×</b><button data-a="calzoom" data-v="1" aria-label="Zoom in">+</button></div>`:''}`:''}${CV.src?'':'<p class="note">Turn the camera on first, then point the phone at the board.</p>'}</header>
     <div class="calbox">${CAL?'<canvas id="calc"></canvas>':`<p class="note" style="padding:20px">${CV.src?'':'Start the camera, or take a photo of the board first.'}</p>`}</div>
     <footer>${foot}</footer></div>`;
 }
@@ -8306,6 +8368,8 @@ app.addEventListener('click',e=>{
     case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[vidFile(c.blob,c.name)],title:'Darts Auto Scoring',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
+    case 'prevp':if(S.cur.length){toast('Finish this visit first, or tap a score to change it');return;}S.lastFix=S.lastFix||{};reopenLast();break;
+    case 'nextp':if(isBot(curP()))break;if(!S.cur.length)S.cur=[0,1,2].map(()=>({s:0,m:0,v:0}));confirmVisit();CV.ref=null;break;
     case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
     case 'calib':S.menu=false;openCalib();break;
     case 'calreset':if(CAL){CAL.pts=[];CAL.autoDone=false;CAL.autoMsg='';CAL.taps=null;CAL.auto=null;CAL.applied=false;CAL.undone=false;}break;
@@ -8353,6 +8417,7 @@ app.addEventListener('click',e=>{
     case 'admimgx':ADM.img=null;break;
     case 'camgo':CV.err='';startCamera();break;
     case 'camzoom':setZoom(+v);return;
+    case 'calzoom':setZoom((CV.zoom||1)+(+v)*.25).then(()=>{openCalib();render();});return;
     case 'camzoomd':setZoom((CV.zoom||1)+(+v)*.25);return;
     case 'camhd':store.set('darts-hd',v);if(v==='1')store.set('darts-hd-slow',null);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;startCamera();break;
     case 'camori':store.set('darts-cam-orient',v);try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}CV.src=null;CV.ref=null;startCamera();break;
