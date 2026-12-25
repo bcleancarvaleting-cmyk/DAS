@@ -7,7 +7,7 @@ const POS=[['right','Right of the board'],['left','Left of the board'],['k20','K
 const TGT=['T20','T19','T3','T11','T6','D16','D8','Bull','Anywhere'];
 const L={mode:localStorage.getItem('lab-mode')||'throw',step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
   pts:null,auto:null,cand:null,Hbi:null,Hib:null,mask:null,maskCount:0,minPx:8,T:16,ref:null,refFull:null,empty:null,prevG:null,still:0,
-  cur:[],rows:[],stats:{n:0,right:0,fixed:0,phantom:0,unseen:0},msg:'',status:'',sheet:null,tapMode:false,taps:[],timer:null,sess:Date.now().toString(36),sb:null,user:null,isAdmin:false,q:[],busy:false};
+  cur:[],rows:[],stats:{n:0,right:0,fixed:0,phantom:0,unseen:0},msg:'',status:'',sheet:null,tapMode:false,taps:[],timer:null,sess:Date.now().toString(36),sb:null,user:null,isAdmin:false,q:[],busy:false,view:null,sync:{busy:false,total:0,done:0,err:'',last:0},counts:null};
 window.DAS_TEST=true;
 const SRC=()=>window.__labSrc||L.video;
 const dim=()=>{const e=SRC();return[e.videoWidth||e.width,e.videoHeight||e.height];};
@@ -26,22 +26,46 @@ async function signIn(){
   L.msg='Signing in…';render();
   const{error}=await L.sb.auth.signInWithPassword({email:em,password:pw});
   if(error){L.msg=error.message;render();return;}
-  L.msg='';await initCloud();
+  L.msg='';await initCloud();flushQ(true);
 }
 const dbp=new Promise(res=>{try{const r=indexedDB.open('das-lab',1);r.onupgradeneeded=()=>r.result.createObjectStore('rows',{keyPath:'k',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});
-async function dbAdd(row){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite');t.objectStore('rows').add({row,up:0,at:Date.now()});t.oncomplete=()=>r();t.onerror=()=>r();});}
+async function dbAdd(row){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite');t.objectStore('rows').add({row,up:0,at:Date.now()});t.oncomplete=()=>{refreshCounts().then(render);r();};t.onerror=()=>r();});}
 async function dbAll(){const db=await dbp;if(!db)return[];return new Promise(r=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([]);});}
 async function dbMark(k){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite'),o=t.objectStore('rows'),g=o.get(k);g.onsuccess=()=>{if(g.result){g.result.up=1;o.put(g.result);}};t.oncomplete=()=>r();t.onerror=()=>r();});}
-async function flushQ(){
-  if(!L.sb||!L.user||!L.isAdmin||L.busyUp)return;L.busyUp=true;
-  try{const all=(await dbAll()).filter(r=>!r.up);let n=0;
-    for(const it of all.slice(0,40)){
+async function refreshCounts(){
+  const all=await dbAll(),by={};let darts=0,rej=0,up=0,wait=0;
+  for(const it of all){const r=it.row,d=r.data||{};if(it.up)up++;else wait++;
+    if(d.rejected)rej++;else if(r.kind==='test')darts++;
+    const k=d.sess||'?',e=by[k]||(by[k]={sess:k,at:it.at,pos:d.pos,mode:d.mode,n:0,fixed:0,tapped:0,up:0,wait:0,zoom:d.zoom,sum:null});
+    if(it.at<e.at)e.at=it.at;if(it.up)e.up++;else e.wait++;
+    if(r.kind==='test'&&!d.rejected&&!d.phantom){e.n++;if(d.fixed)e.fixed++;if(d.tapped)e.tapped++;if(d.mode)e.mode=d.mode;if(d.pos)e.pos=d.pos;if(d.zoom)e.zoom=d.zoom;}
+    if(r.kind==='fusion'&&d.summary)e.sum=d.summary;}
+  L.counts={total:all.length,up,wait,darts,rej,sessions:Object.values(by).sort((a,b)=>b.at-a.at).slice(0,8)};
+  L.pending=wait;
+}
+async function flushQ(manual){
+  await refreshCounts();render();
+  if(!L.sb||!L.user||!L.isAdmin||L.sync.busy)return;
+  if(!manual&&localStorage.getItem('lab-auto')==='0')return;
+  const todo=(await dbAll()).filter(r=>!r.up);if(!todo.length)return;
+  L.sync={busy:true,total:todo.length,done:0,err:'',last:L.sync.last};render();
+  try{
+    for(const it of todo){
       const row=it.row,rec={kind:row.kind||'test',reason:row.reason.slice(0,590),amount_mm:row.amount||null,data:row.data,img:row.img&&row.img.length<118000?row.img:null,user_id:L.user.id,device_id:row.dev};
-      const{error}=await L.sb.from('cal_log').insert(rec);if(error){L.msg='Upload: '+error.message;break;}
-      await dbMark(it.k);n++;}
-    const left=(await dbAll()).filter(r=>!r.up).length;L.pending=left;if(n&&left)setTimeout(()=>{L.busyUp=false;flushQ();},200);
-  }catch(e){logErr('flush',e);}
-  L.busyUp=false;render();
+      let {error}=await L.sb.from('cal_log').insert(rec);
+      if(error&&rec.img){({error}=await L.sb.from('cal_log').insert({...rec,img:null}));}
+      if(error){L.sync.err=error.message;break;}
+      await dbMark(it.k);L.sync.done++;if(L.sync.done%4===0){await refreshCounts();render();}
+    }
+    if(!L.sync.err)L.sync.last=Date.now();
+  }catch(e){L.sync.err=String(e&&e.message||e);}
+  L.sync.busy=false;await refreshCounts();render();
+}
+async function clearSent(){
+  if(!confirm('Remove the throws that are already uploaded from this phone? Nothing waiting to upload is touched.'))return;
+  const db=await dbp;if(!db)return;const all=await dbAll();
+  await new Promise(r=>{const t=db.transaction('rows','readwrite'),o=t.objectStore('rows');all.filter(x=>x.up).forEach(x=>o.delete(x.k));t.oncomplete=()=>r();t.onerror=()=>r();});
+  await refreshCounts();render();
 }
 const devId=()=>{let d=localStorage.getItem('lab-dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('lab-dev',d);}return d;};
 async function exportAll(){
@@ -312,31 +336,53 @@ function drawOverlay(){
 }
 /* ---------- view ---------- */
 const KEYS=[...Array(20)].map((_,i)=>i+1);
+const plLabel=()=>POS.find(p=>p[0]===L.pos)[1];
+const card=(title,body,cls)=>`<section class="card ${cls||''}"><h3>${title}</h3>${body}</section>`;
+function navHtml(){
+  const st=L.step,cur=st==='start'?1:(st==='cam'||st==='calwork'||st==='calok')?2:3,steps=['Set up','Camera','Capture'];
+  const c=L.counts,pill=L.sync.busy?`<b class="pl sy">Sending ${L.sync.done}/${L.sync.total}</b>`:L.sync.err?'<b class="pl bad">Send failed</b>':!L.user||!L.isAdmin?`<b class="pl off">Local only${c&&c.wait?' · '+c.wait:''}</b>`:c&&c.wait?`<b class="pl wt">${c.wait} waiting</b>`:'<b class="pl ok">All sent</b>';
+  return `<nav class="steps">${steps.map((t,i)=>`<span class="${i+1===cur?'on':i+1<cur?'done':''}"><i>${i+1<cur?'✓':i+1}</i>${t}</span>`).join('')}<button class="sendtab ${L.view==='send'?'on':''}" data-a="${L.view==='send'?'back':'sendview'}">${pill}</button></nav>`;
+}
+function sendPanel(){
+  const c=L.counts||{total:0,up:0,wait:0,darts:0,rej:0,sessions:[]},sy=L.sync;
+  const who=L.user?(L.isAdmin?'<span class="ok">Signed in · admin · uploads on</span>':'<span class="bad">Signed in, but not an admin: nothing uploads</span>'):'<span class="off">Not signed in: data stays on this phone</span>';
+  const login=L.user?'':`<div class="login"><input id="lem" type="email" placeholder="Admin email" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"><button class="go" data-a="login">Sign in</button></div>`;
+  const prog=sy.busy?`<div class="bar"><u style="width:${sy.total?Math.round(100*sy.done/sy.total):0}%"></u></div><p class="note">Sending ${sy.done} of ${sy.total}…</p>`:'';
+  const last=sy.last?`<p class="note">Last sent ${new Date(sy.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</p>`:'';
+  const sess=c.sessions.length?`<div class="sl">${c.sessions.map(e=>`<div class="sr"><div><b>${new Date(e.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})} ${new Date(e.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</b><small>${esc((POS.find(p=>p[0]===e.pos)||[0,e.pos||'?'])[1])} · ${e.mode==='placed'?'placed':'thrown'} · ${e.zoom?(+e.zoom).toFixed(1)+'×':''}</small></div><div class="sn"><b>${e.n}</b><small>darts${e.sum?' · '+e.sum.pct+'% right':''}</small></div><em class="${e.wait?'wt':'ok'}">${e.wait?e.wait+' waiting':'sent'}</em></div>`).join('')}</div>`:'<p class="note">No sessions yet.</p>';
+  return card('Send',`<p class="who">${who}</p>${login}
+    <div class="kp3"><div><b>${c.darts}</b><small>darts saved</small></div><div><b>${c.wait}</b><small>waiting</small></div><div><b>${c.up}</b><small>sent</small></div></div>
+    ${prog}${sy.err?`<div class="warn">${esc(sy.err)}</div>`:''}${last}
+    <button class="go" data-a="sendnow" ${sy.busy||!L.user||!L.isAdmin||!c.wait?'disabled':''}>${sy.busy?'Sending…':c.wait?`Send ${c.wait} now`:'Everything is sent'}</button>
+    <label class="tg"><input type="checkbox" data-a="autosend" ${localStorage.getItem('lab-auto')==='0'?'':'checked'}> Send automatically after each set of darts</label>`)
+   +card('Sessions on this phone',sess+`<div class="btns"><button class="ghost" data-a="export">Export everything as a file</button><button class="ghost" data-a="clearsent" ${c.up?'':'disabled'}>Free space (remove sent)</button></div>`)
+   +`<button class="ghost" data-a="back">← Back</button>`;
+}
 function panel(){
-  const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0,pl=POS.find(p=>p[0]===L.pos)[1];
-  if(L.step==='start')return `<div class="card"><h3>Set up</h3><label>Phone position<select id="spos">${POS.map(p=>`<option value="${p[0]}" ${p[0]===L.pos?'selected':''}>${p[1]}</option>`).join('')}</select></label>
+  const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0,pl=plLabel();
+  if(L.view==='send')return sendPanel();
+  if(L.step==='start')return card('Set up',`<label>Phone position<select id="spos">${POS.map(p=>`<option value="${p[0]}" ${p[0]===L.pos?'selected':''}>${p[1]}</option>`).join('')}</select></label>
     <label>Aim at<select id="stgt">${TGT.map(t=>`<option ${t===L.tgt?'selected':''}>${t}</option>`).join('')}</select></label>
     <p class="note">Fixed phone, board clear of darts, whole board in view. Zoom in as far as the whole board still fits.</p>
-    <button class="go" data-a="cam">Open the camera</button>
-    ${L.user?`<p class="note">Signed in${L.isAdmin?' as admin: every throw uploads.':' but not an admin: data stays on this phone.'}</p>`:`<div class="login"><p class="note">Sign in to upload (admin only). Without it, data stays on this phone.</p><input id="lem" type="email" placeholder="Email" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"><button data-a="login">Sign in</button></div>`}</div>`;
-  if(L.step==='cam')return `<div class="card"><h3>1. Frame the board</h3>${L.zcap?`<div class="zr"><button data-a="zout">−</button><b>${(+L.zoom).toFixed(1)}×</b><button data-a="zin">+</button></div>`:'<p class="note">This phone has no web zoom. Move it back or forward instead.</p>'}
-    <p class="note">The whole board, out to the outer edge of the doubles, clear of darts and lit evenly. Keep the phone still from here on.</p>
-    <button class="go" data-a="cal">Line up the board</button><button class="ghost" data-a="tap">${L.tapMode?'Cancel tapping':'Tap the 4 points by hand'}</button>
-    ${L.tapMode?`<p class="note">Tap: ${['top of the double ring at 20','double ring at 6 (right)','double ring at 3 (bottom)','double ring at 11 (left)'][L.taps.length]||'done'} (${L.taps.length}/4)</p>`:''}</div>`;
-  if(L.step==='calwork')return `<div class="card"><h3>Lining up…</h3><p class="note">${esc(L.msg)}</p></div>`;
-  if(L.step==='calok'){const a=L.cand.auto;return `<div class="card"><h3>2. Check the line-up</h3>
-    <p class="note">${a&&a.rms!=null?`Fit within about <b>${a.rms.toFixed(1)} mm</b>, found in ${a.cover}/20 segments. `:''}${L.cand.ok?'Looks good.':'<b>The fit is loose. Try again or tap the points.</b>'} The teal lines should sit on the wires of the real board.</p>
-    <button class="go" data-a="lock">The lines sit on the wires: lock it</button><button class="ghost" data-a="cal">Try again</button></div>`;}
+    <button class="go" data-a="cam">Open the camera</button>`);
+  if(L.step==='cam')return card('Frame the board',`${L.zcap?`<div class="zr"><button data-a="zout">−</button><b>${(+L.zoom).toFixed(1)}×</b><button data-a="zin">+</button></div>`:'<p class="note">This phone has no web zoom. Move it back or forward instead.</p>'}
+    <ul class="tips"><li>Take every dart out</li><li>Whole board in view, out to the edge of the doubles</li><li>Keep the phone still from here on</li></ul>
+    ${L.msg?`<div class="warn">${esc(L.msg)}</div>`:''}<button class="go" data-a="cal">Line up the board</button><button class="ghost" data-a="tap">${L.tapMode?'Cancel tapping':'Tap the 4 points by hand instead'}</button>
+    ${L.tapMode?`<p class="note">Tap: ${['top of the double ring at 20','double ring at 6 (right)','double ring at 3 (bottom)','double ring at 11 (left)'][L.taps.length]||'done'} (${L.taps.length}/4)</p>`:''}`);
+  if(L.step==='calwork')return card('Lining up…',`<p class="note">${esc(L.msg)}</p>`);
+  if(L.step==='calok'){const a=L.cand.auto;return card('Check the line-up',`<p class="note">${a&&a.rms!=null?`Fit within about <b>${a.rms.toFixed(1)} mm</b>, found in ${a.cover}/20 segments. `:''}${L.cand.ok?'Looks good.':'<b>The fit is loose. Try again or tap the points.</b>'} The teal lines should sit on the wires of the real board.</p>
+    <button class="go" data-a="lock">The lines sit on the wires: lock it</button><button class="ghost" data-a="cal">Try again</button>`);}
   if(L.step==='throw'){
     const boxes=[0,1,2].map(i=>{const d=L.cur[i];return d?`<button class="db ${d.fixed?'fx':''} ${d.unseen?'un':''} ${d.phantom?'ph':''}" data-a="fix" data-v="${i}"><small>Dart ${i+1}${d.unseen?' · not seen':d.fixed?' · changed':''}</small><b>${lab(d)}</b></button>`:`<div class="db empty"><small>Dart ${i+1}</small><b>–</b></div>`;}).join('');
-    return `<div class="card thr"><div class="aim"><span>Aim</span><b>${esc(L.tgt)}</b><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
-      <div class="mt2"><button class="${L.mode==='throw'?'on':''}" data-a="mode" data-v="throw">Throwing</button><button class="${L.mode==='placed'?'on':''}" data-a="mode" data-v="placed">Placing by hand</button></div>${L.mode==='placed'?'<p class="note">Push one dart into the board wherever you like (try wires, the bull, near other darts), take your hand away, then tap its point. One dart at a time.</p>':''}<div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
+    const shown=st.n+L.cur.filter(d=>!d.phantom).length;
+    return `<section class="card thr"><div class="aim"><div><span>${L.mode==='placed'?'Placing by hand':'Aim'}</span>${L.mode==='placed'?'':`<b>${esc(L.tgt)}</b>`}</div><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
+      <div class="mt2"><button class="${L.mode==='throw'?'on':''}" data-a="mode" data-v="throw">Throwing</button><button class="${L.mode==='placed'?'on':''}" data-a="mode" data-v="placed">Placing by hand</button></div>
+      <div class="stat">${esc(L.status)}</div>${L.moved?`<div class="warn">The picture has moved ${L.shift} mm since you locked it. Recalibrate.</div>`:''}
       <div class="boxes">${boxes}</div>
       <div class="btns"><button class="go" style="margin:0" data-a="markbtn" ${L.cur.length>=3?'disabled':''}>Mark a dart</button><button data-a="pull">Darts are out</button></div>
-      <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div>
-      <div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="chk">Check alignment</button></div>
-      <div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="go" data-a="finish">Finish session</button></div>
-      ${L.pending?`<p class="note">${L.pending} throws waiting to upload${L.user&&L.isAdmin?'':' (sign in as admin)'}. <button class="lnk" data-a="export">Export file</button></p>`:''}${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</div>`;}
+      <div class="kp"><div><b>${shown}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div></section>
+      <section class="card"><details><summary>More</summary><div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="ghost" data-a="chk">Check alignment</button></div><div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="unseen" ${L.cur.length>=3?'disabled':''}>Add a dart manually</button></div>${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</details>
+      <button class="go" data-a="finish">Finish session</button></section>`;}
   return '';
 }
 function sheet(){
@@ -347,9 +393,10 @@ function sheet(){
 }
 function render(){
   const root=$('#ui');if(!root)return;
-  if(L.sessDone){const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;root.innerHTML=`<div class="card"><h3>Session saved</h3><div class="kp"><div><b>${st.n}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div></div><p class="note">${L.pending?L.pending+' throws still uploading. ':''}${L.user&&L.isAdmin?'':'Sign in as admin to upload. '}</p><button class="go" data-a="again">New session</button><button class="ghost" data-a="export">Export file</button></div>`;return;}
+  if(L.sessDone){const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;root.innerHTML=`<div class="card"><h3>Session saved</h3><div class="kp"><div><b>${st.n}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div></div><p class="note">${L.pending?L.pending+' waiting to send. ':'Everything is sent. '}${L.user&&L.isAdmin?'':'Sign in as admin on the Send page to upload. '}</p><button class="go" data-a="sendview">Open Send</button><button class="ghost" data-a="again">New session</button></div>`;return;}
+  const nv=$('#nav');if(nv)nv.innerHTML=navHtml();
   root.innerHTML=panel()+sheet()+markHtml();if(L.mark)drawMark();
-  const v=$('#stage');if(v)v.hidden=L.step==='start';
+  const v=$('#stage');if(v)v.hidden=L.step==='start'||L.view==='send';
   drawOverlay();
 }
 document.addEventListener('click',e=>{
@@ -382,9 +429,13 @@ document.addEventListener('click',e=>{
     case 'finish':finish();break;
     case 'again':location.reload();break;
     case 'export':exportAll();break;
+    case 'sendview':L.view='send';refreshCounts().then(render);break;
+    case 'back':L.view=null;render();break;
+    case 'sendnow':flushQ(true);break;
+    case 'clearsent':clearSent();break;
   }
 });
-document.addEventListener('change',e=>{if(e.target.id==='spos'){L.pos=e.target.value;}if(e.target.id==='stgt'){L.tgt=e.target.value;}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.a==='autosend'){localStorage.setItem('lab-auto',e.target.checked?'1':'0');}if(e.target.id==='spos'){L.pos=e.target.value;}if(e.target.id==='stgt'){L.tgt=e.target.value;}});
 function checkAlign(){
   L.msg='Checking…';render();
   setTimeout(()=>{try{const fr=fullFrame(),a=autoCalibrate(fr);
@@ -398,5 +449,5 @@ document.addEventListener('click',e=>{
   const r=L.video.getBoundingClientRect(),W=L.video.videoWidth,H=L.video.videoHeight,u=(e.clientX-r.left)/r.width*W,v=(e.clientY-r.top)/r.height*H;
   L.taps.push([u,v]);if(L.taps.length===4){L.tapMode=false;runCal();}else render();
 },true);
-window.addEventListener('DOMContentLoaded',()=>{L.video=$('#vid');render();initCloud();});
+window.addEventListener('DOMContentLoaded',()=>{L.video=$('#vid');refreshCounts().then(render);render();initCloud();});
 window.__L=L;
