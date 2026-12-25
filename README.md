@@ -1,6 +1,6 @@
 # DAS – Darts Auto Scoring
 
-Pick up your phone and play darts. DAS is a phone web app (PWA): the phone camera watches the board, scores every dart instantly and calls it out.
+Pick up your phone and play darts. DAS is a phone web app (PWA): players tap in their darts and it does the maths, calls and stats. Camera scoring is in further development (admins only for now).
 
 ## What's in the beta
 
