@@ -1342,6 +1342,12 @@ button.dslot{cursor:pointer}
 .camwrap video,.camwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
 .camwrap canvas{position:absolute;inset:0;width:100%;height:100%}
 .camwrap .flash{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);font:800 64px/1 var(--fd);padding:6px 18px;border-radius:12px;background:rgba(0,0,0,.7);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.camwrap .vz{position:absolute;right:8px;bottom:8px;z-index:3;display:flex;flex-direction:row-reverse;align-items:center;gap:6px}
+.camwrap .vz button{width:40px;height:40px;padding:0;border:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:21px;line-height:40px}
+.camwrap .vz span{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;opacity:0;visibility:hidden;transform:translateX(16px);transition:opacity .2s,transform .2s,visibility .2s}
+.camwrap .vz.open span{opacity:1;visibility:visible;transform:none}
+.camwrap .vz input{width:min(42vw,180px);margin:0}
+.camwrap .vz b{min-width:34px;font-size:14px;text-align:right}
 .camwrap .flash.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .camempty{aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px;color:var(--dim);background:var(--panel);border:1px dashed var(--line);border-radius:14px}
 .stat{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;padding:8px 12px;background:var(--panel);border-radius:10px;border:1px solid var(--line)}
@@ -2892,7 +2898,7 @@ function caAsk(mm){
   S.ca=true;
   try{logCal('knock',`Big move of ${mm.toFixed(0)} mm: scoring paused until the player confirmed the lines`,mm,{ca:1});}catch(e){}
   const el=document.createElement('div');el.id='cachk';
-  el.innerHTML=`<b>The camera view moved ${mm.toFixed(0)} mm</b><span>Check the teal lines sit on the board’s rings. Scoring is paused.</span><div><button data-k="ok">Lines look right</button><button data-k="redo" class="alt">Line it up again</button></div>`;
+  el.innerHTML=`<b>The camera view moved ${mm.toFixed(0)} mm</b><span>Check the teal ring sits on the outer edge of the doubles. Scoring is paused.</span><div><button data-k="ok">Ring looks right</button><button data-k="redo" class="alt">Line it up again</button></div>`;
   document.body.appendChild(el);
   el.addEventListener('click',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(!k)return;
     el.remove();S.ca=false;CV.ref=null;CV.prev=null;CV.still=0;
@@ -3138,6 +3144,35 @@ function setSource(el,w,h,kind){
     buildMask();CV.ref=null;CV.prev=null;CV.alignOK=false;CV.alignAt=0;CV.alignFails=0;CV.alignWarn='';
   }
   CV.wrap.replaceChildren(el,CV.ovc,CV.flash);
+  syncViewZoom();
+}
+/* Admin testing: a cog on the board view that slides in a zoom control. It only magnifies what you see (centred on the board);
+   the camera, the line-up and the scoring are untouched, so it works on every phone and never needs a new line-up. */
+const VZKEY='darts-view-zoom';
+function viewZoomOn(){return !!(window.DAS_TEST&&S.screen==='game'&&S.mode==='cam'&&CV.src);}
+function applyViewZoom(){
+  const z=viewZoomOn()?Math.min(3,Math.max(1,+store.get(VZKEY)||1)):1;
+  let tx=0,ty=0;
+  if(z>1){
+    const c=CV.Hbi?applyH(CV.Hbi,0,0):[CV.src.w/2,CV.src.h/2],at=f=>Math.min(0,Math.max(100*(1-z),50-f*z*100));
+    tx=at(c[0]/CV.src.w);ty=at(c[1]/CV.src.h);
+  }
+  for(const el of[CV.src&&CV.src.el,CV.ovc])if(el){el.style.transformOrigin='0 0';el.style.transform=z>1?`translate(${tx}%,${ty}%) scale(${z})`:'';}
+  return z;
+}
+function syncViewZoom(){
+  if(!viewZoomOn()){if(CV.vz){CV.vz.remove();}applyViewZoom();return;}
+  if(!CV.vz){
+    const d=CV.vz=document.createElement('div');d.className='vz';
+    d.innerHTML='<button type="button" aria-label="Zoom the board view" aria-expanded="false">⚙</button><span><input type="range" min="1" max="3" step="0.1" aria-label="View zoom"><b></b></span>';
+    for(const t of['click','input','pointerdown'])d.addEventListener(t,e=>e.stopPropagation());
+    const btn=d.querySelector('button'),inp=d.querySelector('input');
+    btn.addEventListener('click',()=>{btn.setAttribute('aria-expanded',String(d.classList.toggle('open')));});
+    inp.addEventListener('input',()=>{store.set(VZKEY,+inp.value);d.querySelector('b').textContent=applyViewZoom().toFixed(1)+'×';drawOverlay();});
+  }
+  const z=applyViewZoom();
+  CV.vz.querySelector('input').value=z;CV.vz.querySelector('b').textContent=z.toFixed(1)+'×';
+  if(CV.vz.parentNode!==CV.wrap)CV.wrap.appendChild(CV.vz);
 }
 function buildMask(){
   CV.mask=null;CV.Hib=null;CV.Hbi=null;
@@ -3557,8 +3592,11 @@ function drawOverlay(){
   const c=CV.ovc;if(!CV.src)return;
   c.width=CV.src.w;c.height=CV.src.h;
   const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  const vz=applyViewZoom();
   if(!CV.Hbi)return;
-  drawWires(x,CV.Hbi,Math.max(1.5,CV.src.w/500),'rgba(25,211,197,.55)');
+  /* Admin testing: one ring on the outer edge of the doubles, so the board itself stays clear to look at */
+  if(window.DAS_TEST&&S.screen==='game')drawOuterRing(x,CV.Hbi,Math.max(2,CV.src.w/350)/vz,'rgba(25,211,197,.85)');
+  else drawWires(x,CV.Hbi,Math.max(1.5,CV.src.w/500),'rgba(25,211,197,.55)');
   if(CV.last&&S.mode==='cam'){
     const r=Math.max(6,CV.src.w/90);
     x.strokeStyle='#ffd23f';x.lineWidth=r/3;x.beginPath();x.arc(CV.last.vx,CV.last.vy,r,0,7);x.stroke();
@@ -3569,6 +3607,11 @@ function drawOverlay(){
     S.cur.forEach((d,i)=>{if(!d||d.bx==null||d.ms)return;const[u,v]=applyH(CV.Hbi,d.bx,d.by),amber=d.q&&!d.qd;
       x.beginPath();x.arc(u,v,r,0,7);x.fillStyle=amber?'#ff9f43':'#ffd23f';x.fill();x.lineWidth=Math.max(2,r/5);x.strokeStyle='#000';x.stroke();x.fillStyle='#000';x.fillText(String(i+1),u,v+r*.06);});
   }
+}
+function drawOuterRing(x,H,lw,col){
+  x.strokeStyle=col;x.lineWidth=lw;x.beginPath();
+  for(let a=0;a<=360;a+=3){const[u,v]=applyH(H,RING.do*Math.sin(a*Math.PI/180),RING.do*Math.cos(a*Math.PI/180));a?x.lineTo(u,v):x.moveTo(u,v);}
+  x.stroke();
 }
 function drawWires(x,H,lw,col){
   x.strokeStyle=col;x.lineWidth=lw;
@@ -3755,9 +3798,9 @@ function drawCal(){
     if(Hbi){const p=Math.min(1,(performance.now()-CAL.anim)/1100),e=1-Math.pow(1-p,3),lw=Math.max(2,W/300);
       const P=(r,a)=>applyH(Hbi,r*Math.sin(a*Math.PI/180),r*Math.cos(a*Math.PI/180));
       x.save();x.shadowColor='#2BFF8A';x.shadowBlur=W/80;x.strokeStyle='rgba(43,255,138,.95)';x.lineWidth=lw;
-      for(const r of[RING.ib,RING.ob,RING.ti,RING.to,RING.di,RING.do]){if(r>170*e+2)continue;x.beginPath();for(let a=0;a<=360;a+=4){const[u,v]=P(r,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();}
+      for(const r of window.DAS_TEST?[]:[RING.ib,RING.ob,RING.ti,RING.to,RING.di,RING.do]){if(r>170*e+2)continue;x.beginPath();for(let a=0;a<=360;a+=4){const[u,v]=P(r,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();}
       const rr=170*e;x.strokeStyle='rgba(255,255,255,.85)';x.beginPath();for(let a=0;a<=360;a+=4){const[u,v]=P(rr,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();
-      if(p>=1){drawWires(x,Hbi,lw*.7,'rgba(43,255,138,.75)');x.lineWidth=lw*2.2;x.strokeStyle='#2BFF8A';x.beginPath();for(let a=0;a<=360;a+=3){const[u,v]=P(RING.do+6,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();}
+      if(p>=1&&!window.DAS_TEST){drawWires(x,Hbi,lw*.7,'rgba(43,255,138,.75)');x.lineWidth=lw*2.2;x.strokeStyle='#2BFF8A';x.beginPath();for(let a=0;a<=360;a+=3){const[u,v]=P(RING.do+6,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();}
       x.restore();}
     const hint=document.getElementById('calhint');if(hint){const a=CAL.auto||{};hint.innerHTML=`<b style="color:#2BFF8A">✓ Board locked in</b> · lined up to within ${Math.max(.5,a.rms||0).toFixed(1)} mm. Saving in a moment, or tap <b>Save</b>.${calQuality()?`<br><small>${esc(calQuality())}</small>`:''}`;}
     const sb=document.getElementById('calsave');if(sb)sb.disabled=false;
@@ -7992,6 +8035,7 @@ function renderInner(){
     camFloatPlace();if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();
   }else if(slot){slot.replaceWith(CV.wrap);CV.wrap.style.cssText=slot.style.cssText;if(CV.src&&CV.src.kind==='live')CV.video.play().catch(()=>{});drawOverlay();}
   else if(CV.wrap.parentNode===document.body){CV.wrap.remove();}
+  syncViewZoom();
   if(S.calib)requestAnimationFrame(hookCal);
   if(S.debug)drawDebug();
   const ps=document.getElementById('pslot');
