@@ -4382,6 +4382,7 @@ function viewAdminTest(){
   const cell={};all.forEach(x=>{const c=cell[x.pos+'|'+x.tgt]||(cell[x.pos+'|'+x.tgt]={n:0,fx:0});c.n+=x.n;c.fx+=x.fixed;});
   const tab=all.length?`<div style="overflow-x:auto"><table class="acctab"><tr><th></th>${ACC_TGT.map(t=>`<th>${t[0]}</th>`).join('')}</tr>${ACC_POS.filter(p=>p[0]!=='other').map(([k])=>`<tr><td><b>${accShort(k)}</b></td>${ACC_TGT.map(t=>{const c=cell[k+'|'+t[0]];if(!c)return '<td class="acc0">–</td>';const r=Math.round(100*(c.n-c.fx)/c.n);return `<td class="${c.n>=99?(r>=92?'acc1':'acc2'):'acc3'}"><b>${r}%</b><small>${c.n}</small></td>`;}).join('')}</tr>`).join('')}</table></div><p class="note">Each cell: % read right and darts thrown. Green is 99+ darts and 92%+. Amber is 99+ darts but under 92%. Grey is not done yet.</p>`:'<p class="note">No sessions yet on this phone.</p>';
   return `${topBar('Home')}<div class="setup home2 shell-page">
+    <a class="lrow solo" href="lab.html" style="text-decoration:none">${ico('target')}<div><b>Capture Lab (new)</b><small>The stripped-back test: one fixed phone, locked calibration, every throw recorded with pictures. Start here.</small></div>${ico('chev','chev')}</a>
     <section class="blk"><div class="bhead"><h3>Accuracy session</h3><small class="dim">Admins only</small></div>
       <p class="note">Set the camera where you want to test it. Throw 99 darts at one target. Fix any dart that is read wrong. You get a heat map, and every dart is saved with where the camera was.</p>
       <b>Where is the camera?</b>${chips(ACC_POS,pos,'accpos')}

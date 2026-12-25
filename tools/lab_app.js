@@ -1,0 +1,299 @@
+/* ===== DAS Capture Lab: one fixed phone, one locked calibration, every throw recorded ===== */
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function logErr(w,e){try{console.warn(w,e);}catch(x){}}
+const SUPA_URL='https://ofndlkoqyhthvakkqelk.supabase.co',SUPA_KEY='sb_publishable_AEYWkjrYMQlW2zPrR176oA_gHnxDTeI';
+const POS=[['right','Right of the board'],['left','Left of the board'],['k20','Kit: on the ring at 20 (top)'],['k15','Kit: on the ring at 15'],['k16','Kit: on the ring at 16'],['front','Straight on'],['below','Below the board'],['other','Other']];
+const TGT=['T20','T19','T3','T11','T6','D16','D8','Bull','Anywhere'];
+const L={step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
+  pts:null,auto:null,cand:null,Hbi:null,Hib:null,mask:null,maskCount:0,minPx:8,T:16,ref:null,refFull:null,empty:null,prevG:null,still:0,
+  cur:[],rows:[],stats:{n:0,right:0,fixed:0,phantom:0,unseen:0},msg:'',status:'',sheet:null,tapMode:false,taps:[],timer:null,sess:Date.now().toString(36),sb:null,user:null,isAdmin:false,q:[],busy:false};
+window.DAS_TEST=true;
+const SRC=()=>window.__labSrc||L.video;
+const dim=()=>{const e=SRC();return[e.videoWidth||e.width,e.videoHeight||e.height];};
+/* ---------- login / upload ---------- */
+async function initCloud(){
+  try{
+    if(!window.supabase)return;
+    L.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    const{data}=await L.sb.auth.getSession();L.user=data&&data.session?data.session.user:null;
+    if(L.user){const r=await L.sb.from('admins').select('user_id').eq('user_id',L.user.id).maybeSingle();L.isAdmin=!!r.data;}
+    render();flushQ();
+  }catch(e){logErr('cloud',e);}
+}
+async function signIn(){
+  const em=$('#lem').value.trim(),pw=$('#lpw').value;if(!em||!pw||!L.sb)return;
+  L.msg='Signing in…';render();
+  const{error}=await L.sb.auth.signInWithPassword({email:em,password:pw});
+  if(error){L.msg=error.message;render();return;}
+  L.msg='';await initCloud();
+}
+const dbp=new Promise(res=>{try{const r=indexedDB.open('das-lab',1);r.onupgradeneeded=()=>r.result.createObjectStore('rows',{keyPath:'k',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});
+async function dbAdd(row){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite');t.objectStore('rows').add({row,up:0,at:Date.now()});t.oncomplete=()=>r();t.onerror=()=>r();});}
+async function dbAll(){const db=await dbp;if(!db)return[];return new Promise(r=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([]);});}
+async function dbMark(k){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite'),o=t.objectStore('rows'),g=o.get(k);g.onsuccess=()=>{if(g.result){g.result.up=1;o.put(g.result);}};t.oncomplete=()=>r();t.onerror=()=>r();});}
+async function flushQ(){
+  if(!L.sb||!L.user||!L.isAdmin||L.busyUp)return;L.busyUp=true;
+  try{const all=(await dbAll()).filter(r=>!r.up);let n=0;
+    for(const it of all.slice(0,40)){
+      const row=it.row,rec={kind:row.kind||'test',reason:row.reason.slice(0,590),amount_mm:row.amount||null,data:row.data,img:row.img&&row.img.length<118000?row.img:null,user_id:L.user.id,device_id:row.dev};
+      const{error}=await L.sb.from('cal_log').insert(rec);if(error){L.msg='Upload: '+error.message;break;}
+      await dbMark(it.k);n++;}
+    const left=(await dbAll()).filter(r=>!r.up).length;L.pending=left;if(n&&left)setTimeout(()=>{L.busyUp=false;flushQ();},200);
+  }catch(e){logErr('flush',e);}
+  L.busyUp=false;render();
+}
+const devId=()=>{let d=localStorage.getItem('lab-dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('lab-dev',d);}return d;};
+async function exportAll(){
+  const all=await dbAll(),blob=new Blob([JSON.stringify(all.map(r=>r.row))],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='das-lab-'+L.sess+'.json';document.body.appendChild(a);a.click();a.remove();
+}
+/* ---------- camera ---------- */
+async function openCamera(){
+  L.msg='';render();
+  try{
+    const portrait=innerHeight>innerWidth*1.1;
+    let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    L.stream=st;L.video.srcObject=st;await L.video.play().catch(()=>{});
+    await new Promise(r=>{if(L.video.videoWidth)r();else L.video.onloadedmetadata=r;});
+    if(portrait&&L.video.videoWidth>L.video.videoHeight*1.1&&!L.flipTried){
+      L.flipTried=true;st.getTracks().forEach(t=>t.stop());
+      st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1080},height:{ideal:1920}},audio:false});
+      L.stream=st;L.video.srcObject=st;await L.video.play().catch(()=>{});
+      await new Promise(r=>{if(L.video.videoWidth)r();else L.video.onloadedmetadata=r;});
+    }
+    L.zcap=null;L.zoom=1;
+    try{const tr=st.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.zoom&&cap.zoom.max>1.05)L.zcap={min:cap.zoom.min||1,max:cap.zoom.max,step:cap.zoom.step||.1};}catch(e){}
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}
+    L.step='cam';render();
+  }catch(e){L.msg='Camera: '+(e&&e.message||e);render();}
+}
+async function setZoom(z){
+  const tr=L.stream&&L.stream.getVideoTracks()[0],c=L.zcap;if(!tr||!c)return;
+  z=Math.min(c.max,Math.max(c.min,z));
+  try{await tr.applyConstraints({advanced:[{zoom:z}]});L.zoom=z;}catch(e){L.msg='This camera would not zoom';}
+  L.pts=null;L.step='cam';render();
+}
+async function lockFocus(){
+  /* hold focus and exposure where they are, so the picture does not drift between throws */
+  try{const tr=L.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};const adv={};
+    if(cap.focusMode&&cap.focusMode.includes('manual')&&cap.focusDistance){const st=tr.getSettings();if(st.focusDistance!=null){adv.focusMode='manual';adv.focusDistance=st.focusDistance;}}
+    if(cap.exposureMode&&cap.exposureMode.includes('manual')&&L.keepExposure){adv.exposureMode='manual';}
+    if(Object.keys(adv).length)await tr.applyConstraints({advanced:[adv]});}catch(e){}
+}
+/* ---------- calibration (once, then locked) ---------- */
+function fullFrame(){const[W,H]=dim(),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(SRC(),0,0,W,H);return c;}
+function runCal(){
+  L.msg='Lining up the board…';L.step='calwork';render();
+  setTimeout(()=>{
+    try{
+      const fr=fullFrame();L.W=fr.width;L.H=fr.height;L.calFrame=fr;
+      let a;
+      if(L.taps&&L.taps.length===4){
+        const k=Math.min(1,640/fr.width),w=Math.round(fr.width*k),h=Math.round(fr.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fr,0,0,w,h);
+        const r=refineCal2(x.getImageData(0,0,w,h).data,w,h,L.taps.map(([u,v])=>[u*k,v*k]));
+        a=r&&r.pts?{ok:r.rms<=3.2&&(r.cover==null||r.cover>=12),pts:r.pts.map(([u,v])=>[u/k,v/k]),auto:r,fail:null}:{ok:false,fail:r&&r.fail||'could not line up the wires'};
+        L.taps=[];
+      }else a=autoCalibrate(fr);
+      if(!a.pts){L.msg='Could not line up the board: '+(a.fail||'unknown')+'. Check the whole board is in view and lit, or tap the 4 points by hand.';L.step='cam';render();return;}
+      L.cand=a;L.msg='';L.step='calok';render();
+    }catch(e){logErr('cal',e);L.msg='Calibration error: '+(e&&e.message||e);L.step='cam';render();}
+  },60);
+}
+function lockCal(){
+  const a=L.cand,pts=a.pts;L.pts=pts;L.auto=a.auto||null;
+  L.Hib=solveH(pts,CAL_BOARD);L.Hbi=solveH(CAL_BOARD,pts);CV.Hib=L.Hib;
+  L.s=Math.min(1,640/L.W);CV.s=L.s;L.PW=Math.round(L.W*L.s);L.PH=Math.round(L.H*L.s);
+  L.proc=document.createElement('canvas');L.proc.width=L.PW;L.proc.height=L.PH;L.pctx=L.proc.getContext('2d',{willReadFrequently:true});
+  const m=new Uint8Array(L.PW*L.PH);let c=0;
+  for(let y=0;y<L.PH;y++)for(let x=0;x<L.PW;x++){const b=applyH(L.Hib,(x+.5)/L.s,(y+.5)/L.s);if(Math.hypot(b[0],b[1])<235){m[y*L.PW+x]=1;c++;}}
+  L.mask=m;L.maskCount=c;
+  const q0=applyH(L.Hbi,0,0),q1=applyH(L.Hbi,0,170);L.rpx=Math.hypot(q1[0]-q0[0],q1[1]-q0[1])*L.s;L.mergeR=L.rpx*.6;L.minPx=Math.max(8,20*(L.rpx/100)**2);
+  L.calAt=Date.now();L.calStamp={pts:pts.map(p=>p.map(v=>+v.toFixed(1))),W:L.W,H:L.H,rms:a.auto&&a.auto.rms!=null?+a.auto.rms.toFixed(2):null,cover:a.auto&&a.auto.cover,zoom:L.zoom,at:new Date().toISOString()};
+  L.empty=L.ref=grab();L.refFull=fullFrame();L.prevG=null;L.still=0;L.cur=[];L.step='throw';L.status='Board locked. Throw.';
+  lockFocus();if(L.timer)clearInterval(L.timer);L.timer=setInterval(tick,80);render();
+}
+/* ---------- detection: empty board vs board after the throw, nothing else ---------- */
+function grab(){
+  const{PW,PH}=L;L.pctx.drawImage(SRC(),0,0,PW,PH);
+  const d=L.pctx.getImageData(0,0,PW,PH).data,n=PW*PH,g=new Float32Array(n),t=new Float32Array(n),o=new Uint8ClampedArray(n);
+  for(let i=0,j=0;i<n;i++,j+=4)g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;t[i]=((x?g[i-1]:g[i])+g[i]+(x<PW-1?g[i+1]:g[i]))/3;}
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;o[i]=((y?t[i-PW]:t[i])+t[i]+(y<PH-1?t[i+PW]:t[i]))/3;}
+  return o;
+}
+function medOff(a,b,m){const h=new Int32Array(511);let n=0;for(let i=0;i<a.length;i+=7)if(m[i]){h[a[i]-b[i]+255]++;n++;}let acc=0;for(let k=0;k<511;k++){acc+=h[k];if(acc*2>=n)return k-255;}return 0;}
+function diff(g,ref){const n=g.length,D=new Uint8Array(n),m=L.mask,o=medOff(g,ref,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-ref[i]-o)>L.T){D[i]=1;c++;}return{D,c};}
+function tick(){
+  if(L.step!=='throw'||L.busy||L.sheet)return;
+  const g=grab();if(!L.prevG){L.prevG=g;return;}
+  const dc=diff(g,L.prevG).c;L.prevG=g;
+  if(dc>L.minPx*.6){L.still=0;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
+  L.still++;if(L.still===6)settled(g);
+}
+function setRef(g){L.ref=g;L.refFull=L.nowFull||fullFrame();L.nowFull=null;}
+function settled(g){
+  L.nowFull=fullFrame();
+  const{D,c}=diff(g,L.ref),minPx=L.minPx;
+  /* all darts pulled: the board looks like the empty board again */
+  if(L.cur.length&&diff(g,L.empty).c<minPx){endVisit();L.empty=g;setRef(g);L.status='Ready. Throw.';render();return;}
+  if(c<minPx){setRef(g);if(!L.cur.length)L.empty=g;if(!L.cur.length)L.status='Ready. Throw.';checkMove(g);render();return;}
+  if(c>L.maskCount*.06){L.handSince=L.handSince||Date.now();if(Date.now()-L.handSince>8000){setRef(g);L.handSince=0;}L.status=L.cur.length?'Take the darts out':'Hand on the board…';render();return;}
+  L.handSince=0;
+  if(L.cur.length>=3){setRef(g);L.status='Take the darts out';render();return;}
+  let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
+  const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);
+  const det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
+  const preFull=L.refFull,nowFull=L.nowFull;
+  setRef(g);
+  if(!det){L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
+  det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
+  const sc=scoreAt(det.bx,det.by),mm=L.rpx?170/L.rpx:null;
+  const d={s:sc.s,m:sc.m,read:{s:sc.s,m:sc.m},bx:det.bx,by:det.by,vx:det.vx,vy:det.vy,
+    ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:mm&&det.len?+(det.len*mm).toFixed(1):null,area:mm&&det.area?+(det.area*mm*mm).toFixed(0):null,
+    fixed:false,phantom:false,unseen:false,t:Date.now(),imgs:null};
+  try{d.imgs=cropPair(preFull,nowFull,det.vx,det.vy);}catch(e){logErr('crop',e);}
+  try{d.ov=overview(nowFull);}catch(e){}
+  L.cur.push(d);L.status=L.cur.length>=3?'Take the darts out':'Read. Throw the next.';
+  try{ding();}catch(e){}
+  render();
+}
+function checkMove(g){
+  /* only a warning: never moves the board by itself */
+  try{if(L.cur.length||!L.baseG)return;const r=estShift(g,L.baseG,L.PW,L.PH,L.mask);
+    if(r&&r.gain>.25){const px=Math.hypot(r.dx||0,r.dy||0),mm=px/(L.rpx/170);L.shift=+mm.toFixed(2);L.moved=mm>1.5;}}catch(e){}
+}
+/* ---------- pictures kept with every throw ---------- */
+function cropPair(pre,now,vx,vy){
+  const mm=170/(L.rpx/L.s),side=Math.round(70/mm);   /* 70 mm square around the tip, in full-size pixels */
+  const x0=Math.max(0,Math.min(L.W-side,Math.round(vx-side/2))),y0=Math.max(0,Math.min(L.H-side,Math.round(vy-side/2))),out=Math.min(384,side);
+  const one=src=>{const c=document.createElement('canvas');c.width=c.height=out;c.getContext('2d').drawImage(src,x0,y0,side,side,0,0,out,out);return c.toDataURL('image/jpeg',.78);};
+  return{pre:one(pre),post:one(now),box:[x0,y0,side],ppm:+(side/70).toFixed(2)};
+}
+function overview(now){const k=640/L.W,c=document.createElement('canvas');c.width=640;c.height=Math.round(L.H*k);c.getContext('2d').drawImage(now,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.55);}
+L.handSince=0;let AC=null;function ding(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.26);}
+/* ---------- visits and rows ---------- */
+const lab=d=>d.phantom?'Not a dart':d.m===0?'Miss':d.s===25?(d.m===2?'Bull':'25'):(d.m===3?'T':d.m===2?'D':'')+d.s;
+function endVisit(){
+  const cur=L.cur;L.cur=[];
+  cur.forEach((d,i)=>{
+    if(d.phantom){L.stats.phantom++;} else {L.stats.n++;if(d.fixed)L.stats.fixed++;else L.stats.right++;if(d.unseen)L.stats.unseen++;}
+    const same=d.read&&d.s===d.read.s&&d.m===d.read.m;
+    const row={kind:'test',dev:devId(),amount:d.fixed&&d.read&&d.bx!=null?null:null,
+      reason:`Lab dart: read ${d.read?lab({s:d.read.s,m:d.read.m}):'none'}, answer ${lab(d)}${d.phantom?' (not a dart)':d.unseen?' (not seen)':same?'':' (corrected)'}. ${POS.find(p=>p[0]===L.pos)[1]}, aim ${L.tgt}, zoom ${L.zoom.toFixed?L.zoom.toFixed(1):L.zoom}x`,
+      img:d.imgs?d.imgs.post:null,
+      data:{lab:1,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
+        read:d.read||null,answer:{s:d.s,m:d.m},fixed:!!d.fixed,phantom:!!d.phantom,unseen:!!d.unseen,
+        tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
+        len:d.len,area:d.area,box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
+    L.rows.push(row);dbAdd(row);
+  });
+  flushQ();
+}
+function finish(){
+  if(L.cur.length)endVisit();
+  const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;
+  const row={kind:'fusion',dev:devId(),reason:`Lab session: ${POS.find(p=>p[0]===L.pos)[1]}, ${st.n} darts, ${st.fixed} corrected (${pct}% right), ${st.phantom} not-darts, ${st.unseen} not seen, zoom ${L.zoom}x`,
+    data:{lab:1,sess:L.sess,summary:{...st,pct},pos:L.pos,zoom:L.zoom,cal:L.calStamp}};
+  dbAdd(row).then(flushQ);L.sessDone=true;render();
+}
+/* ---------- fix sheet ---------- */
+function openSheet(i){L.sheet={i,mult:3};render();}
+function applyFix(s,m){const d=L.cur[L.sheet.i];if(!d)return;d.s=s;d.m=m;d.phantom=false;d.fixed=!(d.read&&d.read.s===s&&d.read.m===m);L.sheet=null;render();}
+function notDart(){const d=L.cur[L.sheet.i];if(d){d.phantom=true;d.fixed=true;}L.sheet=null;render();}
+function addUnseen(){if(L.cur.length>=3)return;L.cur.push({s:0,m:0,read:null,bx:null,by:null,fixed:true,phantom:false,unseen:true,t:Date.now(),imgs:null});L.sheet={i:L.cur.length-1,mult:1};render();}
+/* ---------- overlay ---------- */
+function drawOverlay(){
+  const cv=$('#ov');if(!cv)return;const W=L.W||dim()[0],H=L.H||dim()[1];if(!W)return;cv.width=W;cv.height=H;const x=cv.getContext('2d');x.clearRect(0,0,W,H);
+  const lw=Math.max(2,W/400);
+  const wires=(Hb,col)=>{x.strokeStyle=col;x.lineWidth=lw;
+    for(const r of[170,162,107,99,15.9,6.35]){x.beginPath();for(let a=0;a<=360;a+=3){const t=a*Math.PI/180,q=applyH(Hb,r*Math.sin(t),r*Math.cos(t));a?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);}x.stroke();}
+    x.lineWidth=lw*.6;for(let b=0;b<20;b++){const t=(b*18+9)*Math.PI/180,p=applyH(Hb,15.9*Math.sin(t),15.9*Math.cos(t)),q=applyH(Hb,170*Math.sin(t),170*Math.cos(t));x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();}};
+  if(L.step==='calok'&&L.cand){const Hb=solveH(CAL_BOARD,L.cand.pts);if(Hb)wires(Hb,'rgba(25,211,197,.95)');}
+  if(L.step==='throw'&&L.Hbi){wires(L.Hbi,'rgba(25,211,197,.35)');
+    L.cur.forEach((d,i)=>{if(d.vx==null||d.phantom)return;const r=W/60;x.strokeStyle='#ffd23f';x.fillStyle='#ffd23f';x.lineWidth=lw*1.3;x.beginPath();x.arc(d.vx,d.vy,r,0,7);x.stroke();x.beginPath();x.moveTo(d.vx-r*1.6,d.vy);x.lineTo(d.vx+r*1.6,d.vy);x.moveTo(d.vx,d.vy-r*1.6);x.lineTo(d.vx,d.vy+r*1.6);x.stroke();x.font=`bold ${r*1.6}px sans-serif`;x.fillText(String(i+1),d.vx+r*1.2,d.vy-r*1.2);});}
+  if(L.tapMode){x.fillStyle='#ffd23f';L.taps.forEach(([u,v],i)=>{x.beginPath();x.arc(u,v,W/90,0,7);x.fill();});}
+}
+/* ---------- view ---------- */
+const KEYS=[...Array(20)].map((_,i)=>i+1);
+function panel(){
+  const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0,pl=POS.find(p=>p[0]===L.pos)[1];
+  if(L.step==='start')return `<div class="card"><h3>Set up</h3><label>Phone position<select id="spos">${POS.map(p=>`<option value="${p[0]}" ${p[0]===L.pos?'selected':''}>${p[1]}</option>`).join('')}</select></label>
+    <label>Aim at<select id="stgt">${TGT.map(t=>`<option ${t===L.tgt?'selected':''}>${t}</option>`).join('')}</select></label>
+    <p class="note">Fixed phone, board clear of darts, whole board in view. Zoom in as far as the whole board still fits.</p>
+    <button class="go" data-a="cam">Open the camera</button>
+    ${L.user?`<p class="note">Signed in${L.isAdmin?' as admin: every throw uploads.':' but not an admin: data stays on this phone.'}</p>`:`<div class="login"><p class="note">Sign in to upload (admin only). Without it, data stays on this phone.</p><input id="lem" type="email" placeholder="Email" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"><button data-a="login">Sign in</button></div>`}</div>`;
+  if(L.step==='cam')return `<div class="card"><h3>1. Frame the board</h3>${L.zcap?`<div class="zr"><button data-a="zout">−</button><b>${(+L.zoom).toFixed(1)}×</b><button data-a="zin">+</button></div>`:'<p class="note">This phone has no web zoom. Move it back or forward instead.</p>'}
+    <p class="note">The whole board, out to the outer edge of the doubles, clear of darts and lit evenly. Keep the phone still from here on.</p>
+    <button class="go" data-a="cal">Line up the board</button><button class="ghost" data-a="tap">${L.tapMode?'Cancel tapping':'Tap the 4 points by hand'}</button>
+    ${L.tapMode?`<p class="note">Tap: ${['top of the double ring at 20','double ring at 6 (right)','double ring at 3 (bottom)','double ring at 11 (left)'][L.taps.length]||'done'} (${L.taps.length}/4)</p>`:''}</div>`;
+  if(L.step==='calwork')return `<div class="card"><h3>Lining up…</h3><p class="note">${esc(L.msg)}</p></div>`;
+  if(L.step==='calok'){const a=L.cand.auto;return `<div class="card"><h3>2. Check the line-up</h3>
+    <p class="note">${a&&a.rms!=null?`Fit within about <b>${a.rms.toFixed(1)} mm</b>, found in ${a.cover}/20 segments. `:''}${L.cand.ok?'Looks good.':'<b>The fit is loose. Try again or tap the points.</b>'} The teal lines should sit on the wires of the real board.</p>
+    <button class="go" data-a="lock">The lines sit on the wires: lock it</button><button class="ghost" data-a="cal">Try again</button></div>`;}
+  if(L.step==='throw'){
+    const boxes=[0,1,2].map(i=>{const d=L.cur[i];return d?`<button class="db ${d.fixed?'fx':''} ${d.unseen?'un':''} ${d.phantom?'ph':''}" data-a="fix" data-v="${i}"><small>Dart ${i+1}${d.unseen?' · not seen':d.fixed?' · changed':''}</small><b>${lab(d)}</b></button>`:`<div class="db empty"><small>Dart ${i+1}</small><b>–</b></div>`;}).join('');
+    return `<div class="card thr"><div class="aim"><span>Aim</span><b>${esc(L.tgt)}</b><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
+      <div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
+      <div class="boxes">${boxes}</div>
+      <div class="btns"><button data-a="unseen" ${L.cur.length>=3?'disabled':''}>Dart not shown? Add</button><button data-a="pull">Darts are out</button></div>
+      <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${st.unseen}</b><small>not seen</small></div></div>
+      <div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="chk">Check alignment</button></div>
+      <div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="go" data-a="finish">Finish session</button></div>
+      ${L.pending?`<p class="note">${L.pending} throws waiting to upload${L.user&&L.isAdmin?'':' (sign in as admin)'}. <button class="lnk" data-a="export">Export file</button></p>`:''}${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</div>`;}
+  return '';
+}
+function sheet(){
+  if(!L.sheet)return '';const m=L.sheet.mult;
+  return `<div class="sheet"><div class="sc"><div class="mt">${[[1,'Single'],[2,'Double'],[3,'Treble']].map(([v,t])=>`<button class="${m===v?'on':''}" data-a="mult" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="kg">${KEYS.map(n=>`<button data-a="key" data-v="${n}">${n}</button>`).join('')}<button data-a="key" data-v="25">${m===2?'Bull':'25'}</button><button data-a="key" data-v="0">Miss</button></div>
+    <div class="btns"><button class="ghost" data-a="notdart">Not a dart</button><button class="ghost" data-a="sheetx">Cancel</button></div></div></div>`;
+}
+function render(){
+  const root=$('#ui');if(!root)return;
+  if(L.sessDone){const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;root.innerHTML=`<div class="card"><h3>Session saved</h3><div class="kp"><div><b>${st.n}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div></div><p class="note">${L.pending?L.pending+' throws still uploading. ':''}${L.user&&L.isAdmin?'':'Sign in as admin to upload. '}</p><button class="go" data-a="again">New session</button><button class="ghost" data-a="export">Export file</button></div>`;return;}
+  root.innerHTML=panel()+sheet();
+  const v=$('#stage');if(v)v.hidden=L.step==='start';
+  drawOverlay();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  switch(a){
+    case 'cam':L.pos=$('#spos').value;L.tgt=$('#stgt').value;localStorage.setItem('lab-pos',L.pos);localStorage.setItem('lab-tgt',L.tgt);openCamera();break;
+    case 'login':signIn();break;
+    case 'zin':setZoom((L.zoom||1)+(L.zcap&&L.zcap.max>4?.5:.25));break;
+    case 'zout':setZoom((L.zoom||1)-(L.zcap&&L.zcap.max>4?.5:.25));break;
+    case 'cal':L.taps=[];L.tapMode=false;runCal();break;
+    case 'tap':L.tapMode=!L.tapMode;L.taps=[];render();break;
+    case 'lock':lockCal();L.baseG=null;setTimeout(()=>{L.baseG=grab();},1500);break;
+    case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
+    case 'chk':checkAlign();break;
+    case 'fix':openSheet(+v);break;
+    case 'mult':L.sheet.mult=+v;render();break;
+    case 'key':{const n=+v;if(n===0)applyFix(0,0);else if(n===25)applyFix(25,L.sheet.mult===2?2:1);else applyFix(n,L.sheet.mult);break;}
+    case 'notdart':notDart();break;
+    case 'sheetx':L.sheet=null;render();break;
+    case 'unseen':addUnseen();break;
+    case 'pull':if(L.cur.length){endVisit();L.empty=grab();setRef(L.empty);L.status='Ready. Throw.';render();}break;
+    case 'tgtnext':{const i=(TGT.indexOf(L.tgt)+1)%TGT.length;L.tgt=TGT[i];localStorage.setItem('lab-tgt',L.tgt);render();break;}
+    case 'finish':finish();break;
+    case 'again':location.reload();break;
+    case 'export':exportAll();break;
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='spos'){L.pos=e.target.value;}if(e.target.id==='stgt'){L.tgt=e.target.value;}});
+function checkAlign(){
+  L.msg='Checking…';render();
+  setTimeout(()=>{try{const fr=fullFrame(),a=autoCalibrate(fr);
+    if(!a.pts){L.msg='Could not re-measure: '+(a.fail||'');render();return;}
+    let mx=0;for(let i=0;i<4;i++){const p=applyH(L.Hib,a.pts[i][0],a.pts[i][1]),q=CAL_BOARD[i];mx=Math.max(mx,Math.hypot(p[0]-q[0],p[1]-q[1]));}
+    L.msg=`Board is ${mx.toFixed(1)} mm from where it was locked. ${mx>2?'Recalibrate.':'Fine.'}`;render();}catch(e){L.msg='Check failed';render();}},50);
+}
+/* tapping the 4 points on the picture */
+document.addEventListener('click',e=>{
+  if(!L.tapMode||L.step!=='cam')return;const st=$('#stage');if(!st||!st.contains(e.target))return;
+  const r=L.video.getBoundingClientRect(),W=L.video.videoWidth,H=L.video.videoHeight,u=(e.clientX-r.left)/r.width*W,v=(e.clientY-r.top)/r.height*H;
+  L.taps.push([u,v]);if(L.taps.length===4){L.tapMode=false;runCal();}else render();
+},true);
+window.addEventListener('DOMContentLoaded',()=>{L.video=$('#vid');render();initCloud();});
+window.__L=L;

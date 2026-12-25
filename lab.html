@@ -1,0 +1,846 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#04070D"><title>DAS Capture Lab</title>
+<link rel="icon" href="das-64.png"><style>
+*{box-sizing:border-box}html,body{margin:0;background:#04070D;color:#fff;font-family:"Nunito Sans","Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:calc(env(safe-area-inset-top) + 6px) 12px calc(env(safe-area-inset-bottom) + 24px);max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;padding:6px 2px 10px}header img{width:38px;height:38px}header b{font:800 italic 24px "Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.03em;text-transform:uppercase}header small{display:block;color:#7f97bd;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+#stage{position:relative;margin:0 auto 10px;border-radius:14px;overflow:hidden;background:#000;border:1px solid rgba(90,174,255,.35)}#stage video,#stage canvas{display:block;width:100%;height:100%}#stage canvas{position:absolute;inset:0;pointer-events:none}
+.card{border-radius:18px;padding:14px;margin:0 0 12px;background:linear-gradient(180deg,rgba(4,7,13,.7),rgba(4,7,13,.95)),url(das-smoke.jpg) center/cover,#080F1E;border:1px solid rgba(90,174,255,.25)}
+h3{margin:0 0 10px;font:800 italic 22px "Saira Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+label{display:block;margin:0 0 10px;color:#a9bddd;font-size:13px;font-weight:700}select,input{display:block;width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0b1426;color:#fff;font-size:16px}
+.login input{margin:6px 0}.note{color:#9bb0cf;font-size:13px;line-height:1.4;margin:8px 0}.note b{color:#fff}
+button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);border-radius:12px;padding:12px 12px;cursor:pointer}button:disabled{opacity:.4}
+.go{display:block;width:100%;margin:8px 0 0;background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.ghost{display:block;width:100%;margin:8px 0 0}
+.btns{display:flex;gap:8px;margin-top:8px}.btns button{flex:1;margin:0}.lnk{border:0;background:none;color:#7cb6ff;padding:0;text-decoration:underline}
+.zr{display:flex;align-items:center;gap:14px;justify-content:center;margin:6px 0}.zr button{width:54px;font-size:22px}.zr b{font:800 italic 30px "Saira Condensed","Arial Narrow",sans-serif;min-width:70px;text-align:center}
+.aim{display:flex;align-items:baseline;gap:10px}.aim span{color:#7f97bd;font-size:12px;text-transform:uppercase;letter-spacing:.06em}.aim b{font:800 italic 34px "Saira Condensed","Arial Narrow",sans-serif;color:#fff}.aim em{margin-left:auto;font-style:normal;color:#7f97bd;font-size:12px}
+.stat{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(30,123,255,.15);color:#dbe9ff;font-weight:700}.warn{margin:8px 0;padding:8px 10px;border-radius:10px;background:#5b1a1a;color:#ffd6d6;font-weight:700}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.db{border-radius:14px;padding:10px 4px;text-align:center;border:1px solid rgba(90,174,255,.3);background:rgba(30,123,255,.1)}.db small{display:block;color:#9bb0cf;font-size:11px}.db b{display:block;font:800 italic 34px "Saira Condensed","Arial Narrow",sans-serif;margin-top:2px}
+.db.empty{opacity:.45}.db.fx{border-color:#e0a030;background:rgba(224,160,48,.14)}.db.un{border-color:#e0a030}.db.ph{opacity:.6;text-decoration:line-through}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 2px;text-align:center}.kp b{display:block;font:800 italic 24px "Saira Condensed","Arial Narrow",sans-serif}.kp small{color:#7f97bd;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:20}.sc{width:100%;max-width:560px;margin:0 auto;background:#0b1426;border-radius:20px 20px 0 0;padding:14px;border-top:1px solid rgba(90,174,255,.4);max-height:92vh;overflow:auto}
+.mt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mt .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.kg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.kg button{padding:14px 0;font-size:18px}
+</style></head><body>
+<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded</small></div></header>
+<div id="stage" hidden style="width:100%;aspect-ratio:16/9"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
+<div id="ui"></div>
+<script src="supabase.js"></script>
+<script>const CV={s:1,Hib:null};</script>
+<script>
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const RING={ib:6.35,ob:15.9,ti:99,to:107,di:162,do:170};
+const CAL_BOARD=[[0,170],[170,0],[0,-170],[-170,0]];
+function scoreAt(x,y){
+  const r=Math.hypot(x,y);
+  if(r<=RING.ib)return{s:25,m:2,v:50};
+  if(r<=RING.ob)return{s:25,m:1,v:25};
+  if(r>RING.do)return{s:0,m:0,v:0};
+  const a=(90-Math.atan2(y,x)*180/Math.PI+720)%360;
+  const s=ORDER[Math.floor((a+9)/18)%20];
+  const m=(r>=RING.ti&&r<=RING.to)?3:(r>=RING.di?2:1);
+  return{s,m,v:s*m};
+}
+function solveH(src,dst){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){
+    const[x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);
+    A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);
+  }
+  for(let c=0;c<8;c++){
+    let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    if(Math.abs(A[c][c])<1e-12)return null;
+    for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c];}
+  }
+  const h=b.map((v,i)=>v/A[i][i]);h.push(1);return h;
+}
+function applyH(h,x,y){const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];}
+/* Measured on real games (Dec 2026): the detected tip lands about 2 mm too far from the bull, which flips darts sitting on a ring wire (T20 read as 20, doubles read as miss). Pull it back in. */
+/* the inward pull on every tip. Corrections show tips reading about 2.5 mm too far in even with it, so the test build starts with it off; 'darts-pull' set to 0 or 2 overrides */
+const tipPull=()=>{const d=window.DAS_TEST?0:2.2;try{const v=JSON.parse(localStorage.getItem('darts-pull'));return v==='0'?0:v==='2'?2.2:d;}catch(e){return d;}};
+function tipAdj(det){
+  /* a dart that is in the board never has its point off the board: if the 'tip' is outside the double but the other end of the blob is inside, that other end is the point (we picked the flight) */
+  if(det.alt&&Math.hypot(det.bx,det.by)>RING.do+4){const q=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);
+    if(Math.hypot(q[0],q[1])<=RING.do-1){det.px=det.alt[0];det.py=det.alt[1];det.vx=det.px/CV.s;det.vy=det.py/CV.s;det.bx=q[0];det.by=q[1];det.altUsed=1;}}
+  const P=tipPull(),r=Math.hypot(det.bx,det.by);if(P>0&&r>P+8){const k=(r-P)/r;det.bx*=k;det.by*=k;}}
+/* D: Uint8Array change mask (PW x PH). Returns tip in processing pixels or null. */
+function findTip(D,PW,PH,minPx,mergeR,prefer){
+  const n=D.length,E=new Uint8Array(n);
+  for(let y=1;y<PH-1;y++)for(let x=1;x<PW-1;x++){const i=y*PW+x;if(D[i]||D[i-1]||D[i+1]||D[i-PW]||D[i+PW])E[i]=1;}
+  const lab=new Int32Array(n),st=[],comps=[];
+  for(let i=0;i<n;i++){
+    if(!E[i]||lab[i])continue;
+    const px=[];st.push(i);lab[i]=comps.length+1;
+    while(st.length){
+      const p=st.pop();px.push(p);const x=p%PW,y=(p-x)/PW;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=PW||yy>=PH)continue;
+        const q=yy*PW+xx;if(E[q]&&!lab[q]){lab[q]=comps.length+1;st.push(q);}
+      }
+    }
+    let cx=0,cy=0;for(const p of px){cx+=p%PW;cy+=(p/PW|0);}
+    comps.push({px,cx:cx/px.length,cy:cy/px.length});
+  }
+  if(!comps.length)return null;
+  /* thickness: a dart has body (pixels with all 8 neighbours changed); a flicker along a wire is only 1-2 px wide. Pick the seed by body, not by raw size, and ignore blobs with no body at all. */
+  for(const c of comps){let k=0;for(const p of c.px){if(!D[p])continue;const x=p%PW;if(x<1||x>=PW-1)continue;if(D[p-1]&&D[p+1]&&D[p-PW]&&D[p+PW]&&D[p-PW-1]&&D[p-PW+1]&&D[p+PW-1]&&D[p+PW+1])k++;}c.core=k;}
+  comps.sort((a,b)=>b.core-a.core||b.px.length-a.px.length);
+  if(comps[0].core<3){findTip.lastThin={area:comps[0].px.length,n:comps.length};return null;}
+  /* a dart often splits (dark shaft on dark segments): join pieces near the biggest one */
+  const R=mergeR||Math.max(PW,PH)*.1,seed=comps[0];
+  let best=seed.px.slice();
+  for(const c of comps.slice(1)){
+    if(c.px.length<4)continue;
+    let near=Infinity;
+    for(let k=0;k<c.px.length;k+=3){const p=c.px[k],x=p%PW,y=(p/PW|0);for(let j=0;j<seed.px.length;j+=3){const q=seed.px[j];const d=(x-q%PW)**2+(y-(q/PW|0))**2;if(d<near)near=d;}}
+    if(Math.sqrt(near)<=R)best=best.concat(c.px);
+  }
+  if(!best)return null;
+  const P=best.filter(p=>D[p]);
+  if(P.length<minPx)return null;
+  let mx=0,my=0;for(const p of P){mx+=p%PW;my+=(p/PW|0);}mx/=P.length;my/=P.length;
+  let cxx=0,cyy=0,cxy=0;
+  for(const p of P){const x=p%PW-mx,y=(p/PW|0)-my;cxx+=x*x;cyy+=y*y;cxy+=x*y;}
+  const ang=.5*Math.atan2(2*cxy,cxx-cyy),ux=Math.cos(ang),uy=Math.sin(ang),vx=-uy,vy=ux;
+  const T=P.map(p=>{const x=p%PW-mx,y=(p/PW|0)-my;return[x*ux+y*uy,x*vx+y*vy];});
+  let tmin=Infinity,tmax=-Infinity;for(const[t]of T){if(t<tmin)tmin=t;if(t>tmax)tmax=t;}
+  const len=tmax-tmin;let tip,dir=0;
+  const cand={},feat={len};
+  const avg=sel=>[sel.reduce((a,q)=>a+q[0],0)/sel.length+.5,sel.reduce((a,q)=>a+q[1],0)/sel.length+.5];
+  const XY=P.map(p=>[p%PW,(p/PW|0)]);
+  if(prefer){
+    /* geometry: flights stick out towards the camera, so the tip is the furthest point the other way */
+    const pr=XY.map(q=>q[0]*prefer[0]+q[1]*prefer[1]);const lo=Math.min(...pr);
+    cand.A=avg(XY.filter((q,i)=>pr[i]<=lo+1.5));
+  }
+  const fl=flightCentre(P,PW,PH);
+  if(fl){
+    /* thickness: the flight is the thickest part, the tip is the point furthest from it */
+    const d2=XY.map(q=>(q[0]-fl[0])**2+(q[1]-fl[1])**2),far=Math.sqrt(Math.max(...d2));
+    cand.B=avg(XY.filter((q,i)=>d2[i]>=(far-1.2)**2));feat.far=far;feat.fl=fl;
+    if(prefer){const vx=cand.B[0]-.5-fl[0],vy=cand.B[1]-.5-fl[1],n=Math.hypot(vx,vy)||1;feat.cosB=-(vx*prefer[0]+vy*prefer[1])/n;}
+  }
+  if(len>=6){
+    const spread=(lo,hi)=>{const q=T.filter(([t])=>t>=lo&&t<=hi).map(a=>a[1]);if(q.length<2)return 0;const m=q.reduce((a,b)=>a+b,0)/q.length;return Math.sqrt(q.reduce((a,b)=>a+(b-m)**2,0)/q.length);};
+    const atMin=spread(tmin,tmin+.25*len)<=spread(tmax-.25*len,tmax);
+    const edge=Math.max(1.5,len*.03),sel=T.filter(([t])=>atMin?t<=tmin+edge:t>=tmax-edge);
+    const tt=sel.reduce((a,b)=>a+b[0],0)/sel.length,qq=sel.reduce((a,b)=>a+b[1],0)/sel.length;
+    cand.C=[mx+tt*ux+qq*vx+.5,my+tt*uy+qq*vy+.5];
+  }
+  tip=chooseTip(cand,feat,mergeR)||[mx+.5,my+.5];
+  /* thresholding makes the blob reach ~0.4px past the real tip */
+  if(prefer)tip=[tip[0]+prefer[0]*.4,tip[1]+prefer[1]*.4];
+  /* the opposite end of the blob along its long axis: used when the chosen 'tip' turns out to be off the board */
+  let alt=null;if(len>=6){const proj=p=>(p%PW-mx)*ux+((p/PW|0)-my)*uy;const tp=(tip[0]-mx)*ux+(tip[1]-my)*uy,far=tp>=0?tmin:tmax,e=Math.max(1.5,len*.03);
+    const sel=P.filter(p=>Math.abs(proj(p)-far)<=e);if(sel.length)alt=[sel.reduce((a,p)=>a+p%PW,0)/sel.length+.5,sel.reduce((a,p)=>a+(p/PW|0),0)/sel.length+.5];}
+  return{cand,feat,alt,px:tip[0],py:tip[1],comp:best,area:P.length,len,axis:[ux*dir,uy*dir],centre:[mx+.5,my+.5]};
+}
+/* Pick the tip from the candidate cues. */
+function chooseTip(c,f,mergeR){
+  /* the dart's own shape (thick flight, thin point) and the thin-end test agree, but the geometry guess points at the other end: it is picking the flight. Trust the shape. */
+  if(c.A&&c.B&&c.C){const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+    if(f.far>=Math.max(6,(mergeR||60)*.18)&&d(c.B,c.C)<=Math.max(4,f.far*.2)&&d(c.A,c.B)>Math.max(6,f.far*.5))return c.B;}
+  if(c.B&&c.A&&f.far>=Math.max(6,(mergeR||60)*.18)&&f.cosB>.2)return c.B;
+  return c.A||c.B||c.C;
+}
+/* Centre of the thickest part of a pixel set (the flight), found by eroding away thin parts. */
+function flightCentre(P,PW,PH){
+  let set=new Set(P);
+  for(let round=0;round<3;round++){
+    const next=new Set();
+    for(const p of set){let ok=true;for(const q of[p-1,p+1,p-PW,p+PW,p-PW-1,p-PW+1,p+PW-1,p+PW+1])if(!set.has(q)){ok=false;break;}if(ok)next.add(p);}
+    if(next.size<4)break;
+    set=next;
+  }
+  if(set.size===P.length||set.size<4)return null;
+  /* biggest remaining piece */
+  const left=new Set(set);let best=[];
+  for(const s0 of set){if(!left.has(s0))continue;const comp=[s0],st=[s0];left.delete(s0);
+    while(st.length){const p=st.pop();for(const q of[p-1,p+1,p-PW,p+PW,p-PW-1,p-PW+1,p+PW-1,p+PW+1])if(left.has(q)){left.delete(q);comp.push(q);st.push(q);}}
+    if(comp.length>best.length)best=comp;}
+  return[best.reduce((a,p)=>a+p%PW,0)/best.length,best.reduce((a,p)=>a+(p/PW|0),0)/best.length];
+}
+/* Direction (image pixels) in which a dart sticking out of the board at (bx,by) points, from the calibration. */
+function outDir(Hbi,W,Hh,bx,by){
+  const f=.85*Math.max(W,Hh),cx=W/2,cy=Hh/2,h=Hbi;
+  const col=j=>[(h[j]-cx*h[6+j])/f,(h[3+j]-cy*h[6+j])/f,h[6+j]];
+  const m1=col(0),m2=col(1),m3=col(2),l=2/(Math.hypot(...m1)+Math.hypot(...m2));
+  let r1=m1.map(v=>v*l),r2=m2.map(v=>v*l),t=m3.map(v=>v*l);
+  if(t[2]<0){r1=r1.map(v=>-v);r2=r2.map(v=>-v);t=t.map(v=>-v);}
+  let r3=[r1[1]*r2[2]-r1[2]*r2[1],r1[2]*r2[0]-r1[0]*r2[2],r1[0]*r2[1]-r1[1]*r2[0]];
+  const X0=[0,1,2].map(i=>r1[i]*bx+r2[i]*by+t[i]);
+  if(r3[0]*X0[0]+r3[1]*X0[1]+r3[2]*X0[2]>0)r3=r3.map(v=>-v);
+  const X1=X0.map((v,i)=>v+r3[i]*30);
+  if(X1[2]<=0)return null;
+  const P=p=>[f*p[0]/p[2]+cx,f*p[1]/p[2]+cy],a=P(X0),b=P(X1),dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy);
+  return n>1e-6?[dx/n,dy/n]:null;
+}
+
+/* least-squares homography from many point pairs (board mm -> image px) */
+function solveHN(src,dst){
+  const M=Array.from({length:8},()=>new Float64Array(9));
+  const add=(r,v)=>{for(let i=0;i<8;i++){for(let j=0;j<8;j++)M[i][j]+=r[i]*r[j];M[i][8]+=r[i]*v;}};
+  for(let i=0;i<src.length;i++){const[x,y]=src[i],[u,v]=dst[i];add([x,y,1,0,0,0,-u*x,-u*y],u);add([0,0,0,x,y,1,-v*x,-v*y],v);}
+  for(let c=0;c<8;c++){
+    let p=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    [M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-12)return null;
+    for(let r=0;r<8;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k];}
+  }
+  const h=[];for(let i=0;i<8;i++)h.push(M[i][8]/M[i][i]);h.push(1);return h;
+}
+/* Fine-tune a rough 4-point calibration by finding the outer edge of the double ring all the way round.
+   gray: Uint8 luminance (W x H, same pixel space as pts). Returns {pts,moved,score} or null if it can't do better. */
+function refineCal(gray,W,H,pts){
+  const smp=(x,y)=>{if(x<1||y<1||x>=W-2||y>=H-2)return-1;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=y0*W+x0;
+    return gray[i]*(1-fx)*(1-fy)+gray[i+1]*fx*(1-fy)+gray[i+W]*(1-fx)*fy+gray[i+W+1]*fx*fy;};
+  let Hbi=solveH(CAL_BOARD,pts);if(!Hbi)return null;
+  const P=(r,a)=>{const t=a*Math.PI/180;return applyH(Hbi,r*Math.sin(t),r*Math.cos(t));};
+  const B=(r,a)=>{const t=a*Math.PI/180;return[r*Math.sin(t),r*Math.cos(t)];};
+  let used=0;
+  for(let pass=0;pass<4;pass++){
+    const src=[],dst=[];
+    /* 1. ring edges along radial lines: outer edge of the double (170) and both edges of the treble (99, 107) */
+    const radial=[];
+    for(let a=1;a<360;a+=2){
+      if(Math.abs(((a+9)%18)-9)<2.5)continue;                 /* keep away from the wires */
+      const prof=[];for(let r=88;r<=188;r+=.5){const q=P(r,a);prof.push(smp(q[0],q[1]));}
+      if(prof.some(v=>v<0))continue;
+      const R=k=>88+k*.5,dd=[];let mx=0;
+      for(let k=2;k<prof.length-2;k++){dd[k]=(prof[k-2]+prof[k-1])-(prof[k+1]+prof[k+2]);}
+      /* outer double edge: outermost strong drop in 156..186 */
+      let k0=-1,m2=0;for(let k=2;k<prof.length-2;k++)if(R(k)>=156&&dd[k]>m2)m2=dd[k];
+      for(let k=prof.length-3;k>=2&&R(k)>=156;k--)if(dd[k]>=Math.max(24,m2*.45)){k0=k;while(k0>2&&dd[k0-1]>dd[k0])k0--;break;}
+      if(k0>0)radial.push([170,a,R(k0)]);
+      /* treble edges: strongest |change| near 107 and near 99 (scaled by where the double edge was found) */
+      const sc=k0>0?R(k0)/170:1;
+      for(const rr of [107,99]){let bk=-1,bv=0;for(let k=2;k<prof.length-2;k++){const r=R(k);if(Math.abs(r-rr*sc)<5&&Math.abs(dd[k])>bv){bv=Math.abs(dd[k]);bk=k;}}
+        if(bk>0&&bv>=30)radial.push([rr,a,R(bk)]);}
+    }
+    for(const kind of [170,107,99]){
+      const L=radial.filter(q=>q[0]===kind);if(L.length<20)continue;
+      const off=L.map(q=>q[2]-q[0]).sort((x,y)=>x-y),med=off[off.length>>1];
+      L.forEach(q=>{if(Math.abs(q[2]-q[0]-med)<4){src.push(B(q[0],q[1]));dst.push(P(q[2],q[1]));}});
+    }
+    /* 2. segment wires: the black/white change across each boundary in the singles fixes the rotation */
+    let nw=0;
+    for(let b=0;b<20;b++){
+      const a0=b*18+9;
+      for(const r of [45,70,135,150]){
+        const prof=[];for(let d=-6;d<=6;d+=.25){const q=P(r,a0+d);prof.push(smp(q[0],q[1]));}
+        if(prof.some(v=>v<0))continue;
+        let bk=-1,bv=0;for(let k=2;k<prof.length-2;k++){const v=Math.abs((prof[k-2]+prof[k-1])-(prof[k+1]+prof[k+2]));if(v>bv){bv=v;bk=k;}}
+        if(bv<60)continue;
+        const da=-6+bk*.25;if(Math.abs(da)>5)continue;
+        src.push(B(r,a0));dst.push(P(r,a0+da));nw++;
+      }
+    }
+    if(src.length<40||nw<12)return null;
+    const Hn=solveHN(src,dst);if(!Hn)return null;
+    Hbi=Hn;used=src.length;
+  }
+  const np=CAL_BOARD.map(([x,y])=>applyH(Hbi,x,y));
+  const H0=solveH(pts,CAL_BOARD);
+  const moved=Math.max(...np.map((q,i)=>{const b=applyH(H0,q[0],q[1]);return Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1]);}));
+  if(!(moved<25))return null;                    /* more than 25 mm out means it locked onto the wrong edge */
+  return{pts:np,moved,used};
+}
+
+/* How far the picture has slid since a reference frame of the empty board (camera knocked).
+   Returns {dx,dy,gain}: best shift in pixels and how much better it matches than no shift (0..1). */
+function estShift(a,b,W,H,mask){
+  const pts=[];
+  for(let y=8;y<H-8;y+=3)for(let x=8;x<W-8;x+=3){const i=y*W+x;if(!mask[i])continue;const gx=b[i+1]-b[i-1],gy=b[i+W]-b[i-W];if(gx*gx+gy*gy>900)pts.push(i);}
+  if(pts.length<150)return null;
+  const sad=(dx,dy)=>{let s=0;const o=dy*W+dx;for(const i of pts)s+=Math.abs(a[i+o]-b[i]);return s/pts.length;};
+  const s0=sad(0,0);let best=[0,0,s0];
+  for(let dy=-7;dy<=7;dy++)for(let dx=-7;dx<=7;dx++){if(!dx&&!dy)continue;const v=sad(dx,dy);if(v<best[2])best=[dx,dy,v];}
+  /* sub-pixel: a parabola through the match scores either side of the best whole-pixel shift */
+  let fx=best[0],fy=best[1];
+  try{const bx=best[0],by=best[1],vB=best[2],vl=sad(bx-1,by),vr=sad(bx+1,by),vu=sad(bx,by-1),vd=sad(bx,by+1);
+    const qx=vl+vr-2*vB,qy=vu+vd-2*vB;
+    if(qx>1e-6)fx+=Math.max(-.5,Math.min(.5,(vl-vr)/(2*qx)));
+    if(qy>1e-6)fy+=Math.max(-.5,Math.min(.5,(vu-vd)/(2*qy)));}catch(e){}
+  return{dx:best[0],dy:best[1],fx,fy,gain:s0>0?1-best[2]/s0:0,s0};
+}
+
+/* 3x3 helpers */
+function m3mul(a,b){const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]);return r;}
+function m3inv(m){const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;if(!det)return null;
+  const r=[A,-(b*i-c*h),b*f-c*e,B,a*i-c*g,-(a*f-c*d),C,-(a*h-b*g),a*e-b*d].map(v=>v/det);return r.map(v=>v/r[8]);}
+/* Fit image->board mapping to observations directly: ring edges must sit at their radius, wire points on their wire.
+   obs: [kind(0 ring,1 wire), x, y, value(radius mm or angle deg)]. Robust (Huber) Gauss-Newton. */
+function calFit(obs,Hib){
+  const res=(D,o)=>{const H=m3mul(D,Hib),w=H[6]*o[1]+H[7]*o[2]+H[8],bx=(H[0]*o[1]+H[1]*o[2]+H[2])/w,by=(H[3]*o[1]+H[4]*o[2]+H[5])/w,r=Math.hypot(bx,by);
+    if(o[0]===0)return r-o[3];
+    const a=Math.atan2(bx,by)*180/Math.PI;let da=((a-o[3])%360+540)%360-180;return da*Math.PI/180*r;};
+  const EPS=[1e-4,1e-4,1e-2,1e-4,1e-4,1e-2,1e-6,1e-6];
+  let D=[1,0,0,0,1,0,0,0,1],lam=1e-3,rms=0,cur=null;
+  const all=D=>obs.map(o=>res(D,o));
+  for(let it=0;it<12;it++){
+    const r0=all(D);const sr=r0.map(Math.abs).sort((a,b)=>a-b),med=sr[sr.length>>1]||1,c=Math.max(.6,1.5*med);
+    const w=r0.map(v=>Math.abs(v)<=c?1:c/Math.abs(v));
+    const cost=Dm=>{const r=all(Dm);let s=0;for(let i=0;i<r.length;i++){const a=Math.abs(r[i]);s+=a<=c?a*a:2*c*a-c*c;}return s;};
+    const J=[];for(let p=0;p<8;p++){const Dp=D.slice();Dp[p]+=EPS[p];const rp=all(Dp);J.push(rp.map((v,i)=>(v-r0[i])/EPS[p]));}
+    const A=Array.from({length:8},()=>new Float64Array(8)),g=new Float64Array(8);
+    for(let i=0;i<r0.length;i++){for(let p=0;p<8;p++){const jp=J[p][i]*w[i];g[p]+=jp*r0[i];for(let q=p;q<8;q++)A[p][q]+=jp*J[q][i];}}
+    for(let p=0;p<8;p++)for(let q=0;q<p;q++)A[p][q]=A[q][p];
+    const c0=cost(D);let improved=false;
+    for(let tries=0;tries<6;tries++){
+      const Ad=A.map((row,p)=>{const r=Array.from(row);r[p]*=1+lam;return r;}),b=Array.from(g).map(v=>-v);
+      /* solve Ad x = b */
+      const n=8,Mx=Ad.map((r,i)=>r.concat([b[i]]));let ok=true;
+      for(let col=0;col<n;col++){let pv=col;for(let r=col+1;r<n;r++)if(Math.abs(Mx[r][col])>Math.abs(Mx[pv][col]))pv=r;[Mx[col],Mx[pv]]=[Mx[pv],Mx[col]];if(Math.abs(Mx[col][col])<1e-18){ok=false;break;}
+        for(let r=0;r<n;r++){if(r===col)continue;const f=Mx[r][col]/Mx[col][col];for(let k=col;k<=n;k++)Mx[r][k]-=f*Mx[col][k];}}
+      if(!ok){lam*=10;continue;}
+      const x=Mx.map((r,i)=>r[n]/r[i]),Dn=D.map((v,i)=>i<8?v+x[i]:v);
+      if(cost(Dn)<c0){D=Dn;lam=Math.max(1e-6,lam/3);improved=true;break;}lam*=10;
+    }
+    if(!improved)break;
+  }
+  const H=m3mul(D,Hib),r=all(D);const sr=r.map(Math.abs).sort((a,b)=>a-b);
+  rms=Math.sqrt(sr.reduce((a,v)=>a+v*v,0)/sr.length);
+  return{Hib:H.map(v=>v/H[8]),rms,med:sr[sr.length>>1],p90:sr[Math.floor(sr.length*.9)],res:r};
+}
+/* Calibration fine-tune using the board's colours. Only the double, treble and bull are strongly coloured
+   (red/green), so white numbers, the number-ring wire and the black surround can't pull it off.
+   rgba: Uint8 RGBA (W x H), pts: 4 rough points (outer double edge at 20, 6, 3, 11).
+   Returns {pts,moved,rms,used,cover,wires,why} or {fail:reason}. */
+function calMaps(rgba,W,H){
+  const n=W*H,sat=new Float32Array(n),red=new Float32Array(n),lum=new Float32Array(n);
+  for(let i=0,j=0;i<n;i++,j+=4){const r=rgba[j],g=rgba[j+1],b=rgba[j+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    sat[i]=(mx-mn)/(mx+20);red[i]=(r-g)/(mx+20);lum[i]=r*.299+g*.587+b*.114;}
+  return{sat,red,lum,W,H};
+}
+function calSampler(map,W,H){return(x,y)=>{if(!(x>=1&&y>=1&&x<W-2&&y<H-2))return NaN;const x0=x|0,y0=y|0,fx=x-x0,fy=y-y0,i=y0*W+x0;
+  return map[i]*(1-fx)*(1-fy)+map[i+1]*fx*(1-fy)+map[i+W]*(1-fx)*fy+map[i+W+1]*fx*fy;};}
+/* how well a calibration fits the colours: rings coloured, singles/surround not, red/green alternating right */
+function calScore(M,Hbi){
+  const S=calSampler(M.sat,M.W,M.H),Rd=calSampler(M.red,M.W,M.H);let s=0,n=0;
+  const P=(r,a)=>{const t=a*Math.PI/180;return applyH(Hbi,r*Math.sin(t),r*Math.cos(t));};
+  for(let b=0;b<20;b++)for(const da of[-5,0,5]){const a=b*18+da,sg=b%2?-1:1;
+    for(const[r,w]of[[166,1],[103,1]]){const q=P(r,a),v=S(q[0],q[1]),rv=Rd(q[0],q[1]);if(isNaN(v))continue;s+=w*v+.5*sg*rv;n++;}
+    for(const r of[176,158,111,95]){const q=P(r,a),v=S(q[0],q[1]);if(isNaN(v))continue;s-=v*.5;n+=.5;}}
+  return n?s/n:-1;
+}
+function refineCal2(rgba,W,H,pts,opt){
+  opt=opt||{};
+  const M=opt.maps||calMaps(rgba,W,H),S=calSampler(M.sat,W,H),Rd=calSampler(M.red,W,H),L=calSampler(M.lum,W,H);
+  let Hbi=solveH(CAL_BOARD,pts);if(!Hbi)return{fail:'points'};
+  const B=(r,a)=>{const t=a*Math.PI/180;return[r*Math.sin(t),r*Math.cos(t)];};
+  const score0=calScore(M,Hbi);
+  /* sub-sample position of the extreme of a derivative profile */
+  const peak=(d,k)=>{const a=d[k-1],b=d[k],c=d[k+1],den=a-2*b+c;return den?k+.5*(a-c)/den:k;};
+  let cover=0,nw=0,rms=99,used=0;
+  const win=opt.win||[14,8,5,3,3,3,3,3];
+  for(let pass=0;pass<win.length;pass++){
+    const P=(r,a)=>{const t=a*Math.PI/180;return applyH(Hbi,r*Math.sin(t),r*Math.cos(t));};
+    const obs=[];const sect=new Set();nw=0;const Wn=win[pass];
+    /* 1. ring edges along spokes, by colour. sign: +1 colour starts going outward, -1 colour ends */
+    const EDGES=[[170,-1],[162,1],[107,-1],[99,1],[15.9,0]];
+    for(let a=1;a<360;a+=1.5){
+      if(Math.abs(((a+9)%18)-9)<2.2)continue;
+      const st=.25,r0=60,r1=190,prof=[];
+      for(let r=r0;r<=r1;r+=st){const q=P(r,a);prof.push(S(q[0],q[1]));}
+      if(prof.some(isNaN))continue;
+      /* smooth then derivative per mm */
+      const sm=prof.map((v,k)=>{let s=0,c=0;for(let j=-2;j<=2;j++){const u=prof[k+j];if(u!==undefined){s+=u;c++;}}return s/c;});
+      const d=sm.map((v,k)=>k<2||k>sm.length-3?0:(sm[k+2]-sm[k-2])/(4*st));
+      for(const[R0,sg]of EDGES){if(!sg)continue;
+        let bk=-1,bv=0;
+        for(let k=2;k<d.length-2;k++){const r=r0+k*st;if(Math.abs(r-R0)>Wn)continue;const v=d[k]*sg;if(v>bv&&v>=d[k-1]*sg&&v>=d[k+1]*sg){bv=v;bk=k;}}
+        if(bk<0||bv<.035)continue;
+        /* the coloured band must really be coloured, the other side not */
+        const kIn=Math.round((sg>0?2:-2)/st)+bk,kOut=bk-Math.round((sg>0?2.5:-2.5)/st);
+        const cin=sm[kIn],cout=sm[kOut];if(!(cin>.28&&cin-cout>.12))continue;
+        const rm=r0+peak(d,bk)*st;
+        {const q=P(rm,a);obs.push([0,q[0],q[1],R0]);}if(R0===170)sect.add(Math.floor(((a+9)%360)/18));
+      }
+    }
+    cover=sect.size;
+    /* 2. segment wires: red/green swap in the double and treble, black/cream swap in the singles */
+    if(pass>0){
+      for(let b=0;b<20;b++){const a0=b*18+9;
+        for(const r of[166,103]){const pr=[];for(let da=-6;da<=6;da+=.25){const q=P(r,a0+da);pr.push(Rd(q[0],q[1]));}
+          if(pr.some(isNaN))continue;
+          const sm=pr.map((v,k)=>(pr[Math.max(0,k-1)]+v+pr[Math.min(pr.length-1,k+1)])/3);
+          let best=-1,bv=0;for(let k=1;k<sm.length;k++)if(Math.sign(sm[k])!==Math.sign(sm[k-1])){const v=Math.abs(sm[k]-sm[k-1])+Math.min(Math.abs(sm[Math.max(0,k-6)]),Math.abs(sm[Math.min(sm.length-1,k+5)]));const off=Math.abs(-6+k*.25);if(v>bv&&off<5){bv=v;best=k;}}
+          if(best<0||bv<.4)continue;
+          const f=sm[best-1]/(sm[best-1]-sm[best]),da=-6+(best-1+f)*.25;
+          {const q=P(r,a0+da);obs.push([1,q[0],q[1],a0]);}nw++;}
+      }
+    }
+    for(let b=0;b<20;b++){const a0=b*18+9;
+      for(const r of[40,62,84,122,140,152]){const pr=[];for(let da=-6;da<=6;da+=.25){const q=P(r,a0+da);pr.push(L(q[0],q[1]));}
+        if(pr.some(isNaN))continue;
+        const d=pr.map((v,k)=>k<2||k>pr.length-3?0:Math.abs(pr[k+2]+pr[k+1]-pr[k-1]-pr[k-2]));
+        let bk=-1,bv=0;for(let k=2;k<d.length-2;k++)if(d[k]>bv){bv=d[k];bk=k;}
+        if(bv<70)continue;const da=-6+peak(d,bk)*.25;if(Math.abs(da)>5)continue;
+        {const q=P(r,a0+da);obs.push([1,q[0],q[1],a0]);}nw++;}
+    }
+    if(obs.length<60)return{fail:'too few board edges found ('+obs.length+')'};
+    if(cover<10)return{fail:'double ring only found in '+cover+' of 20 segments'};
+    const Hib0=m3inv(Hbi);if(!Hib0)return{fail:'fit'};
+    /* drop gross outliers, then fit */
+    const F=calFit(obs,Hib0);rms=F.rms;
+    const keep=obs.filter((o,i)=>Math.abs(F.res[i])<=Math.max(1.2,3*F.med));
+    const F2=keep.length>=60?calFit(keep,F.Hib):F;rms=F2.rms;
+    const Hn=m3inv(F2.Hib);if(!Hn)return{fail:'fit'};
+    const s2=keep;
+    const chg=Math.max(...CAL_BOARD.map(([x,y])=>{const a=applyH(Hbi,x,y),b=applyH(Hn,x,y);return Math.hypot(a[0]-b[0],a[1]-b[1]);}));
+    Hbi=Hn;used=s2.length;    if(pass>=3&&chg<.05)break;
+  }
+  const np=CAL_BOARD.map(([x,y])=>applyH(Hbi,x,y));
+  const H0=solveH(pts,CAL_BOARD);
+  const H1=solveH(np,CAL_BOARD),movedEach=pts.map((q,i)=>{const b=applyH(H1,q[0],q[1]);return Math.hypot(b[0]-CAL_BOARD[i][0],b[1]-CAL_BOARD[i][1]);});
+  const moved=Math.max(...movedEach),score1=calScore(M,Hbi);
+  /* the taps say which segment is 20; the fit may only turn the board a few degrees from them */
+  const turn=Math.max(...pts.map((q,i)=>{const b=applyH(H1,q[0],q[1]);const a=Math.atan2(b[0],b[1])*180/Math.PI,a0=Math.atan2(CAL_BOARD[i][0],CAL_BOARD[i][1])*180/Math.PI;return Math.abs(((a-a0)%360+540)%360-180);}));
+  if(turn>15&&!opt.fromSearch)return{fail:'auto-align wanted to turn the board '+turn.toFixed(0)+'°: check you tapped 20, 6, 3 and 11 in that order',turn};
+  if(moved>45&&!opt.fromSearch)return{fail:'auto-align moved a point '+moved.toFixed(0)+' mm: tap the points again',moved};
+  if(cover<16)return{fail:'double ring only found in '+cover+' of 20 segments',cover};
+  if(rms>2)return{fail:'board edges disagree (fit error '+rms.toFixed(1)+' mm)',rms};
+  if(score1<.2)return{fail:'couldn’t lock onto the red and green rings (match '+score1.toFixed(2)+', fit '+rms.toFixed(1)+' mm, ring '+cover+'/20)',score0,score1,rms,cover};
+  if(score1<score0-.01&&!opt.fromSearch)return{fail:'auto-align matched the board worse than your taps',score0,score1};
+  return{pts:np,moved,movedEach,turn,rms,used,cover,wires:nw,score0,score1,why:`fit ${rms.toFixed(2)}mm, ${used} edges, ring in ${cover}/20, ${nw} wires`};
+}
+
+
+
+function fitConic(P){
+  /* least squares for A x² + B xy + C y² + D x + E y = 1 */
+  const M=Array.from({length:5},()=>new Float64Array(6));
+  for(const[x,y]of P){const r=[x*x,x*y,y*y,x,y];for(let i=0;i<5;i++){for(let j=0;j<5;j++)M[i][j]+=r[i]*r[j];M[i][5]+=r[i];}}
+  for(let i=0;i<5;i++){let p=i;for(let r=i+1;r<5;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];
+    if(Math.abs(M[i][i])<1e-12)return null;for(let r=0;r<5;r++)if(r!==i){const f=M[r][i]/M[i][i];for(let c=i;c<6;c++)M[r][c]-=f*M[i][c];}}
+  return M.map((r,i)=>r[5]/r[i]);
+}
+function conicVal(E,x,y){return E[0]*x*x+E[1]*x*y+E[2]*y*y+E[3]*x+E[4]*y;}
+/* one call: find the board in a frame and snap it to the rings and wires */
+
+/* Admin testing: find the board by searching for the position where the red/green rings match the picture best.
+   The old way guessed the centre from the board's outline, which is off on steep side-on views (the bull isn't at the middle of the squashed outline). */
+function calBlur(M,r){
+  const W=M.W,H=M.H,out={W,H,lum:M.lum};
+  for(const key of['sat','red']){
+    const src=M[key],tmp=new Float32Array(W*H),dst=new Float32Array(W*H),n=2*r+1;
+    for(let y=0;y<H;y++){let a=0;const o=y*W;for(let x=-r;x<=r;x++)a+=src[o+Math.min(W-1,Math.max(0,x))];
+      for(let x=0;x<W;x++){tmp[o+x]=a/n;a+=src[o+Math.min(W-1,x+r+1)]-src[o+Math.max(0,x-r)];}}
+    for(let x=0;x<W;x++){let a=0;for(let y=-r;y<=r;y++)a+=tmp[Math.min(H-1,Math.max(0,y))*W+x];
+      for(let y=0;y<H;y++){dst[y*W+x]=a/n;a+=tmp[Math.min(H-1,y+r+1)*W+x]-tmp[Math.max(0,y-r)*W+x];}}
+    out[key]=dst;}
+  return out;
+}
+function autoFindBoard(frame){
+  const W0=frame.width,H0=frame.height,k=Math.min(1,360/Math.max(W0,H0)),w=Math.round(W0*k),h=Math.round(H0*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(frame,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,G=new Uint8Array(w*h);let sx=0,sy=0,n=0;
+  for(let i=0,j=0;i<w*h;i++,j+=4){const r=d[j],g=d[j+1],b=d[j+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    if(g===mx&&g>r*1.22&&g>b*1.05&&(mx-mn)/(mx+20)>.28&&mx>45){G[i]=1;sx+=i%w;sy+=i/w|0;n++;}}
+  if(n<w*h*.002)return{fail:'Can’t see the board’s green segments. Move closer or add light.'};
+  /* join each board’s green segments into one blob (dilate), then keep the blob with the most green:
+     that ignores a second board on a screen, green walls and so on */
+  const R=Math.max(4,Math.round(Math.max(w,h)*.035)),I=new Int32Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let xx=0;xx<w;xx++){row+=G[y*w+xx];I[(y+1)*(w+1)+xx+1]=I[y*(w+1)+xx+1]+row;}}
+  const box=(x0,y0,x1,y1)=>{x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(w,x1);y1=Math.min(h,y1);return I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0];};
+  const Dm=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(box(xx-R,y-R,xx+R+1,y+R+1)>0)Dm[y*w+xx]=1;
+  const lab=new Int32Array(w*h).fill(-1);let best=-1,bestG=0;const comps=[];
+  for(let i=0;i<w*h;i++){if(!Dm[i]||lab[i]>=0)continue;const id=comps.length,st=[i];lab[i]=id;let g=0,ax=0,ay=0;
+    while(st.length){const q=st.pop();if(G[q]){g++;ax+=q%w;ay+=q/w|0;}const qx=q%w,qy=q/w|0;
+      if(qx>0&&Dm[q-1]&&lab[q-1]<0){lab[q-1]=id;st.push(q-1);}if(qx<w-1&&Dm[q+1]&&lab[q+1]<0){lab[q+1]=id;st.push(q+1);}
+      if(qy>0&&Dm[q-w]&&lab[q-w]<0){lab[q-w]=id;st.push(q-w);}if(qy<h-1&&Dm[q+w]&&lab[q+w]<0){lab[q+w]=id;st.push(q+w);}}
+    comps.push([g,ax,ay]);if(g>bestG){bestG=g;best=id;}}
+  for(let i=0;i<w*h;i++)if(G[i]&&lab[i]!==best)G[i]=0;
+  n=bestG;let cx=comps[best][1]/n,cy=comps[best][2]/n;const lim=Math.max(w,h);
+  const RAYS=180,edge=[];
+  for(let t=0;t<RAYS;t++){const a=t/RAYS*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a);let far=0,gap=0,seen=0;
+    for(let r=2;r<Math.max(w,h);r+=.7){const px=Math.round(cx+dx*r),py=Math.round(cy+dy*r);if(px<0||py<0||px>=w||py>=h)break;
+      if(G[py*w+px]){far=r;seen++;gap=0;}}
+    if(far>0)edge.push([cx+dx*far,cy+dy*far,far,a]);}
+  if(edge.length<20)return{fail:'Only part of the board is in view.'};
+  /* keep the outer group: rays that end in a double (not a treble or the bull) */
+  const fs=edge.map(e=>e[2]).sort((a,b)=>a-b),top=fs[Math.floor(fs.length*.85)];
+  let pts=edge.filter(e=>e[2]>top*.8);
+  let E=null;
+  for(let pass=0;pass<3;pass++){
+    E=fitConic(pts.map(p=>[p[0]-cx,p[1]-cy]));if(!E)return{fail:'Couldn’t fit the board outline.'};
+    const res=pts.map(p=>Math.abs(conicVal(E,p[0]-cx,p[1]-cy)-1));const md=res.slice().sort((a,b)=>a-b)[Math.floor(res.length*.5)];
+    pts=pts.filter((p,i)=>res[i]<=Math.max(.04,md*3));if(pts.length<12)return{fail:'The board outline is unclear.'};
+  }
+  /* centre of the ellipse */
+  const[A,B,C,D,Ee]=E,den=4*A*C-B*B;if(den<=0)return{fail:'That doesn’t look like a dartboard.'};
+  const ex=(B*Ee-2*C*D)/den,ey=(B*D-2*A*Ee)/den;
+  const along=(dx,dy)=>{/* point on the conic from the centre in direction (dx,dy) */
+    const qa=A*dx*dx+B*dx*dy+C*dy*dy,qb=2*A*ex*dx+B*(ex*dy+ey*dx)+2*C*ey*dy+D*dx+Ee*dy,qc=A*ex*ex+B*ex*ey+C*ey*ey+D*ex+Ee*ey-1;
+    const disc=qb*qb-4*qa*qc;if(disc<0||!qa)return null;const t=(-qb+Math.sqrt(disc))/(2*qa);return[(cx+ex+dx*t)/k,(cy+ey+dy*t)/k];};
+  const quad=[along(0,-1),along(1,0),along(0,1),along(-1,0)];
+  if(quad.some(q=>!q))return{fail:'Couldn’t read the board outline.'};
+  const rx=Math.hypot(quad[1][0]-quad[3][0],quad[1][1]-quad[3][1])/2,ry=Math.hypot(quad[0][0]-quad[2][0],quad[0][1]-quad[2][1])/2;
+  if(Math.min(rx,ry)<Math.min(W0,H0)*.12)return{fail:'The board is too small in the picture. Move the phone closer.'};
+  return{pts:quad,center:[(cx+ex)/k,(cy+ey)/k],rx,ry,used:pts.length};
+}
+function calSearch(M,pts0){
+  let seed=12345;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;},gau=()=>{let a=0;for(let i=0;i<4;i++)a+=rnd();return(a-2)*1.7;};
+  const sc=(Mm,p)=>{const H=solveH(CAL_BOARD,p);return H?calScore(Mm,H):-9;};
+  const move=(p,st)=>{
+    const q=p.map(a=>a.slice()),t=rnd();
+    if(t<.35){const i=(rnd()*4)|0;q[i][0]+=gau()*st;q[i][1]+=gau()*st;}
+    else if(t<.6){const dx=gau()*st,dy=gau()*st;for(const a of q){a[0]+=dx;a[1]+=dy;}}
+    else if(t<.8){const f=1+gau()*st*.004,cx=(q[0][0]+q[2][0])/2,cy=(q[0][1]+q[2][1])/2;for(const a of q){a[0]=cx+(a[0]-cx)*f;a[1]=cy+(a[1]-cy)*f;}}
+    else{const i=(rnd()*4)|0,j=(i+2)%4;const dx=gau()*st,dy=gau()*st;q[i][0]+=dx;q[i][1]+=dy;q[j][0]-=dx*.5;q[j][1]-=dy*.5;}
+    return q;};
+  const climb=(Mm,p,s0,s1,its)=>{let b=p,bs=sc(Mm,b),st=s0;const k=Math.pow(s1/s0,1/its);for(let i=0;i<its;i++){const q=move(b,st),v=sc(Mm,q);if(v>bs){b=q;bs=v;}st*=k;}return{p:b,s:bs};};
+  /* steady refinement: nudge each coordinate, and the whole shape, both ways; keep what improves; halve the step when nothing does */
+  const pattern=(Mm,p,s0,s1)=>{let b=p.map(a=>a.slice()),bs=sc(Mm,b),st=s0,rounds=0;
+    while(st>s1&&rounds<160){rounds++;let imp=false;
+      const tryq=q=>{const v=sc(Mm,q);if(v>bs+1e-5){b=q;bs=v;imp=true;}};
+      for(let i=0;i<4;i++)for(let c=0;c<2;c++)for(const d of[-1,1]){const q=b.map(a=>a.slice());q[i][c]+=d*st;tryq(q);}
+      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){tryq(b.map(a=>[a[0]+dx*st,a[1]+dy*st]));}
+      {const cx=(b[0][0]+b[2][0])/2,cy=(b[0][1]+b[2][1])/2;for(const f of[1+st*.006,1-st*.006])tryq(b.map(a=>[cx+(a[0]-cx)*f,cy+(a[1]-cy)*f]));}
+      for(let i=0;i<4;i++)for(const d of[-1,1]){const j=(i+2)%4,q=b.map(a=>a.slice());q[i][0]+=d*st;q[i][1]+=d*st*.5;q[j][0]-=d*st*.5;q[j][1]-=d*st*.25;tryq(q);}
+      if(!imp)st*=.5;}
+    return{p:b,s:bs};};
+  const W=M.W,Hh=M.H;
+  const M1=calBlur(M,Math.max(6,Math.round(W/40))),M2=calBlur(M,Math.max(3,Math.round(W/100)));
+  /* 1. wide sweep over the picture: centre, size, squash, turn */
+  const grid=[];
+  for(let cy=.25;cy<=.76;cy+=.065)for(let cx=.25;cx<=.76;cx+=.065)for(const ra of[.22,.27,.32,.37,.42,.47,.52])for(const asp of[.55,.7,.85,1,1.15,1.3,1.5,1.7])for(const ph of[-20,0,20]){
+    const A=ra*W,B=A*asp,t=ph*Math.PI/180,c=Math.cos(t),sn=Math.sin(t),C=[cx*W,cy*Hh],rot=(x,y)=>[C[0]+x*c-y*sn,C[1]+x*sn+y*c];
+    const p=[rot(0,-B*1.15),rot(A,0),rot(0,B*1.15),rot(-A,0)];grid.push({p,s:sc(M1,p),c:C});}
+  grid.sort((u,v)=>v.s-u.s);
+  const starts=[pts0.map(a=>a.slice())],seen=[];
+  for(const g of grid){if(starts.length>=(window.__NS||18))break;if(seen.some(q=>Math.hypot(q[0]-g.c[0],q[1]-g.c[1])<W*.06))continue;seen.push(g.c);starts.push(g.p);}
+  /* 2. coarse to fine: heavy blur, light blur, then the picture itself */
+  const res=[];
+  for(const st of starts){let r=climb(M1,st,W/14,W/90,220);r=pattern(M1,r.p,W/60,1);r=climb(M2,r.p,W/60,.8,120);r=pattern(M2,r.p,W/120,.3);res.push(r);}
+  res.sort((u,v)=>v.s-u.s);
+  const out=[];
+  for(const r of res){if(out.length>=5)break;const c=[(r.p[0][0]+r.p[2][0])/2,(r.p[0][1]+r.p[2][1])/2];
+    if(out.some(o=>Math.hypot(o.c[0]-c[0],o.c[1]-c[1])<W*.04))continue;
+    let fin=climb(M,r.p,2.5,.2,120);fin=pattern(M,fin.p,1.5,.05);out.push({pts:fin.p,score:fin.s,coarse:r.s,c});}
+  return out;
+}
+function autoCalibrate(frame){
+  const f=autoFindBoard(frame);if(!f.pts&&!window.DAS_TEST)return{ok:false,fail:f.fail};
+  const W=frame.width,H=frame.height,k=Math.min(1,640/W),w=Math.round(W*k),h=Math.round(H*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(frame,0,0,w,h);
+  const idata=x.getImageData(0,0,w,h).data,px0=f.pts?f.pts.map(([u,v])=>[u*k,v*k]):[[w*.5,h*.3],[w*.8,h*.5],[w*.5,h*.7],[w*.2,h*.5]];
+  let r=null,srch=null;
+  if(window.DAS_TEST){
+    try{const M0=calMaps(idata,w,h);let bestS=-9;
+      for(const cand of calSearch(M0,px0)){
+        /* the board's 20 must point roughly up the picture (a wrong turn of a multiple of 36 looks the same in colour) */
+        {const Hb=solveH(CAL_BOARD,cand.pts);if(!Hb)continue;const bl=applyH(Hb,0,0),t20=applyH(Hb,0,170),ang=Math.atan2(t20[0]-bl[0],-(t20[1]-bl[1]))*180/Math.PI;if(Math.abs(ang)>50)continue;}
+        const r2=refineCal2(idata,w,h,cand.pts,{maps:M0,fromSearch:1});
+        if(r2&&r2.pts&&r2.score1>bestS){bestS=r2.score1;r=r2;srch=cand;}
+        else if(!srch&&r2&&r2.fail)srch={score:cand.score,fail:r2.fail};}
+    }catch(e){logErr('calsearch',e);}
+  }
+  if(!r||!r.pts)r=refineCal2(idata,w,h,px0);
+  if(r&&r.pts&&srch)r.srch=+srch.score.toFixed(2);
+  if(!r||!r.pts)return{ok:false,fail:r&&r.fail?'Found the board but couldn’t line up the wires ('+r.fail+')':(f.fail||'Couldn’t line up the wires'),rough:f.pts||px0.map(([u,v])=>[u/k,v/k])};
+  const good=r.rms<=3.2&&(r.cover==null||r.cover>=12);
+  return{ok:good,pts:r.pts.map(([u,v])=>[u/k,v/k]),rough:f.pts,auto:r,fail:good?null:`Board found, but the line-up is only within ${r.rms.toFixed(1)} mm`};
+}
+</script>
+<script>/* ===== DAS Capture Lab: one fixed phone, one locked calibration, every throw recorded ===== */
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function logErr(w,e){try{console.warn(w,e);}catch(x){}}
+const SUPA_URL='https://ofndlkoqyhthvakkqelk.supabase.co',SUPA_KEY='sb_publishable_AEYWkjrYMQlW2zPrR176oA_gHnxDTeI';
+const POS=[['right','Right of the board'],['left','Left of the board'],['k20','Kit: on the ring at 20 (top)'],['k15','Kit: on the ring at 15'],['k16','Kit: on the ring at 16'],['front','Straight on'],['below','Below the board'],['other','Other']];
+const TGT=['T20','T19','T3','T11','T6','D16','D8','Bull','Anywhere'];
+const L={step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
+  pts:null,auto:null,cand:null,Hbi:null,Hib:null,mask:null,maskCount:0,minPx:8,T:16,ref:null,refFull:null,empty:null,prevG:null,still:0,
+  cur:[],rows:[],stats:{n:0,right:0,fixed:0,phantom:0,unseen:0},msg:'',status:'',sheet:null,tapMode:false,taps:[],timer:null,sess:Date.now().toString(36),sb:null,user:null,isAdmin:false,q:[],busy:false};
+window.DAS_TEST=true;
+const SRC=()=>window.__labSrc||L.video;
+const dim=()=>{const e=SRC();return[e.videoWidth||e.width,e.videoHeight||e.height];};
+/* ---------- login / upload ---------- */
+async function initCloud(){
+  try{
+    if(!window.supabase)return;
+    L.sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+    const{data}=await L.sb.auth.getSession();L.user=data&&data.session?data.session.user:null;
+    if(L.user){const r=await L.sb.from('admins').select('user_id').eq('user_id',L.user.id).maybeSingle();L.isAdmin=!!r.data;}
+    render();flushQ();
+  }catch(e){logErr('cloud',e);}
+}
+async function signIn(){
+  const em=$('#lem').value.trim(),pw=$('#lpw').value;if(!em||!pw||!L.sb)return;
+  L.msg='Signing in…';render();
+  const{error}=await L.sb.auth.signInWithPassword({email:em,password:pw});
+  if(error){L.msg=error.message;render();return;}
+  L.msg='';await initCloud();
+}
+const dbp=new Promise(res=>{try{const r=indexedDB.open('das-lab',1);r.onupgradeneeded=()=>r.result.createObjectStore('rows',{keyPath:'k',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});
+async function dbAdd(row){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite');t.objectStore('rows').add({row,up:0,at:Date.now()});t.oncomplete=()=>r();t.onerror=()=>r();});}
+async function dbAll(){const db=await dbp;if(!db)return[];return new Promise(r=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([]);});}
+async function dbMark(k){const db=await dbp;if(!db)return;return new Promise(r=>{const t=db.transaction('rows','readwrite'),o=t.objectStore('rows'),g=o.get(k);g.onsuccess=()=>{if(g.result){g.result.up=1;o.put(g.result);}};t.oncomplete=()=>r();t.onerror=()=>r();});}
+async function flushQ(){
+  if(!L.sb||!L.user||!L.isAdmin||L.busyUp)return;L.busyUp=true;
+  try{const all=(await dbAll()).filter(r=>!r.up);let n=0;
+    for(const it of all.slice(0,40)){
+      const row=it.row,rec={kind:row.kind||'test',reason:row.reason.slice(0,590),amount_mm:row.amount||null,data:row.data,img:row.img&&row.img.length<118000?row.img:null,user_id:L.user.id,device_id:row.dev};
+      const{error}=await L.sb.from('cal_log').insert(rec);if(error){L.msg='Upload: '+error.message;break;}
+      await dbMark(it.k);n++;}
+    const left=(await dbAll()).filter(r=>!r.up).length;L.pending=left;if(n&&left)setTimeout(()=>{L.busyUp=false;flushQ();},200);
+  }catch(e){logErr('flush',e);}
+  L.busyUp=false;render();
+}
+const devId=()=>{let d=localStorage.getItem('lab-dev');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('lab-dev',d);}return d;};
+async function exportAll(){
+  const all=await dbAll(),blob=new Blob([JSON.stringify(all.map(r=>r.row))],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='das-lab-'+L.sess+'.json';document.body.appendChild(a);a.click();a.remove();
+}
+/* ---------- camera ---------- */
+async function openCamera(){
+  L.msg='';render();
+  try{
+    const portrait=innerHeight>innerWidth*1.1;
+    let st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    L.stream=st;L.video.srcObject=st;await L.video.play().catch(()=>{});
+    await new Promise(r=>{if(L.video.videoWidth)r();else L.video.onloadedmetadata=r;});
+    if(portrait&&L.video.videoWidth>L.video.videoHeight*1.1&&!L.flipTried){
+      L.flipTried=true;st.getTracks().forEach(t=>t.stop());
+      st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1080},height:{ideal:1920}},audio:false});
+      L.stream=st;L.video.srcObject=st;await L.video.play().catch(()=>{});
+      await new Promise(r=>{if(L.video.videoWidth)r();else L.video.onloadedmetadata=r;});
+    }
+    L.zcap=null;L.zoom=1;
+    try{const tr=st.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.zoom&&cap.zoom.max>1.05)L.zcap={min:cap.zoom.min||1,max:cap.zoom.max,step:cap.zoom.step||.1};}catch(e){}
+    try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}
+    L.step='cam';render();
+  }catch(e){L.msg='Camera: '+(e&&e.message||e);render();}
+}
+async function setZoom(z){
+  const tr=L.stream&&L.stream.getVideoTracks()[0],c=L.zcap;if(!tr||!c)return;
+  z=Math.min(c.max,Math.max(c.min,z));
+  try{await tr.applyConstraints({advanced:[{zoom:z}]});L.zoom=z;}catch(e){L.msg='This camera would not zoom';}
+  L.pts=null;L.step='cam';render();
+}
+async function lockFocus(){
+  /* hold focus and exposure where they are, so the picture does not drift between throws */
+  try{const tr=L.stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};const adv={};
+    if(cap.focusMode&&cap.focusMode.includes('manual')&&cap.focusDistance){const st=tr.getSettings();if(st.focusDistance!=null){adv.focusMode='manual';adv.focusDistance=st.focusDistance;}}
+    if(cap.exposureMode&&cap.exposureMode.includes('manual')&&L.keepExposure){adv.exposureMode='manual';}
+    if(Object.keys(adv).length)await tr.applyConstraints({advanced:[adv]});}catch(e){}
+}
+/* ---------- calibration (once, then locked) ---------- */
+function fullFrame(){const[W,H]=dim(),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(SRC(),0,0,W,H);return c;}
+function runCal(){
+  L.msg='Lining up the board…';L.step='calwork';render();
+  setTimeout(()=>{
+    try{
+      const fr=fullFrame();L.W=fr.width;L.H=fr.height;L.calFrame=fr;
+      let a;
+      if(L.taps&&L.taps.length===4){
+        const k=Math.min(1,640/fr.width),w=Math.round(fr.width*k),h=Math.round(fr.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fr,0,0,w,h);
+        const r=refineCal2(x.getImageData(0,0,w,h).data,w,h,L.taps.map(([u,v])=>[u*k,v*k]));
+        a=r&&r.pts?{ok:r.rms<=3.2&&(r.cover==null||r.cover>=12),pts:r.pts.map(([u,v])=>[u/k,v/k]),auto:r,fail:null}:{ok:false,fail:r&&r.fail||'could not line up the wires'};
+        L.taps=[];
+      }else a=autoCalibrate(fr);
+      if(!a.pts){L.msg='Could not line up the board: '+(a.fail||'unknown')+'. Check the whole board is in view and lit, or tap the 4 points by hand.';L.step='cam';render();return;}
+      L.cand=a;L.msg='';L.step='calok';render();
+    }catch(e){logErr('cal',e);L.msg='Calibration error: '+(e&&e.message||e);L.step='cam';render();}
+  },60);
+}
+function lockCal(){
+  const a=L.cand,pts=a.pts;L.pts=pts;L.auto=a.auto||null;
+  L.Hib=solveH(pts,CAL_BOARD);L.Hbi=solveH(CAL_BOARD,pts);CV.Hib=L.Hib;
+  L.s=Math.min(1,640/L.W);CV.s=L.s;L.PW=Math.round(L.W*L.s);L.PH=Math.round(L.H*L.s);
+  L.proc=document.createElement('canvas');L.proc.width=L.PW;L.proc.height=L.PH;L.pctx=L.proc.getContext('2d',{willReadFrequently:true});
+  const m=new Uint8Array(L.PW*L.PH);let c=0;
+  for(let y=0;y<L.PH;y++)for(let x=0;x<L.PW;x++){const b=applyH(L.Hib,(x+.5)/L.s,(y+.5)/L.s);if(Math.hypot(b[0],b[1])<235){m[y*L.PW+x]=1;c++;}}
+  L.mask=m;L.maskCount=c;
+  const q0=applyH(L.Hbi,0,0),q1=applyH(L.Hbi,0,170);L.rpx=Math.hypot(q1[0]-q0[0],q1[1]-q0[1])*L.s;L.mergeR=L.rpx*.6;L.minPx=Math.max(8,20*(L.rpx/100)**2);
+  L.calAt=Date.now();L.calStamp={pts:pts.map(p=>p.map(v=>+v.toFixed(1))),W:L.W,H:L.H,rms:a.auto&&a.auto.rms!=null?+a.auto.rms.toFixed(2):null,cover:a.auto&&a.auto.cover,zoom:L.zoom,at:new Date().toISOString()};
+  L.empty=L.ref=grab();L.refFull=fullFrame();L.prevG=null;L.still=0;L.cur=[];L.step='throw';L.status='Board locked. Throw.';
+  lockFocus();if(L.timer)clearInterval(L.timer);L.timer=setInterval(tick,80);render();
+}
+/* ---------- detection: empty board vs board after the throw, nothing else ---------- */
+function grab(){
+  const{PW,PH}=L;L.pctx.drawImage(SRC(),0,0,PW,PH);
+  const d=L.pctx.getImageData(0,0,PW,PH).data,n=PW*PH,g=new Float32Array(n),t=new Float32Array(n),o=new Uint8ClampedArray(n);
+  for(let i=0,j=0;i<n;i++,j+=4)g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;t[i]=((x?g[i-1]:g[i])+g[i]+(x<PW-1?g[i+1]:g[i]))/3;}
+  for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=y*PW+x;o[i]=((y?t[i-PW]:t[i])+t[i]+(y<PH-1?t[i+PW]:t[i]))/3;}
+  return o;
+}
+function medOff(a,b,m){const h=new Int32Array(511);let n=0;for(let i=0;i<a.length;i+=7)if(m[i]){h[a[i]-b[i]+255]++;n++;}let acc=0;for(let k=0;k<511;k++){acc+=h[k];if(acc*2>=n)return k-255;}return 0;}
+function diff(g,ref){const n=g.length,D=new Uint8Array(n),m=L.mask,o=medOff(g,ref,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-ref[i]-o)>L.T){D[i]=1;c++;}return{D,c};}
+function tick(){
+  if(L.step!=='throw'||L.busy||L.sheet)return;
+  const g=grab();if(!L.prevG){L.prevG=g;return;}
+  const dc=diff(g,L.prevG).c;L.prevG=g;
+  if(dc>L.minPx*.6){L.still=0;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
+  L.still++;if(L.still===6)settled(g);
+}
+function setRef(g){L.ref=g;L.refFull=L.nowFull||fullFrame();L.nowFull=null;}
+function settled(g){
+  L.nowFull=fullFrame();
+  const{D,c}=diff(g,L.ref),minPx=L.minPx;
+  /* all darts pulled: the board looks like the empty board again */
+  if(L.cur.length&&diff(g,L.empty).c<minPx){endVisit();L.empty=g;setRef(g);L.status='Ready. Throw.';render();return;}
+  if(c<minPx){setRef(g);if(!L.cur.length)L.empty=g;if(!L.cur.length)L.status='Ready. Throw.';checkMove(g);render();return;}
+  if(c>L.maskCount*.06){L.handSince=L.handSince||Date.now();if(Date.now()-L.handSince>8000){setRef(g);L.handSince=0;}L.status=L.cur.length?'Take the darts out':'Hand on the board…';render();return;}
+  L.handSince=0;
+  if(L.cur.length>=3){setRef(g);L.status='Take the darts out';render();return;}
+  let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
+  const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);
+  const det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
+  const preFull=L.refFull,nowFull=L.nowFull;
+  setRef(g);
+  if(!det){L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
+  det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
+  const sc=scoreAt(det.bx,det.by),mm=L.rpx?170/L.rpx:null;
+  const d={s:sc.s,m:sc.m,read:{s:sc.s,m:sc.m},bx:det.bx,by:det.by,vx:det.vx,vy:det.vy,
+    ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:mm&&det.len?+(det.len*mm).toFixed(1):null,area:mm&&det.area?+(det.area*mm*mm).toFixed(0):null,
+    fixed:false,phantom:false,unseen:false,t:Date.now(),imgs:null};
+  try{d.imgs=cropPair(preFull,nowFull,det.vx,det.vy);}catch(e){logErr('crop',e);}
+  try{d.ov=overview(nowFull);}catch(e){}
+  L.cur.push(d);L.status=L.cur.length>=3?'Take the darts out':'Read. Throw the next.';
+  try{ding();}catch(e){}
+  render();
+}
+function checkMove(g){
+  /* only a warning: never moves the board by itself */
+  try{if(L.cur.length||!L.baseG)return;const r=estShift(g,L.baseG,L.PW,L.PH,L.mask);
+    if(r&&r.gain>.25){const px=Math.hypot(r.dx||0,r.dy||0),mm=px/(L.rpx/170);L.shift=+mm.toFixed(2);L.moved=mm>1.5;}}catch(e){}
+}
+/* ---------- pictures kept with every throw ---------- */
+function cropPair(pre,now,vx,vy){
+  const mm=170/(L.rpx/L.s),side=Math.round(70/mm);   /* 70 mm square around the tip, in full-size pixels */
+  const x0=Math.max(0,Math.min(L.W-side,Math.round(vx-side/2))),y0=Math.max(0,Math.min(L.H-side,Math.round(vy-side/2))),out=Math.min(384,side);
+  const one=src=>{const c=document.createElement('canvas');c.width=c.height=out;c.getContext('2d').drawImage(src,x0,y0,side,side,0,0,out,out);return c.toDataURL('image/jpeg',.78);};
+  return{pre:one(pre),post:one(now),box:[x0,y0,side],ppm:+(side/70).toFixed(2)};
+}
+function overview(now){const k=640/L.W,c=document.createElement('canvas');c.width=640;c.height=Math.round(L.H*k);c.getContext('2d').drawImage(now,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.55);}
+L.handSince=0;let AC=null;function ding(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.18,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.25);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.26);}
+/* ---------- visits and rows ---------- */
+const lab=d=>d.phantom?'Not a dart':d.m===0?'Miss':d.s===25?(d.m===2?'Bull':'25'):(d.m===3?'T':d.m===2?'D':'')+d.s;
+function endVisit(){
+  const cur=L.cur;L.cur=[];
+  cur.forEach((d,i)=>{
+    if(d.phantom){L.stats.phantom++;} else {L.stats.n++;if(d.fixed)L.stats.fixed++;else L.stats.right++;if(d.unseen)L.stats.unseen++;}
+    const same=d.read&&d.s===d.read.s&&d.m===d.read.m;
+    const row={kind:'test',dev:devId(),amount:d.fixed&&d.read&&d.bx!=null?null:null,
+      reason:`Lab dart: read ${d.read?lab({s:d.read.s,m:d.read.m}):'none'}, answer ${lab(d)}${d.phantom?' (not a dart)':d.unseen?' (not seen)':same?'':' (corrected)'}. ${POS.find(p=>p[0]===L.pos)[1]}, aim ${L.tgt}, zoom ${L.zoom.toFixed?L.zoom.toFixed(1):L.zoom}x`,
+      img:d.imgs?d.imgs.post:null,
+      data:{lab:1,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
+        read:d.read||null,answer:{s:d.s,m:d.m},fixed:!!d.fixed,phantom:!!d.phantom,unseen:!!d.unseen,
+        tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
+        len:d.len,area:d.area,box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
+    L.rows.push(row);dbAdd(row);
+  });
+  flushQ();
+}
+function finish(){
+  if(L.cur.length)endVisit();
+  const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;
+  const row={kind:'fusion',dev:devId(),reason:`Lab session: ${POS.find(p=>p[0]===L.pos)[1]}, ${st.n} darts, ${st.fixed} corrected (${pct}% right), ${st.phantom} not-darts, ${st.unseen} not seen, zoom ${L.zoom}x`,
+    data:{lab:1,sess:L.sess,summary:{...st,pct},pos:L.pos,zoom:L.zoom,cal:L.calStamp}};
+  dbAdd(row).then(flushQ);L.sessDone=true;render();
+}
+/* ---------- fix sheet ---------- */
+function openSheet(i){L.sheet={i,mult:3};render();}
+function applyFix(s,m){const d=L.cur[L.sheet.i];if(!d)return;d.s=s;d.m=m;d.phantom=false;d.fixed=!(d.read&&d.read.s===s&&d.read.m===m);L.sheet=null;render();}
+function notDart(){const d=L.cur[L.sheet.i];if(d){d.phantom=true;d.fixed=true;}L.sheet=null;render();}
+function addUnseen(){if(L.cur.length>=3)return;L.cur.push({s:0,m:0,read:null,bx:null,by:null,fixed:true,phantom:false,unseen:true,t:Date.now(),imgs:null});L.sheet={i:L.cur.length-1,mult:1};render();}
+/* ---------- overlay ---------- */
+function drawOverlay(){
+  const cv=$('#ov');if(!cv)return;const W=L.W||dim()[0],H=L.H||dim()[1];if(!W)return;cv.width=W;cv.height=H;const x=cv.getContext('2d');x.clearRect(0,0,W,H);
+  const lw=Math.max(2,W/400);
+  const wires=(Hb,col)=>{x.strokeStyle=col;x.lineWidth=lw;
+    for(const r of[170,162,107,99,15.9,6.35]){x.beginPath();for(let a=0;a<=360;a+=3){const t=a*Math.PI/180,q=applyH(Hb,r*Math.sin(t),r*Math.cos(t));a?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);}x.stroke();}
+    x.lineWidth=lw*.6;for(let b=0;b<20;b++){const t=(b*18+9)*Math.PI/180,p=applyH(Hb,15.9*Math.sin(t),15.9*Math.cos(t)),q=applyH(Hb,170*Math.sin(t),170*Math.cos(t));x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(q[0],q[1]);x.stroke();}};
+  if(L.step==='calok'&&L.cand){const Hb=solveH(CAL_BOARD,L.cand.pts);if(Hb)wires(Hb,'rgba(25,211,197,.95)');}
+  if(L.step==='throw'&&L.Hbi){wires(L.Hbi,'rgba(25,211,197,.35)');
+    L.cur.forEach((d,i)=>{if(d.vx==null||d.phantom)return;const r=W/60;x.strokeStyle='#ffd23f';x.fillStyle='#ffd23f';x.lineWidth=lw*1.3;x.beginPath();x.arc(d.vx,d.vy,r,0,7);x.stroke();x.beginPath();x.moveTo(d.vx-r*1.6,d.vy);x.lineTo(d.vx+r*1.6,d.vy);x.moveTo(d.vx,d.vy-r*1.6);x.lineTo(d.vx,d.vy+r*1.6);x.stroke();x.font=`bold ${r*1.6}px sans-serif`;x.fillText(String(i+1),d.vx+r*1.2,d.vy-r*1.2);});}
+  if(L.tapMode){x.fillStyle='#ffd23f';L.taps.forEach(([u,v],i)=>{x.beginPath();x.arc(u,v,W/90,0,7);x.fill();});}
+}
+/* ---------- view ---------- */
+const KEYS=[...Array(20)].map((_,i)=>i+1);
+function panel(){
+  const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0,pl=POS.find(p=>p[0]===L.pos)[1];
+  if(L.step==='start')return `<div class="card"><h3>Set up</h3><label>Phone position<select id="spos">${POS.map(p=>`<option value="${p[0]}" ${p[0]===L.pos?'selected':''}>${p[1]}</option>`).join('')}</select></label>
+    <label>Aim at<select id="stgt">${TGT.map(t=>`<option ${t===L.tgt?'selected':''}>${t}</option>`).join('')}</select></label>
+    <p class="note">Fixed phone, board clear of darts, whole board in view. Zoom in as far as the whole board still fits.</p>
+    <button class="go" data-a="cam">Open the camera</button>
+    ${L.user?`<p class="note">Signed in${L.isAdmin?' as admin: every throw uploads.':' but not an admin: data stays on this phone.'}</p>`:`<div class="login"><p class="note">Sign in to upload (admin only). Without it, data stays on this phone.</p><input id="lem" type="email" placeholder="Email" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"><button data-a="login">Sign in</button></div>`}</div>`;
+  if(L.step==='cam')return `<div class="card"><h3>1. Frame the board</h3>${L.zcap?`<div class="zr"><button data-a="zout">−</button><b>${(+L.zoom).toFixed(1)}×</b><button data-a="zin">+</button></div>`:'<p class="note">This phone has no web zoom. Move it back or forward instead.</p>'}
+    <p class="note">The whole board, out to the outer edge of the doubles, clear of darts and lit evenly. Keep the phone still from here on.</p>
+    <button class="go" data-a="cal">Line up the board</button><button class="ghost" data-a="tap">${L.tapMode?'Cancel tapping':'Tap the 4 points by hand'}</button>
+    ${L.tapMode?`<p class="note">Tap: ${['top of the double ring at 20','double ring at 6 (right)','double ring at 3 (bottom)','double ring at 11 (left)'][L.taps.length]||'done'} (${L.taps.length}/4)</p>`:''}</div>`;
+  if(L.step==='calwork')return `<div class="card"><h3>Lining up…</h3><p class="note">${esc(L.msg)}</p></div>`;
+  if(L.step==='calok'){const a=L.cand.auto;return `<div class="card"><h3>2. Check the line-up</h3>
+    <p class="note">${a&&a.rms!=null?`Fit within about <b>${a.rms.toFixed(1)} mm</b>, found in ${a.cover}/20 segments. `:''}${L.cand.ok?'Looks good.':'<b>The fit is loose. Try again or tap the points.</b>'} The teal lines should sit on the wires of the real board.</p>
+    <button class="go" data-a="lock">The lines sit on the wires: lock it</button><button class="ghost" data-a="cal">Try again</button></div>`;}
+  if(L.step==='throw'){
+    const boxes=[0,1,2].map(i=>{const d=L.cur[i];return d?`<button class="db ${d.fixed?'fx':''} ${d.unseen?'un':''} ${d.phantom?'ph':''}" data-a="fix" data-v="${i}"><small>Dart ${i+1}${d.unseen?' · not seen':d.fixed?' · changed':''}</small><b>${lab(d)}</b></button>`:`<div class="db empty"><small>Dart ${i+1}</small><b>–</b></div>`;}).join('');
+    return `<div class="card thr"><div class="aim"><span>Aim</span><b>${esc(L.tgt)}</b><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
+      <div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
+      <div class="boxes">${boxes}</div>
+      <div class="btns"><button data-a="unseen" ${L.cur.length>=3?'disabled':''}>Dart not shown? Add</button><button data-a="pull">Darts are out</button></div>
+      <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${st.unseen}</b><small>not seen</small></div></div>
+      <div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="chk">Check alignment</button></div>
+      <div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="go" data-a="finish">Finish session</button></div>
+      ${L.pending?`<p class="note">${L.pending} throws waiting to upload${L.user&&L.isAdmin?'':' (sign in as admin)'}. <button class="lnk" data-a="export">Export file</button></p>`:''}${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</div>`;}
+  return '';
+}
+function sheet(){
+  if(!L.sheet)return '';const m=L.sheet.mult;
+  return `<div class="sheet"><div class="sc"><div class="mt">${[[1,'Single'],[2,'Double'],[3,'Treble']].map(([v,t])=>`<button class="${m===v?'on':''}" data-a="mult" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="kg">${KEYS.map(n=>`<button data-a="key" data-v="${n}">${n}</button>`).join('')}<button data-a="key" data-v="25">${m===2?'Bull':'25'}</button><button data-a="key" data-v="0">Miss</button></div>
+    <div class="btns"><button class="ghost" data-a="notdart">Not a dart</button><button class="ghost" data-a="sheetx">Cancel</button></div></div></div>`;
+}
+function render(){
+  const root=$('#ui');if(!root)return;
+  if(L.sessDone){const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;root.innerHTML=`<div class="card"><h3>Session saved</h3><div class="kp"><div><b>${st.n}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div></div><p class="note">${L.pending?L.pending+' throws still uploading. ':''}${L.user&&L.isAdmin?'':'Sign in as admin to upload. '}</p><button class="go" data-a="again">New session</button><button class="ghost" data-a="export">Export file</button></div>`;return;}
+  root.innerHTML=panel()+sheet();
+  const v=$('#stage');if(v)v.hidden=L.step==='start';
+  drawOverlay();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  switch(a){
+    case 'cam':L.pos=$('#spos').value;L.tgt=$('#stgt').value;localStorage.setItem('lab-pos',L.pos);localStorage.setItem('lab-tgt',L.tgt);openCamera();break;
+    case 'login':signIn();break;
+    case 'zin':setZoom((L.zoom||1)+(L.zcap&&L.zcap.max>4?.5:.25));break;
+    case 'zout':setZoom((L.zoom||1)-(L.zcap&&L.zcap.max>4?.5:.25));break;
+    case 'cal':L.taps=[];L.tapMode=false;runCal();break;
+    case 'tap':L.tapMode=!L.tapMode;L.taps=[];render();break;
+    case 'lock':lockCal();L.baseG=null;setTimeout(()=>{L.baseG=grab();},1500);break;
+    case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
+    case 'chk':checkAlign();break;
+    case 'fix':openSheet(+v);break;
+    case 'mult':L.sheet.mult=+v;render();break;
+    case 'key':{const n=+v;if(n===0)applyFix(0,0);else if(n===25)applyFix(25,L.sheet.mult===2?2:1);else applyFix(n,L.sheet.mult);break;}
+    case 'notdart':notDart();break;
+    case 'sheetx':L.sheet=null;render();break;
+    case 'unseen':addUnseen();break;
+    case 'pull':if(L.cur.length){endVisit();L.empty=grab();setRef(L.empty);L.status='Ready. Throw.';render();}break;
+    case 'tgtnext':{const i=(TGT.indexOf(L.tgt)+1)%TGT.length;L.tgt=TGT[i];localStorage.setItem('lab-tgt',L.tgt);render();break;}
+    case 'finish':finish();break;
+    case 'again':location.reload();break;
+    case 'export':exportAll();break;
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='spos'){L.pos=e.target.value;}if(e.target.id==='stgt'){L.tgt=e.target.value;}});
+function checkAlign(){
+  L.msg='Checking…';render();
+  setTimeout(()=>{try{const fr=fullFrame(),a=autoCalibrate(fr);
+    if(!a.pts){L.msg='Could not re-measure: '+(a.fail||'');render();return;}
+    let mx=0;for(let i=0;i<4;i++){const p=applyH(L.Hib,a.pts[i][0],a.pts[i][1]),q=CAL_BOARD[i];mx=Math.max(mx,Math.hypot(p[0]-q[0],p[1]-q[1]));}
+    L.msg=`Board is ${mx.toFixed(1)} mm from where it was locked. ${mx>2?'Recalibrate.':'Fine.'}`;render();}catch(e){L.msg='Check failed';render();}},50);
+}
+/* tapping the 4 points on the picture */
+document.addEventListener('click',e=>{
+  if(!L.tapMode||L.step!=='cam')return;const st=$('#stage');if(!st||!st.contains(e.target))return;
+  const r=L.video.getBoundingClientRect(),W=L.video.videoWidth,H=L.video.videoHeight,u=(e.clientX-r.left)/r.width*W,v=(e.clientY-r.top)/r.height*H;
+  L.taps.push([u,v]);if(L.taps.length===4){L.tapMode=false;runCal();}else render();
+},true);
+window.addEventListener('DOMContentLoaded',()=>{L.video=$('#vid');render();initCloud();});
+window.__L=L;
+
+(function(){const st=document.getElementById('stage');function fit(){const v=document.getElementById('vid'),W=(window.__labSrc&&window.__labSrc.width)||v.videoWidth,H=(window.__labSrc&&window.__labSrc.height)||v.videoHeight;if(!W)return;const w=Math.min(innerWidth-24,innerHeight*.56*W/H);st.style.width=w+'px';st.style.aspectRatio=W+'/'+H;}setInterval(fit,500);})();
+</script></body></html>
