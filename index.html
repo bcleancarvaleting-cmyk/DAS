@@ -2172,6 +2172,39 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .accd.ask{border-color:#ffb800;color:#ffd24a;background:rgba(255,184,0,.1)}.accd.ask b{font-size:34px}.accd em{font-style:normal;font-size:11px;color:#ffd24a}.accd.unseen{border-color:#ffb800}.accd.unseen small{color:#ffd24a}
 .accd.doubt{border-color:#ffb800;border-style:dashed}.accd.doubt small{color:#ffd24a}
 #app .accd .zz{display:block;font-style:normal;font-size:10px;font-weight:700;color:#7fd0ff;letter-spacing:.02em;margin-top:2px}
+/* profile: statistics-first layout (branded) */
+#app .pf-hero{position:relative;border-radius:22px;padding:20px 18px 16px;margin:0 0 14px;color:#fff;overflow:hidden;border:1px solid rgba(90,174,255,.28)}
+body.pol #app .pf-hero{background:linear-gradient(180deg,rgba(4,7,13,.35),rgba(4,7,13,.88) 82%),url(das-smoke.jpg) center/cover,#04070D!important}
+#app .pf-gear{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2)!important;background:rgba(255,255,255,.06)!important;color:#cfe0ff;display:grid;place-items:center;box-shadow:none!important;padding:0}
+#app .pf-gear svg{width:18px;height:18px}
+#app .pf-top{display:flex;gap:16px;align-items:center}
+#app .pf-id{min-width:0}#app .pf-id h2{margin:0;font:800 italic 30px/1 var(--fd);letter-spacing:.01em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+#app .pf-id p{margin:4px 0 0;color:#a9bddd;font:600 13px var(--fu)}#app .pf-id .pf-j{color:#7f97bd;font-size:12px;margin-top:1px}
+#app .pf-chip{display:inline-block;margin-top:8px;font:800 11px var(--fu);letter-spacing:.06em;text-transform:uppercase;padding:4px 11px;border-radius:999px;background:linear-gradient(180deg,#3d94ff,#1450c8);color:#fff}
+#app .pf-bio{margin:12px 0 0;color:#d6e3fb;font:500 14px/1.4 var(--fu)}
+#app .pf-btns{display:flex;gap:10px;margin-top:14px}
+#app .pf-b{flex:1;text-align:center;padding:11px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.05)!important;color:#fff!important;font:700 14px var(--fu);box-shadow:none!important;cursor:pointer}
+#app .pf-card{border-radius:20px;padding:16px 16px 14px;margin:0 0 14px;color:#fff;border:1px solid rgba(90,174,255,.2)}
+body.pol #app .pf-card{background:linear-gradient(180deg,rgba(4,7,13,.6),rgba(4,7,13,.93) 70%),url(das-smoke.jpg) center/cover,#080F1E!important}
+#app .pf-hd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#app .pf-h{margin:0 0 12px;font:800 italic 24px/1 var(--fd);letter-spacing:.02em;text-transform:uppercase;color:#fff}#app .pf-hd .pf-h{margin:0}
+#app .pf-view{padding:8px 14px;border-radius:12px;border:1px solid rgba(90,174,255,.4)!important;background:rgba(30,123,255,.14)!important;color:#bcd8ff!important;font:700 13px var(--fu);box-shadow:none!important}
+#app .pf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+#app .pf-t{border-radius:14px;padding:12px 4px 10px;text-align:center;background:linear-gradient(180deg,rgba(30,123,255,.16),rgba(30,123,255,.04));border:1px solid rgba(90,174,255,.22)}
+#app .pf-t b{display:block;font:800 italic 31px/1 var(--fd);color:#fff}#app .pf-t small{display:block;margin-top:6px;color:#9bb0cf;font:600 12px/1.2 var(--fu)}
+#app .pf-spark{width:100%;height:96px;display:block}#app .pf-sl{display:flex;justify-content:space-between;align-items:center;color:#cfe0ff;font:800 14px var(--fd);margin:2px 0 4px}#app .pf-sl small{color:#7f97bd;font:600 11px var(--fu)}
+#app .pf-form{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+#app .pf-form span{display:grid;place-items:center;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.14);color:#7f97bd;font:800 italic 20px var(--fd);background:rgba(255,255,255,.04)}
+#app .pf-form span.w{background:linear-gradient(180deg,#1b8f4d,#0f6a38);border-color:#2fbf72;color:#fff}#app .pf-form span.l{background:linear-gradient(180deg,#b13a3a,#7d2020);border-color:#e06666;color:#fff}
+#app .pf-row{display:grid;grid-template-columns:1fr 112px 78px;align-items:center;gap:10px;padding:13px 0;border-top:1px solid rgba(255,255,255,.1)}
+#app .pf-l small{display:block;color:#a9bddd;font:700 14px var(--fu)}#app .pf-l b{display:block;margin-top:3px;font:800 italic 30px/1 var(--fd);color:#fff}
+#app .pf-bars{position:relative;height:56px;display:flex;gap:6px;align-items:flex-end}
+#app .pf-bars i{flex:1;border-radius:4px 4px 0 0;display:block}#app .pf-bars i.w{background:#5b6b80}#app .pf-bars i.b{background:linear-gradient(180deg,#5aaeff,#1E7BFF)}
+#app .pf-bars u{position:absolute;left:-2px;right:-2px;border-top:1.5px dashed rgba(255,255,255,.7);pointer-events:none}
+#app .pf-bw{text-align:right}#app .pf-bw small{display:block;color:#7f97bd;font:700 11px var(--fu);letter-spacing:.04em}#app .pf-bw em{display:block;font:800 italic 20px var(--fd);color:#6db4ff;font-style:italic;margin-bottom:3px}#app .pf-bw i{display:block;font:800 italic 17px var(--fd);color:#e2ecff}
+body.pol #app .pf-id h2,body.pol #app .pf-h{color:#fff!important}body.pol #app .pf-id p{color:#a9bddd!important}body.pol #app .pf-t b{font-size:27px!important;white-space:nowrap}
+body.pol #app section.pf-card h3.pf-h{color:#fff!important}
+body.pol #app .pf-gear{color:#cfe0ff!important}body.pol #app .pf-gear svg{stroke:#cfe0ff!important}
 </style>
 
 <script>
@@ -2714,17 +2747,17 @@ function fmtText(short){
 }
 
 function stats(p){
-  const o={darts:0,pts:0,t180:0,t140:0,t100:0,hi:0,co:0,att:0,da:0,dh:0,f9p:0,f9d:0,best:0,legs:legsWon(p)};
+  const o={darts:0,pts:0,t180:0,t140:0,t100:0,hi:0,co:0,att:0,da:0,dh:0,f9p:0,f9d:0,best:0,hs:0,cot:0,lwd:0,lw:0,legs:legsWon(p)};
   S.legs.forEach(l=>{
     const mine=l.visits.filter(v=>v.p===p);
     mine.slice(0,3).forEach(v=>{o.f9p+=v.bust?0:v.total;o.f9d+=v.n;});
-    if(l.winner===p){const d=mine.reduce((a,v)=>a+v.n,0);if(!o.best||d<o.best)o.best=d;}
+    if(l.winner===p){const d=mine.reduce((a,v)=>a+v.n,0);if(!o.best||d<o.best)o.best=d;o.lwd+=d;o.lw++;}
   });
   S.legs.forEach(l=>l.visits.filter(v=>v.p===p).forEach(v=>{
     o.darts+=v.n;o.da+=v.da||0;o.dh+=v.dh||0;
     if(!v.bust){o.pts+=v.total;if(v.total===180)o.t180++;else if(v.total>=140)o.t140++;else if(v.total>=100)o.t100++;}
     if(S.g.dbl&&best(v.from,3))o.att++;
-    if(v.checkout){o.co++;o.hi=Math.max(o.hi,v.total);}
+    if(!v.bust)o.hs=Math.max(o.hs,v.total||0);if(v.checkout){o.co++;o.cot+=v.total||0;o.hi=Math.max(o.hi,v.total);}
   }));
   o.avg=o.darts?o.pts/o.darts*3:0;
   return o;
@@ -6225,14 +6258,35 @@ function acHead(p){
   const rows=[row(p.id,p.display_name||p.username,p.username,E,true)].concat((CLOUD.friends||[]).map(f=>row(f.id,f.display_name,f.username,(CLOUD.friendEntries||[]).filter(x=>x.name===f.display_name),false)));
   const by=S.lb||'avg';rows.sort((a,b)=>b[by]-a[by]);
   const val=r=>by==='avg'?(r.avg?r.avg.toFixed(1):'–'):by==='t180'?r.t180:r.n;
-  return `<section class="phd dk">
-    <div class="phd-top">${avatarBig(p,84)}<div><h2>${esc(p.display_name||p.username)} ${myCountry()?flagHtml(myCountry()):''}</h2><p>@${esc(p.username)} · joined ${new Date(p.created_at||Date.now()).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</p><span class="phd-chip">${planChip}</span></div></div>
-    ${p.bio?`<p class="phd-bio">${esc(p.bio)}</p>`:''}
-    <div class="phd-btns"><label class="phd-b" for="avfile">Change photo</label><input id="avfile" type="file" accept="image/*" hidden><button class="phd-b" style="border:1px solid rgba(255,255,255,.18)!important" data-a="editbio">${p.bio?'Edit bio':'Add a bio'}</button></div>
-    <div class="phd-tiles">${tile('stats',c.avg?c.avg.toFixed(2):'–','501 avg.')}${tile('target',k(c.darts||0),'Darts thrown')}${tile('play',c.n||0,'Matches')}</div>
-    <div class="phd-res"><h3>Last results</h3><div class="dots">${last.length?last.map(x=>`<i class="${x.won?'w':'l'}" title="${x.won?'Won':'Lost'}"></i>`).join(''):'<span>Play a game to see your form</span>'}</div></div>
-  </section>
-  <section class="phd dk"><button class="phd-link" style="border:0!important;box-shadow:none!important;outline:0" data-a="nav" data-v="ach"><div><h3>Achievements</h3><small>${got} of ${ACH.length} unlocked</small></div>${ico('chev','chev')}</button>
+  const f1=v=>v==null||!isFinite(v)?'–':(+v).toFixed(2);
+  const ms=real.slice(-12);
+  const form=real.slice(-5),formCells=[...Array(5-form.length).fill(null),...form];
+  const ser=ms.map(x=>x.darts?x.pts/x.darts*3:null).filter(v=>v!=null);
+  const spark=(()=>{if(ser.length<2)return '';const W=300,H=90,mx=Math.max(...ser),mn=Math.min(...ser),lo=Math.max(0,mn-(mx-mn)*.3-1),hi=mx+(mx-mn)*.3+1,xy=ser.map((v,i)=>[10+i*(W-20)/(ser.length-1),H-8-(v-lo)/(hi-lo)*(H-16)]);
+    return `<svg class="pf-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="pfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d94ff" stop-opacity=".45"/><stop offset="1" stop-color="#3d94ff" stop-opacity="0"/></linearGradient></defs><path d="M${xy.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join('L')}L${xy[xy.length-1][0].toFixed(1)},${H}L${xy[0][0].toFixed(1)},${H}Z" fill="url(#pfg)"/><polyline points="${xy.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="#5aaeff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${xy.map(q=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3.2" fill="#fff"/>`).join('')}</svg><div class="pf-sl"><span>${Math.min(...ser).toFixed(1)}</span><small>average · last ${ser.length} matches</small><span>${Math.max(...ser).toFixed(1)}</span></div>`;})();
+  const perfRow=(lab,val,series,low,fmt)=>{const v=series.filter(x=>x!=null&&isFinite(x));if(!v.length)return `<div class="pf-row"><div class="pf-l"><small>${lab}</small><b>–</b></div><div class="pf-bars"></div><div class="pf-bw"><small>Best</small><em>–</em><small>Worst</small><i>–</i></div></div>`;
+    const bst=low?Math.min(...v):Math.max(...v),wst=low?Math.max(...v):Math.min(...v),top=Math.max(bst,wst)||1,hB=Math.max(10,Math.round(bst/top*100)),hW=Math.max(10,Math.round(wst/top*100)),hA=val!=null&&isFinite(val)?Math.round(Math.min(top,val)/top*100):null;
+    return `<div class="pf-row"><div class="pf-l"><small>${lab}</small><b>${val==null||!isFinite(val)?'–':fmt(val)}</b></div><div class="pf-bars">${hA!=null?`<u style="bottom:${hA}%"></u>`:''}<i class="w" style="height:${hW}%"></i><i class="b" style="height:${hB}%"></i></div><div class="pf-bw"><small>Best</small><em>${fmt(bst)}</em><small>Worst</small><i>${fmt(wst)}</i></div></div>`;};
+  const pm=x=>({avg:x.darts?x.pts/x.darts*3:null,f9:x.f9d?x.f9p/x.f9d*3:null,co:x.att?x.co/x.att*100:null,aco:x.co&&x.cot?x.cot/x.co:null,dpl:x.lw?x.lwd/x.lw:null,hs:x.hs||null}),P=real.map(pm);
+  const hsAll=real.reduce((a,x)=>Math.max(a,x.hs||0),0)||null;
+  const perf=`<section class="pf-card dk"><h3 class="pf-h">Performance</h3>
+    ${perfRow('3 Dart Average',c.avg,P.map(x=>x.avg),false,v=>(+v).toFixed(2))}
+    ${perfRow('First 9 Average',c.f9,P.map(x=>x.f9),false,v=>(+v).toFixed(2))}
+    ${perfRow('Checkout %',c.cop,P.map(x=>x.co),false,v=>(+v).toFixed(2)+'%')}
+    ${perfRow('Average checkout',c.co&&c.cot?c.cot/c.co:null,P.map(x=>x.aco),false,v=>(+v).toFixed(2))}
+    ${perfRow('Darts per leg',c.lw?c.lwd/c.lw:null,P.map(x=>x.dpl),true,v=>(+v).toFixed(2))}
+    ${perfRow('Highest score',hsAll,P.map(x=>x.hs),false,v=>String(Math.round(v)))}
+    ${real.length?'':'<p class="note" style="color:#9bb0cf!important">Play a match and your numbers fill in here.</p>'}</section>`;
+  return `<section class="pf-hero dk"><button class="pf-gear" data-a="nav" data-v="settings" aria-label="Settings">${ico('settings')}</button>
+    <div class="pf-top">${avatarBig(p,92)}<div class="pf-id"><h2>${esc(p.display_name||p.username)} ${myCountry()?flagHtml(myCountry()):''}</h2><span class="pf-chip">${planChip}</span><p>@${esc(p.username)}${p.location?' · '+esc(p.location):''}</p><p class="pf-j">Joined ${new Date(p.created_at||Date.now()).toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</p></div></div>
+    ${p.bio?`<p class="pf-bio">${esc(p.bio)}</p>`:''}
+    <div class="pf-btns"><label class="pf-b" for="avfile">Change photo</label><input id="avfile" type="file" accept="image/*" hidden><button class="pf-b" data-a="editbio">${p.bio?'Edit bio':'Add a bio'}</button></div></section>
+  <section class="pf-card dk"><div class="pf-hd"><h3 class="pf-h">My statistics</h3><button class="pf-view" data-a="nav" data-v="stats">View stats</button></div>
+    <div class="pf-grid">${[[f1(c.avg),'3 Dart<br>Average'],[f1(c.f9),'First 9<br>Average'],[c.cop!=null?c.cop.toFixed(2)+'%':'–','Checkout %'],[c.hi||'–','Highest<br>checkout'],[c.t180||0,'180s'],[hsAll||'–','Highest<br>score']].map(([v,l])=>`<div class="pf-t"><b>${v}</b><small>${l}</small></div>`).join('')}</div></section>
+  <section class="pf-card dk"><h3 class="pf-h">Recent form</h3>${spark||'<p class="note" style="color:#9bb0cf!important">Play two matches and your form line draws here.</p>'}
+    <div class="pf-form">${formCells.map(x=>x?`<span class="${x.won?'w':'l'}">${x.won?'W':'L'}</span>`:'<span>–</span>').join('')}</div></section>
+  ${perf}
+    <section class="phd dk"><button class="phd-link" style="border:0!important;box-shadow:none!important;outline:0" data-a="nav" data-v="ach"><div><h3>Achievements</h3><small>${got} of ${ACH.length} unlocked</small></div>${ico('chev','chev')}</button>
     <i class="achbar big"><u style="width:${Math.round(got/ACH.length*100)}%"></u></i>
     <div class="achmeta"><span><b>${cx.cur}</b> day streak</span><span><b>${cx.longest}</b> best streak</span></div>
     <div class="abadges">${ACH.slice(0,12).map(a=>`<span class="achbadge ${own[a[0]]?'on':''}" title="${a[3]}">${achI(a)}</span>`).join('')}</div></section>
@@ -6462,7 +6516,7 @@ function recordMatch(){
     const st=stats(p),others=S.g.names.map((_,i)=>i).filter(i=>i!==p);
     const e={id:S.matchId+'_'+p,date:now.toISOString(),name:nm.trim(),opp:others.map(i=>S.g.names[i]).join(', '),
       oppBot:others.length===1&&isBot(others[0])?S.g.bots[others[0]]:null,won:others.length>0&&mw===p,done:mw>=0,lf:legsWon(p),la:others.length?Math.max(...others.map(legsWon)):0,
-      darts:st.darts,pts:st.pts,t180:st.t180,t140:st.t140,t100:st.t100,hi:st.hi,co:st.co,att:st.att,da:st.da,dh:st.dh,f9p:st.f9p,f9d:st.f9d,best:st.best,start:S.g.start,league:!!S.g.league,mode:S.g.training?'training':S.g.league?'league':others.some(isBot)?'bot':'friends',training:S.g.training||null,camD:(S.camStat&&S.camStat[p]&&S.camStat[p].n)||0,camF:(S.camStat&&S.camStat[p]&&S.camStat[p].c)||0,...breakdown(p)};
+      darts:st.darts,pts:st.pts,t180:st.t180,t140:st.t140,t100:st.t100,hi:st.hi,co:st.co,att:st.att,da:st.da,dh:st.dh,f9p:st.f9p,f9d:st.f9d,best:st.best,hs:st.hs,cot:st.cot,lwd:st.lwd,lw:st.lw,start:S.g.start,league:!!S.g.league,mode:S.g.training?'training':S.g.league?'league':others.some(isBot)?'bot':'friends',training:S.g.training||null,camD:(S.camStat&&S.camStat[p]&&S.camStat[p].n)||0,camF:(S.camStat&&S.camStat[p]&&S.camStat[p].c)||0,...breakdown(p)};
     const k=h.findIndex(x=>x.id===e.id);if(k>=0)h[k]=e;else h.push(e);
   });
   store.set(HKEY,h.slice(-500));
@@ -6482,7 +6536,7 @@ function statSet(m){
     avg:sum('darts')?sum('pts')/sum('darts')*3:null,f9:sum('f9d')?sum('f9p')/sum('f9d')*3:null,
     cop:sum('att')?sum('co')/sum('att')*100:null,dbp:sum('da')?sum('dh')/sum('da')*100:null,co:sum('co'),att:sum('att'),da:sum('da'),dh:sum('dh'),
     hi:Math.max(0,...m.map(x=>x.hi||0)),bestLeg,bestAvg:Math.max(0,...m.map(avgOf)),t180:sum('t180'),t140:sum('t140'),t100:sum('t100'),
-    most180:Math.max(0,...m.map(x=>x.t180||0)),segs,dbl,bands,avgOf};
+    most180:Math.max(0,...m.map(x=>x.t180||0)),hs:Math.max(0,...m.map(x=>x.hs||0)),cot:sum('cot'),lwd:sum('lwd'),lw:sum('lw'),segs,dbl,bands,avgOf};
 }
 /* kept for the league and older callers */
 function career(name){const m=history().filter(x=>x.name.toLowerCase()===name.toLowerCase());const c=statSet(m);return{...c,avg:c.avg||0};}
