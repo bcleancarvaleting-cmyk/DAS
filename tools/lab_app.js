@@ -110,7 +110,7 @@ function lockCal(){
   L.mask=m;L.maskCount=c;
   const q0=applyH(L.Hbi,0,0),q1=applyH(L.Hbi,0,170);L.rpx=Math.hypot(q1[0]-q0[0],q1[1]-q0[1])*L.s;L.mergeR=L.rpx*.6;L.minPx=Math.max(8,20*(L.rpx/100)**2);
   L.calAt=Date.now();L.calStamp={pts:pts.map(p=>p.map(v=>+v.toFixed(1))),W:L.W,H:L.H,rms:a.auto&&a.auto.rms!=null?+a.auto.rms.toFixed(2):null,cover:a.auto&&a.auto.cover,zoom:L.zoom,at:new Date().toISOString()};
-  L.empty=L.ref=grab();L.refFull=fullFrame();L.prevG=null;L.still=0;L.cur=[];L.step='throw';L.status='Board locked. Throw.';
+  L.hpR=Math.max(8,Math.round(L.rpx*.1));L.T2=14;setEmpty(grab());L.ref=L.empty;L.refHP=L.emptyHP;L.refFull=fullFrame();L.prevG=null;L.still=0;L.cur=[];L.step='throw';L.status='Board locked. Throw.';
   lockFocus();if(L.timer)clearInterval(L.timer);L.timer=setInterval(tick,80);render();
 }
 /* ---------- detection: empty board vs board after the throw, nothing else ---------- */
@@ -123,21 +123,37 @@ function grab(){
   return o;
 }
 function medOff(a,b,m){const h=new Int32Array(511);let n=0;for(let i=0;i<a.length;i+=7)if(m[i]){h[a[i]-b[i]+255]++;n++;}let acc=0;for(let k=0;k<511;k++){acc+=h[k];if(acc*2>=n)return k-255;}return 0;}
-function diff(g,ref){const n=g.length,D=new Uint8Array(n),m=L.mask,o=medOff(g,ref,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-ref[i]-o)>L.T){D[i]=1;c++;}return{D,c};}
+/* Change = new STRUCTURE, not new light. Each picture has its slow brightness removed (box average), the old picture is scaled to the new one's overall brightness, and only what still differs counts. A shadow, the phone's auto-exposure, flicker from the ring light or a hand's glow do not survive that; a dart does. */
+function hpMap(g){
+  const W=L.PW,H=L.PH,R=L.hpR,n=W*H,I=new Float64Array((W+1)*(H+1));
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=g[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row;}}
+  const o=new Float32Array(n);
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-R),x1=Math.min(W,x+R+1);
+    const sum=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];o[y*W+x]=g[y*W+x]-sum/((x1-x0)*(y1-y0));}}
+  return o;
+}
+function gainFit(g,ref){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask;for(let i=0;i<g.length;i+=5)if(m[i]){const x=ref[i],y=g[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}
+  const den=n*sxx-sx*sx;return den>1e-6?Math.max(.6,Math.min(1.6,(n*sxy-sx*sy)/den)):1;}
+function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask;let c=0;
+  const hg=hpMap(g),a=gainFit(g,ref),hr=refHP||hpMap(ref);
+  for(let i=0;i<n;i++)if(m[i]&&Math.abs(hg[i]-a*hr[i])>L.T2){D[i]=1;c++;}return{D,c};}
+/* motion between two ticks (cheap, plain brightness) */
+function motion(g,p){const n=g.length,m=L.mask,o=medOff(g,p,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-p[i]-o)>L.T)c++;return c;}
 function tick(){
   if(L.step!=='throw'||L.busy||L.sheet)return;
   const g=grab();if(!L.prevG){L.prevG=g;return;}
-  const dc=diff(g,L.prevG).c;L.prevG=g;
+  const dc=motion(g,L.prevG);L.prevG=g;
   if(dc>L.minPx*.6){L.still=0;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
   L.still++;if(L.still===6)settled(g);
 }
-function setRef(g){L.ref=g;L.refFull=L.nowFull||fullFrame();L.nowFull=null;}
+function setEmpty(g){L.empty=g;L.emptyHP=hpMap(g);}
+function setRef(g){L.ref=g;L.refHP=hpMap(g);L.refFull=L.nowFull||fullFrame();L.nowFull=null;}
 function settled(g){
   L.nowFull=fullFrame();
-  const{D,c}=diff(g,L.ref),minPx=L.minPx;
+  const{D,c}=diff(g,L.ref,L.refHP),minPx=L.minPx;
   /* all darts pulled: the board looks like the empty board again */
-  if(L.cur.length&&diff(g,L.empty).c<minPx){endVisit();L.empty=g;setRef(g);L.status='Ready. Throw.';render();return;}
-  if(c<minPx){setRef(g);if(!L.cur.length)L.empty=g;if(!L.cur.length)L.status='Ready. Throw.';checkMove(g);render();return;}
+  if(L.cur.length&&diff(g,L.empty,L.emptyHP).c<minPx){endVisit();setEmpty(g);setRef(g);L.status='Ready. Throw.';render();return;}
+  if(c<minPx){setRef(g);if(!L.cur.length)setEmpty(g);if(!L.cur.length)L.status='Ready. Throw.';checkMove(g);render();return;}
   if(c>L.maskCount*.06){L.handSince=L.handSince||Date.now();if(Date.now()-L.handSince>8000){setRef(g);L.handSince=0;}L.status=L.cur.length?'Take the darts out':'Hand on the board…';render();return;}
   L.handSince=0;
   if(L.cur.length>=3){setRef(g);L.status='Take the darts out';render();return;}
@@ -147,11 +163,16 @@ function settled(g){
   const preFull=L.refFull,nowFull=L.nowFull;
   setRef(g);
   if(!det){L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
+  {const mm0=L.rpx?170/L.rpx:null,lenmm=mm0&&det.len?det.len*mm0:null;
+   if(lenmm!=null&&lenmm>150){reject('too long to be a dart ('+Math.round(lenmm)+' mm)',det,preFull,nowFull,lenmm,null);return;}}
   det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
+  const tc=tipCheck(preFull,nowFull,det.vx,det.vy);
+  if(tc!=null&&tc<L.TC_MIN){reject('nothing new at the point ('+tc.toFixed(2)+')',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
+  if(Math.hypot(det.bx,det.by)>RING.do+4){reject('point is off the board',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
   const sc=scoreAt(det.bx,det.by),mm=L.rpx?170/L.rpx:null;
   const d={s:sc.s,m:sc.m,read:{s:sc.s,m:sc.m},bx:det.bx,by:det.by,vx:det.vx,vy:det.vy,
     ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:mm&&det.len?+(det.len*mm).toFixed(1):null,area:mm&&det.area?+(det.area*mm*mm).toFixed(0):null,
-    fixed:false,phantom:false,unseen:false,t:Date.now(),imgs:null};
+    fixed:false,phantom:false,unseen:false,tc:tc,t:Date.now(),imgs:null};
   try{d.imgs=cropPair(preFull,nowFull,det.vx,det.vy);}catch(e){logErr('crop',e);}
   try{d.ov=overview(nowFull);}catch(e){}
   L.cur.push(d);L.status=L.cur.length>=3?'Take the darts out':'Read. Throw the next.';
@@ -162,6 +183,27 @@ function checkMove(g){
   /* only a warning: never moves the board by itself */
   try{if(L.cur.length||!L.baseG)return;const r=estShift(g,L.baseG,L.PW,L.PH,L.mask);
     if(r&&r.gain>.25){const px=Math.hypot(r.dx||0,r.dy||0),mm=px/(L.rpx/170);L.shift=+mm.toFixed(2);L.moved=mm>1.5;}}catch(e){}
+}
+/* ---------- is there a dart point at the tip? compare the same small window before and after, at full size ---------- */
+L.TC_MIN=.2;
+function patchZ(src,vx,vy,side){
+  const c=document.createElement('canvas');c.width=c.height=side;const x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(src,Math.round(vx-side/2),Math.round(vy-side/2),side,side,0,0,side,side);
+  const d=x.getImageData(0,0,side,side).data,n=side*side,g=new Float32Array(n);let m=0;
+  for(let i=0,j=0;i<n;i++,j+=4){g[i]=d[j]*.299+d[j+1]*.587+d[j+2]*.114;m+=g[i];}m/=n;let v=0;for(let i=0;i<n;i++){g[i]-=m;v+=g[i]*g[i];}
+  const sd=Math.sqrt(v/n)||1;for(let i=0;i<n;i++)g[i]/=sd;return g;
+}
+function tipCheck(pre,now,vx,vy){
+  try{const ppm=(L.rpx/L.s)/170,side=Math.max(24,Math.round(26*ppm)),a=patchZ(pre,vx,vy,side),b=patchZ(now,vx,vy,side);
+    let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length;}catch(e){return null;}
+}
+function reject(why,det,pre,now,lenmm,tc){
+  L.rej=(L.rej||0)+1;L.status='Ignored: '+why;
+  if(L.rej<=25){const row={kind:'test',dev:devId(),reason:`Lab ignored a change: ${why}. ${POS.find(p=>p[0]===L.pos)[1]}, zoom ${L.zoom}x`,img:null,
+    data:{lab:1,rejected:1,sess:L.sess,why,pos:L.pos,zoom:L.zoom,cal:L.calStamp,len:lenmm?+lenmm.toFixed(0):null,tc:tc==null?null:+tc.toFixed(3),tipPx:[Math.round(det.px/L.s),Math.round(det.py/L.s)]}};
+    try{const im=cropPair(pre,now,det.px/L.s,det.py/L.s);row.img=im.post;row.data.pre=im.pre;}catch(e){}
+    L.rows.push(row);dbAdd(row);}
+  render();
 }
 /* ---------- pictures kept with every throw ---------- */
 function cropPair(pre,now,vx,vy){
@@ -185,7 +227,7 @@ function endVisit(){
       data:{lab:1,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
         read:d.read||null,answer:{s:d.s,m:d.m},fixed:!!d.fixed,phantom:!!d.phantom,unseen:!!d.unseen,
         tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
-        len:d.len,area:d.area,box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
+        len:d.len,area:d.area,tc:d.tc==null?null:+d.tc.toFixed(3),box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
     L.rows.push(row);dbAdd(row);
   });
   flushQ();
@@ -237,7 +279,7 @@ function panel(){
       <div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
       <div class="boxes">${boxes}</div>
       <div class="btns"><button data-a="unseen" ${L.cur.length>=3?'disabled':''}>Dart not shown? Add</button><button data-a="pull">Darts are out</button></div>
-      <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${st.unseen}</b><small>not seen</small></div></div>
+      <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div>
       <div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="chk">Check alignment</button></div>
       <div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="go" data-a="finish">Finish session</button></div>
       ${L.pending?`<p class="note">${L.pending} throws waiting to upload${L.user&&L.isAdmin?'':' (sign in as admin)'}. <button class="lnk" data-a="export">Export file</button></p>`:''}${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</div>`;}
@@ -274,7 +316,7 @@ document.addEventListener('click',e=>{
     case 'notdart':notDart();break;
     case 'sheetx':L.sheet=null;render();break;
     case 'unseen':addUnseen();break;
-    case 'pull':if(L.cur.length){endVisit();L.empty=grab();setRef(L.empty);L.status='Ready. Throw.';render();}break;
+    case 'pull':if(L.cur.length){endVisit();setEmpty(grab());setRef(L.empty);L.status='Ready. Throw.';render();}break;
     case 'tgtnext':{const i=(TGT.indexOf(L.tgt)+1)%TGT.length;L.tgt=TGT[i];localStorage.setItem('lab-tgt',L.tgt);render();break;}
     case 'finish':finish();break;
     case 'again':location.reload();break;
