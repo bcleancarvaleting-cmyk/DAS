@@ -198,7 +198,8 @@ function settled(g){
    if(lenmm!=null&&lenmm>150){reject('too long to be a dart ('+Math.round(lenmm)+' mm)',det,preFull,nowFull,lenmm,null);return;}}
   det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
   const tc=tipCheck(preFull,nowFull,det.vx,det.vy);
-  if(tc!=null&&tc<L.TC_MIN){reject('nothing new at the point ('+tc.toFixed(2)+')',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
+  /* the tip check is recorded only, never a veto: a thin point barely changes the little window, and real darts were being thrown away. A wrong pick costs one tap on 'Not a dart'. */
+  det.tc=tc;
   if(Math.hypot(det.bx,det.by)>RING.do+4){reject('point is off the board',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
   L.rejStreak=0;
   try{ding();}catch(e){}
@@ -276,7 +277,6 @@ function checkMove(g){
     if(r&&r.gain>.25){const px=Math.hypot(r.dx||0,r.dy||0),mm=px/(L.rpx/170);L.shift=+mm.toFixed(2);L.moved=mm>1.5;}}catch(e){}
 }
 /* ---------- is there a dart point at the tip? compare the same small window before and after, at full size ---------- */
-L.TC_MIN=.2;
 function patchZ(src,vx,vy,side){
   const c=document.createElement('canvas');c.width=c.height=side;const x=c.getContext('2d',{willReadFrequently:true});
   x.drawImage(src,Math.round(vx-side/2),Math.round(vy-side/2),side,side,0,0,side,side);
