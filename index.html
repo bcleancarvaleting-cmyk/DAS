@@ -3468,6 +3468,8 @@ function settled0(g){
   /* the same spot the player already said was NOT a dart this game: ignore it */
   if(S.ghosts&&S.ghosts.some(q=>Date.now()-q.t<3600000&&Math.hypot(q.x-det.bx,q.y-det.by)<3)){CV.ghostSkips=(CV.ghostSkips||0)+1;idleStatus();return;}
   const sc=scoreAt(det.bx,det.by);
+  /* A camera 'Miss' is almost always something that is not a dart (a shadow, the hand, the stand or ring light). A real miss is heard (the thud, Admin testing) or tapped in. Only a dart point on the board counts. */
+  if(sc.m===0&&sc.s===0&&Math.hypot(det.bx,det.by)>RING.do+4&&LINK.role!=='boardcam'){CV.phantomOff=(CV.phantomOff||0)+1;try{if(CV.phantomOff<=15)logCal('report','Ignored a camera Miss (off the board, no dart point)',Math.hypot(det.bx,det.by)-RING.do,{tip_mm:[+det.bx.toFixed(1),+det.by.toFixed(1)],zoom:CV.zoom||1,hds:det.hds||null,n:CV.phantomOff});}catch(e){}idleStatus();return;}
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
   const blob=new Uint8Array(CV.PW*CV.PH);let bn=0;for(const p of det.comp)if(D[p]){blob[p]=1;bn++;}
