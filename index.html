@@ -1342,6 +1342,10 @@ button.dslot{cursor:pointer}
 .camwrap video,.camwrap img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block}
 .camwrap canvas{position:absolute;inset:0;width:100%;height:100%}
 .camwrap .flash{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);font:800 64px/1 var(--fd);padding:6px 18px;border-radius:12px;background:rgba(0,0,0,.7);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.attabs{display:grid;grid-template-columns:repeat(3,1fr);position:sticky;top:0;z-index:5;margin-bottom:10px}.attabs button{min-height:44px}
+.atgrid .seg{display:grid!important;grid-template-columns:1fr 1fr}
+.atstart{width:100%;min-height:60px;font-size:18px}
+.atres{display:grid;grid-template-columns:1fr auto 96px;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}.atres b{font-size:20px}.atres span,.atres small{font-size:13px;color:var(--dim)}.atres small{text-align:right}
 .camwrap .vz{position:absolute;right:8px;bottom:8px;z-index:3;display:flex;flex-direction:row-reverse;align-items:center;gap:6px}
 .camwrap .vz button{min-width:46px;height:40px;padding:0;border:0;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:800 15px var(--fu);line-height:40px}
 .camwrap .vz span{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;opacity:0;visibility:hidden;transform:translateX(16px);transition:opacity .2s,transform .2s,visibility .2s}
@@ -3063,7 +3067,7 @@ function commit(total,n,bust,checkout,darts){
   if(!isBot(p))dartLog(darts);
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
-  if(checkout&&S.g.adminTest&&!S.g.acc){try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
+  if(checkout&&S.g.adminTest&&!S.g.acc){try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();store.set('darts-acc501',(store.get('darts-acc501')||[]).concat([{t:Date.now(),leg:S.legs.length,...a}]).slice(-30));toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
   if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
@@ -4482,16 +4486,21 @@ function viewAdminTest(){
   const chips=(list,cur,act)=>`<div class="seg" style="flex-wrap:wrap;gap:6px;margin:6px 0">${list.map(([k,l])=>`<button data-a="${act}" data-v="${k}" class="${cur===k?'on':''}">${l}</button>`).join('')}</div>`;
   const cell={};all.forEach(x=>{const c=cell[x.pos+'|'+x.tgt]||(cell[x.pos+'|'+x.tgt]={n:0,fx:0});c.n+=x.n;c.fx+=x.fixed;});
   const tab=all.length?`<div style="overflow-x:auto"><table class="acctab"><tr><th></th>${ACC_TGT.map(t=>`<th>${t[0]}</th>`).join('')}</tr>${ACC_POS.filter(p=>p[0]!=='other').map(([k])=>`<tr><td><b>${accShort(k)}</b></td>${ACC_TGT.map(t=>{const c=cell[k+'|'+t[0]];if(!c)return '<td class="acc0">–</td>';const r=Math.round(100*(c.n-c.fx)/c.n);return `<td class="${c.n>=99?(r>=92?'acc1':'acc2'):'acc3'}"><b>${r}%</b><small>${c.n}</small></td>`;}).join('')}</tr>`).join('')}</table></div><p class="note">Each cell: % read right and darts thrown. Green is 99+ darts and 92%+. Amber is 99+ darts but under 92%. Grey is not done yet.</p>`:'<p class="note">No sessions yet on this phone.</p>';
-  return `${topBar('Home')}<div class="setup home2 shell-page">
-    <a class="lrow solo" href="lab.html" style="text-decoration:none">${ico('target')}<div><b>Capture Lab (new)</b><small>The stripped-back test: one fixed phone, locked calibration, every throw recorded with pictures. Start here.</small></div>${ico('chev','chev')}</a>
-    <section class="blk"><div class="bhead"><h3>Accuracy session</h3><small class="dim">Admins only</small></div>
-      <p class="note">Set the camera where you want to test it. Throw 99 darts at one target. Fix any dart that is read wrong. You get a heat map, and every dart is saved with where the camera was.</p>
-      <b>Where is the camera?</b>${chips(ACC_POS,pos,'accpos')}
+  const tab5=S.atTab||'play',g=(store.get('darts-acc501')||[]).slice(-8).reverse();
+  const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const nav=`<div class="seg attabs" role="group" aria-label="Admin testing sections">${[['play','Play 501'],['session','99 darts'],['results','Results']].map(([k,l])=>`<button data-a="attab" data-v="${k}" class="${tab5===k?'on':''}">${l}</button>`).join('')}</div>`;
+  const body=tab5==='session'?`<section class="blk"><div class="bhead"><h3>Accuracy session</h3></div>
+      <p class="note">99 darts at one target. Tap any dart that is read wrong.</p>
+      <b>Where is the camera?</b><div class="atgrid">${chips(ACC_POS.map(([k])=>[k,k==='other'?'Other':accShort(k)]),pos,'accpos')}</div>
       <b>What are you aiming at?</b>${chips(ACC_TGT.map(a=>[a[0],a[0]]),tgt,'acctgt')}
-      <button class="go" data-a="accstart" style="margin-top:12px">Start 99 darts · ${esc(accLabel(pos))} · ${esc(tgt)}</button></section>
-    <section class="blk"><div class="bhead"><h3>Coverage: camera position by target</h3></div>${tab}</section>
-    <button class="lrow solo" data-a="admintest">${ico('target')}<div><b>Camera 501 v a bot</b><small>Quick game with the newest features on.</small></div>${ico('chev','chev')}</button>
-  </div>`;
+      <button class="go" data-a="accstart" style="margin-top:12px;width:100%">Start · ${esc(accLabel(pos))} · ${esc(tgt)}</button></section>`
+    :tab5==='results'?`<section class="blk"><div class="bhead"><h3>501 accuracy</h3><small class="dim">This phone</small></div>
+      ${g.length?g.map(x=>`<div class="atres"><span>${esc(day(x.t))} · Leg ${x.leg}</span><b>${x.pct}%</b><small>${x.right}/${x.n}${x.miss?` · ${x.miss} miss`:''}</small></div>`).join(''):'<p class="note">Check out a leg in the 501 and its score shows here.</p>'}</section>
+      <section class="blk"><div class="bhead"><h3>99-dart coverage</h3><small class="dim">Camera position by target</small></div>${tab}</section>`
+    :`<button class="go atstart" data-a="admintest">Start camera 501 v a bot</button>
+      <p class="note">Newest features on, and your camera accuracy counts as you play. Tap any dart that is read wrong.</p>
+      <a class="lrow solo" href="lab.html" style="text-decoration:none">${ico('target')}<div><b>Capture Lab</b><small>Fixed phone, locked line-up, every throw recorded with pictures.</small></div>${ico('chev','chev')}</a>`;
+  return `${topBar('Home')}<div class="setup home2 shell-page">${nav}${body}</div>`;
 }
 function viewAccRes(){
   const x=S.accShow;if(!x)return `${topBar('Home')}<div class="setup home2 shell-page"><button class="go" data-a="nav" data-v="atest">Back</button></div>`;
@@ -8086,7 +8095,7 @@ function renderInner(){
   const scrTop=S._lastScreen!==S.screen;S._lastScreen=S.screen;
   app.innerHTML=(V[S.screen]||viewGame)();
   if(scrTop)try{window.scrollTo(0,0);}catch(e){}
-  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['landing','account','plan','guide','legal','contact','updates','roadmap'].includes(S.screen));document.body.dataset.page=S.screen;
+  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['atest','accres','landing','account','plan','guide','legal','contact','updates','roadmap'].includes(S.screen));document.body.dataset.page=S.screen;
   Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&(!el.value||el.tagName==='SELECT')){el.value=v;if(id==='actry'){const pv=document.getElementById('actryprev');if(pv)pv.innerHTML=ctryPrev(v);}}});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
@@ -8167,6 +8176,7 @@ app.addEventListener('click',e=>{
     case 'accend':accFinish();break;
     case 'accstart':{if(!CLOUD.isAdmin)break;impactStart();const pos=S.atPos||'below',tgt=S.atTgt||'T20';dartLogFlush();ACCREFS=[];S.cfg.scoring='cam';S.adminPending=true;
       preGame(()=>{dartLogFlush();ACCREFS=[];window.ACC_TAG={pos,tgt,id:Date.now().toString(36)};return startMatch({names:[meName()||'Admin'],bots:{},start:0,dbl:true,first:1,sets:0,training:'pg',pg:'free',adminTest:true,acc:{pos,tgt,goal:99}});});break;}
+    case 'attab':S.atTab=v;break;
     case 'admintest':if(!CLOUD.isAdmin)break;impactStart();S.cfg.scoring='cam';S.adminPending=true;preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
