@@ -39,7 +39,7 @@ Each player's invite link is `https://<site>/?ref=<their username>`. It's on the
 
 ## Admin testing
 
-There is no separate test site any more. Admins see **Admin testing** on the Home page. It starts a camera 501 against a bot with the newest features switched on (straight into the game with one hands-free line-up after the countdown, board-first screen, automatic-only calibration, tips read without the inward pull, alignment safeguards, 1080p). Games started any other way run exactly as players have them.
+There is no separate test site any more. Admins see **Admin testing** on the Home page. It starts a camera 501 against a bot with the newest features switched on (straight onto the live board, which lines itself up with a green ring that fills, then the caller says Game on; no lines on the board during play; board-first screen, automatic-only calibration, tips read without the inward pull, alignment safeguards, 1080p). Games started any other way run exactly as players have them.
 
 New features ship in `index.html` behind `window.DAS_TEST`, which is only true for a game started from Admin testing by an admin (`syncTest()`). When a feature is approved, remove its gate.
 
