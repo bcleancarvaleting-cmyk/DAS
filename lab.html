@@ -25,6 +25,9 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 .bar{height:8px;border-radius:6px;background:#16223a;overflow:hidden;margin:8px 0}.bar u{display:block;height:100%;background:linear-gradient(90deg,#3d94ff,#7cb6ff);transition:width .2s}.tg{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-weight:600}.tg input{width:auto;margin:0}
 .sl{display:grid;gap:8px}.sr{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px;border-radius:12px;background:rgba(30,123,255,.08);border:1px solid rgba(90,174,255,.18)}.sr b{display:block;font-size:14px}.sr small{display:block;color:#7f97bd;font-size:11px}.sn{text-align:right}.sr em{font-style:normal;font-size:11px;font-weight:800;text-transform:uppercase}.sr em.ok{color:#6fcf97}.sr em.wt{color:#ffd23f}
 .tips{margin:6px 0 10px;padding-left:18px;color:#cfe0ff;font-size:14px;line-height:1.6}details summary{cursor:pointer;color:#9bb0cf;font-weight:700;padding:4px 0}.card .btns:first-child{margin-top:0}
+.dtiles{margin:10px 0;background:#0B1424;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden}.ttabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(255,255,255,.08)}.ttabs button{background:transparent;border:0;border-radius:0;color:#7f97bd;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:9px 6px;border-bottom:2px solid transparent;margin:0}.ttabs button.on{color:#fff;border-bottom-color:#3d94ff}
+.tzs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}.tz{position:relative;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;background:#fff;padding:0;color:#0B1424;text-align:left;display:flex;flex-direction:column;margin:0}.tz.empty{background:rgba(255,255,255,.04);border-style:dashed;aspect-ratio:.8}.tz img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#000}.tz::after{content:"";position:absolute;left:calc(50% - 11px);top:calc(40% - 11px);width:22px;height:22px;border:2px solid #ffd23f;border-radius:50%;box-shadow:0 0 0 1px #000;pointer-events:none}.tz.empty::after{display:none}.tz span{display:flex;justify-content:space-between;align-items:baseline;padding:4px 7px;background:#fff}.tz small{font-size:10px;font-weight:700;color:#5b6b86}.tz b{font:800 italic 17px "Saira Condensed","Arial Narrow",sans-serif;color:#0B1424}
+.fb{position:relative;margin:8px}.fb img{width:100%;display:block;border-radius:8px}.fbd i{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#ffd23f;color:#000;font:800 12px system-ui;font-style:normal;display:grid;place-items:center;box-shadow:0 0 0 2px #000}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:20}.sc{width:100%;max-width:560px;margin:0 auto;background:#0b1426;border-radius:20px 20px 0 0;padding:14px;border-top:1px solid rgba(90,174,255,.4);max-height:92vh;overflow:auto}
 .mt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mt .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.kg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.kg button{padding:14px 0;font-size:18px}
 </style></head><body>
@@ -889,6 +892,18 @@ function drawOverlay(){
 }
 /* ---------- view ---------- */
 const KEYS=[...Array(20)].map((_,i)=>i+1);
+function tilesHtml(){
+  if(!L.cur.length)return '';const tab=L.ttab==='board'?'board':'zoom';let body='';
+  if(tab==='board'){
+    const last=[...L.cur].reverse().find(d=>d.ov);
+    if(!last)body='<p class="note">No picture yet.</p>';
+    else{const k=640/L.W;body=`<div class="fb"><img src="${last.ov}" alt=""><div class="fbd">${L.cur.map((d,i)=>d.vx==null||d.phantom?'':`<i style="left:${(100*d.vx*k/640).toFixed(2)}%;top:${(100*d.vy*k/(L.H*k)).toFixed(2)}%">${i+1}</i>`).join('')}</div></div>`;}
+  }else{
+    body='<div class="tzs">'+[0,1,2].map(i=>{const d=L.cur[i];if(!d||!d.imgs)return '<div class="tz empty"></div>';
+      return `<button class="tz" data-a="fix" data-v="${i}"><img src="${d.imgs.post}" alt=""><span><small>Dart ${i+1}</small><b>${esc(lab(d))}</b></span></button>`;}).join('')+'</div>';
+  }
+  return `<div class="dtiles"><div class="ttabs"><button class="${tab==='zoom'?'on':''}" data-a="ttab" data-v="zoom">Zoomed</button><button class="${tab==='board'?'on':''}" data-a="ttab" data-v="board">Full board</button></div>${body}</div>`;
+}
 const plLabel=()=>POS.find(p=>p[0]===L.pos)[1];
 const card=(title,body,cls)=>`<section class="card ${cls||''}"><h3>${title}</h3>${body}</section>`;
 function navHtml(){
@@ -931,7 +946,7 @@ function panel(){
     return `<section class="card thr"><div class="aim"><div><span>${L.mode==='placed'?'Placing by hand':'Aim'}</span>${L.mode==='placed'?'':`<b>${esc(L.tgt)}</b>`}</div><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
       <div class="mt2"><button class="${L.mode==='throw'?'on':''}" data-a="mode" data-v="throw">Throwing</button><button class="${L.mode==='placed'?'on':''}" data-a="mode" data-v="placed">Placing by hand</button></div>
       <div class="stat">${esc(L.status)}</div>${L.moved?`<div class="warn">The picture has moved ${L.shift} mm since you locked it. Recalibrate.</div>`:''}
-      <div class="boxes">${boxes}</div>
+      <div class="boxes">${boxes}</div>${tilesHtml()}
       <div class="btns"><button class="go" style="margin:0" data-a="markbtn" ${L.cur.length>=3?'disabled':''}>Mark a dart</button><button data-a="pull">Darts are out</button></div>
       <div class="kp"><div><b>${shown}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div></section>
       <section class="card"><details><summary>More</summary><div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="ghost" data-a="chk">Check alignment</button></div><div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="unseen" ${L.cur.length>=3?'disabled':''}>Add a dart manually</button></div>${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</details>
@@ -965,6 +980,7 @@ document.addEventListener('click',e=>{
     case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
     case 'chk':checkAlign();break;
     case 'fix':openSheet(+v);break;
+    case 'ttab':L.ttab=v;render();break;
     case 'mode':L.mode=v;localStorage.setItem('lab-mode',v);render();break;
     case 'markbtn':markDartNow();break;
     case 'mkuse':if(L.mark&&L.mark.auto){L.mark.tx=L.mark.auto.vx;L.mark.ty=L.mark.auto.vy;L.mark.step=2;render();}break;

@@ -2235,6 +2235,25 @@ body.pol #app .hm-top{border:1px solid rgba(90,174,255,.35)!important}body.pol #
 body.pol #app .pf-hero{box-shadow:0 0 0 1px rgba(90,174,255,.25),0 10px 30px rgba(30,123,255,.25)!important}
 #app .pf-id h2::after{content:"";display:block;width:54px;height:3px;border-radius:3px;margin-top:6px;background:linear-gradient(90deg,#3d94ff,#7cb6ff)}
 #app .pf-h::before{content:"";display:inline-block;width:5px;height:20px;border-radius:3px;margin-right:9px;vertical-align:-3px;background:linear-gradient(180deg,#5aaeff,#1450c8)}
+.dtiles{margin:6px 0;background:#0B1424;border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden}
+.ttabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(255,255,255,.08)}
+.ttabs button{min-height:0;height:auto;border-radius:0;background:transparent;border:0;color:#7f97bd;font:800 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:9px 6px;border-bottom:2px solid transparent}
+.ttabs button.on{color:#fff;border-bottom-color:#3d94ff}
+.tzs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px}
+.tz{position:relative;border:1px solid rgba(255,255,255,.1);border-radius:10px;overflow:hidden;background:#fff;padding:0;aspect-ratio:.8;color:#0B1424;text-align:left;display:flex;flex-direction:column}
+.tz.empty{background:rgba(255,255,255,.04);border-style:dashed}
+.tz img,.tz .tmini{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#000}
+.tz .tmini svg{width:100%;height:100%}
+.tz .tx{position:absolute;left:50%;top:0;width:0;aspect-ratio:1;height:0}
+.tz .tx::before,.tz .tx::after{content:"";position:absolute;background:#ffd23f;box-shadow:0 0 0 1px #000}
+.tz .tx::before{left:-9px;top:calc(50% - 1px)}
+.tz span{display:flex;justify-content:space-between;align-items:baseline;padding:4px 7px;background:#fff}
+.tz small{font-size:10px;font-weight:700;color:#5b6b86}
+.tz b{font:800 italic 17px "Saira Condensed","Arial Narrow",sans-serif;color:#0B1424}
+.tz.m3 b{color:#0a9d93}.tz.m2 b{color:#d63a52}
+.tbd{padding:8px;display:grid;place-items:center}.tbd svg{width:min(260px,70%);height:auto}
+.tz{--cx:50%}.tz::after{content:"";position:absolute;left:calc(50% - 10px);top:calc(40% - 10px);width:20px;height:20px;border:2px solid #ffd23f;border-radius:50%;box-shadow:0 0 0 1px #000;pointer-events:none}
+.tz.empty::after{display:none}.tz .tx{display:none}
 </style>
 
 <script>
@@ -7651,6 +7670,20 @@ function dartRow(){
     return cam&&!d.bot?`<button class="dslot m${d.m}" data-a="fix" data-v="${k}" aria-label="Wrong dart? Dart ${k+1} read as ${label(d)}">${inner}</button>`:`<div class="dslot m${d.m}">${inner}</div>`;
   }).join('')}<div class="dtot num">${curSum()}</div></div>`;
 }
+/* where each dart landed, under the dart row: a zoomed picture of the board at each dart's point, or the whole board with the three marked */
+function dartTiles(){
+  if(S.mode!=='cam'||!S.g||S.g.pg||isBot(curP())||!S.cur.length)return '';
+  const tab=S.tilesTab==='board'?'board':'zoom';
+  let body='';
+  if(tab==='board'){body=`<div class="tbd">${miniBoard(null,S.cur.map(dartPos))}</div>`;}
+  else{
+    body='<div class="tzs">'+[0,1,2].map(k=>{const d=S.cur[k];
+      if(!d)return '<div class="tz empty"></div>';
+      const sm=d.sid&&CV.samples?CV.samples.find(x=>x.id===d.sid):null,pic=sm&&sm.crop?`<img alt="" src="data:image/jpeg;base64,${sm.crop}"><i class="tx"></i>`:`<div class="tmini">${miniBoard(dartPos(d))}</div>`;
+      return `<button class="tz m${d.m}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}, ${label(d)}. Tap to change">${pic}<span><small>Dart ${k+1}</small><b>${esc(label(d))}</b></span></button>`;}).join('')+'</div>';
+  }
+  return `<div class="dtiles"><div class="ttabs"><button class="${tab==='zoom'?'on':''}" data-a="ttab" data-v="zoom">Zoomed</button><button class="${tab==='board'?'on':''}" data-a="ttab" data-v="board">Full board</button></div>${body}</div>`;
+}
 /* paper-scoresheet ledger for the board-first layout: the starting score, then what each visit took off */
 function ledgerHtml(){
   if(S.g.pg||!S.legs||!S.legs.length)return '';
@@ -7686,6 +7719,7 @@ function viewGamePhone(top,pad,tabs){
   if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return `${top}<div class="gphone laytop strip">${olbar}
     <div class="mstage stage gst">${stage}</div>
     ${dartRow()}
+    ${dartTiles()}
     ${stripHtml()}
     ${ctl}
     <div class="gtabs">${tabs}</div>
@@ -7694,6 +7728,7 @@ function viewGamePhone(top,pad,tabs){
     <div class="mstage stage gst">${stage}</div>
     ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
+    ${dartTiles()}
     ${ctl}
     ${ledgerHtml()}
     <div class="gtabs">${tabs}</div>
@@ -7702,6 +7737,7 @@ function viewGamePhone(top,pad,tabs){
   return `${top}${accBanner()}<div class="gphone ${cam||bot?'':'manual'} ${olw?'olwait':''}">${olbar}
     ${S.g.pg?pgCards():scoreCards()}
     ${dartRow()}
+    ${dartTiles()}
     ${ctl}
     <div class="gtabs">${tabs}</div>
     <div class="mstage stage gst">${stage}</div>
@@ -8292,6 +8328,7 @@ app.addEventListener('click',e=>{
       try{logCorrection(d,ns);}catch(e){}d.rep=ns?label({...ns,v:ns.s*ns.m}):'not a dart';toast('Thanks, reported to the Darts Auto Scoring team');}S.mfix=null;break;}
     case 'accadd':{if(S.g&&S.g.acc&&S.cur.length<3){const d={s:0,m:0,v:0,ms:1,cam:1,unseen:1};S.cur.push(d);S.fix=S.cur.length-1;S.fixMult=1;S.freeAt=0;}break;}
     case 'fix':S.fix=+v;S.fixMult=1;break;
+    case 'ttab':S.tilesTab=v;break;
     case 'fixclose':S.fix=null;break;
     case 'qpick':qAnswer(+b.dataset.s,+b.dataset.m);break;
     case 'askset':store.set('darts-ask',v);break;

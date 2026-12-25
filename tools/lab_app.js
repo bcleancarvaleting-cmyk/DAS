@@ -336,6 +336,18 @@ function drawOverlay(){
 }
 /* ---------- view ---------- */
 const KEYS=[...Array(20)].map((_,i)=>i+1);
+function tilesHtml(){
+  if(!L.cur.length)return '';const tab=L.ttab==='board'?'board':'zoom';let body='';
+  if(tab==='board'){
+    const last=[...L.cur].reverse().find(d=>d.ov);
+    if(!last)body='<p class="note">No picture yet.</p>';
+    else{const k=640/L.W;body=`<div class="fb"><img src="${last.ov}" alt=""><div class="fbd">${L.cur.map((d,i)=>d.vx==null||d.phantom?'':`<i style="left:${(100*d.vx*k/640).toFixed(2)}%;top:${(100*d.vy*k/(L.H*k)).toFixed(2)}%">${i+1}</i>`).join('')}</div></div>`;}
+  }else{
+    body='<div class="tzs">'+[0,1,2].map(i=>{const d=L.cur[i];if(!d||!d.imgs)return '<div class="tz empty"></div>';
+      return `<button class="tz" data-a="fix" data-v="${i}"><img src="${d.imgs.post}" alt=""><span><small>Dart ${i+1}</small><b>${esc(lab(d))}</b></span></button>`;}).join('')+'</div>';
+  }
+  return `<div class="dtiles"><div class="ttabs"><button class="${tab==='zoom'?'on':''}" data-a="ttab" data-v="zoom">Zoomed</button><button class="${tab==='board'?'on':''}" data-a="ttab" data-v="board">Full board</button></div>${body}</div>`;
+}
 const plLabel=()=>POS.find(p=>p[0]===L.pos)[1];
 const card=(title,body,cls)=>`<section class="card ${cls||''}"><h3>${title}</h3>${body}</section>`;
 function navHtml(){
@@ -378,7 +390,7 @@ function panel(){
     return `<section class="card thr"><div class="aim"><div><span>${L.mode==='placed'?'Placing by hand':'Aim'}</span>${L.mode==='placed'?'':`<b>${esc(L.tgt)}</b>`}</div><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
       <div class="mt2"><button class="${L.mode==='throw'?'on':''}" data-a="mode" data-v="throw">Throwing</button><button class="${L.mode==='placed'?'on':''}" data-a="mode" data-v="placed">Placing by hand</button></div>
       <div class="stat">${esc(L.status)}</div>${L.moved?`<div class="warn">The picture has moved ${L.shift} mm since you locked it. Recalibrate.</div>`:''}
-      <div class="boxes">${boxes}</div>
+      <div class="boxes">${boxes}</div>${tilesHtml()}
       <div class="btns"><button class="go" style="margin:0" data-a="markbtn" ${L.cur.length>=3?'disabled':''}>Mark a dart</button><button data-a="pull">Darts are out</button></div>
       <div class="kp"><div><b>${shown}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div></section>
       <section class="card"><details><summary>More</summary><div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="ghost" data-a="chk">Check alignment</button></div><div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="unseen" ${L.cur.length>=3?'disabled':''}>Add a dart manually</button></div>${L.msg?`<p class="note">${esc(L.msg)}</p>`:''}</details>
@@ -412,6 +424,7 @@ document.addEventListener('click',e=>{
     case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
     case 'chk':checkAlign();break;
     case 'fix':openSheet(+v);break;
+    case 'ttab':L.ttab=v;render();break;
     case 'mode':L.mode=v;localStorage.setItem('lab-mode',v);render();break;
     case 'markbtn':markDartNow();break;
     case 'mkuse':if(L.mark&&L.mark.auto){L.mark.tx=L.mark.auto.vx;L.mark.ty=L.mark.auto.vy;L.mark.step=2;render();}break;
