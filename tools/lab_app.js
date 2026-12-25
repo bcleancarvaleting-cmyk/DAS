@@ -191,19 +191,13 @@ function settled(g){
   if(L.cur.length>=3){setRef(g);L.status='Take the darts out';render();return;}
   let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
   const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);
-  const det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
-  const preFull=L.refFull,nowFull=L.nowFull;L.pendingG=g;
-  if(!det){setRef(g);L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
-  {const mm0=L.rpx?170/L.rpx:null,lenmm=mm0&&det.len?det.len*mm0:null;
-   if(lenmm!=null&&lenmm>150){reject('too long to be a dart ('+Math.round(lenmm)+' mm)',det,preFull,nowFull,lenmm,null);return;}}
-  det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
-  const tc=tipCheck(preFull,nowFull,det.vx,det.vy);
-  /* the tip check is recorded only, never a veto: a thin point barely changes the little window, and real darts were being thrown away. A wrong pick costs one tap on 'Not a dart'. */
-  det.tc=tc;
-  if(Math.hypot(det.bx,det.by)>RING.do+4){reject('point is off the board',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
-  L.rejStreak=0;
+  let det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
+  /* nothing the detector thinks can stop a throw being recorded: you tap the point, its guess (if any) is only for comparison */
+  if(det){det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
+    det.tc=tipCheck(L.refFull,L.nowFull,det.vx,det.vy);
+    if(Math.hypot(det.bx,det.by)>RING.do+4)det=null;}
   try{ding();}catch(e){}
-  openMark(g,det,preFull,nowFull);
+  openMark(g,det,L.refFull,L.nowFull);
 }
 function openMark(g,det,pre,now){
   const mm=L.rpx?170/L.rpx:null;
@@ -287,14 +281,6 @@ function patchZ(src,vx,vy,side){
 function tipCheck(pre,now,vx,vy){
   try{const ppm=(L.rpx/L.s)/170,side=Math.max(24,Math.round(26*ppm)),a=patchZ(pre,vx,vy,side),b=patchZ(now,vx,vy,side);
     let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length;}catch(e){return null;}
-}
-function reject(why,det,pre,now,lenmm,tc){
-  L.rej=(L.rej||0)+1;L.status='Ignored: '+why;L.rejStreak=(L.rejStreak||0)+1;if(L.rejStreak>=3){setRef(L.pendingG);L.rejStreak=0;}
-  if(L.rej<=25){const row={kind:'test',dev:devId(),reason:`Lab ignored a change: ${why}. ${POS.find(p=>p[0]===L.pos)[1]}, zoom ${L.zoom}x`,img:null,
-    data:{lab:1,rejected:1,sess:L.sess,why,pos:L.pos,zoom:L.zoom,cal:L.calStamp,len:lenmm?+lenmm.toFixed(0):null,tc:tc==null?null:+tc.toFixed(3),tipPx:[Math.round(det.px/L.s),Math.round(det.py/L.s)]}};
-    try{const im=cropPair(pre,now,det.px/L.s,det.py/L.s);row.img=im.post;row.data.pre=im.pre;}catch(e){}
-    L.rows.push(row);dbAdd(row);}
-  render();
 }
 /* ---------- pictures kept with every throw ---------- */
 function cropPair(pre,now,vx,vy){
