@@ -45,7 +45,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 '''
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#04070D"><title>DAS Capture Lab</title>
 <link rel="icon" href="das-64.png"><style>{css}</style></head><body>
-<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded · v6</small></div></header>
+<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded · v7</small></div></header>
 <div id="nav"></div>
 <div id="stage" hidden style="width:100%;aspect-ratio:16/9"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
 <div id="ui"></div>
