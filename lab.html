@@ -32,7 +32,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:20}.sc{width:100%;max-width:560px;margin:0 auto;background:#0b1426;border-radius:20px 20px 0 0;padding:14px;border-top:1px solid rgba(90,174,255,.4);max-height:92vh;overflow:auto}
 .mt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mt .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.kg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.kg button{padding:14px 0;font-size:18px}
 </style></head><body>
-<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded · v4</small></div></header>
+<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded · v5</small></div></header>
 <div id="nav"></div>
 <div id="stage" hidden style="width:100%;aspect-ratio:16/9"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
 <div id="ui"></div>
@@ -123,13 +123,13 @@ function findTip(D,PW,PH,minPx,mergeR,prefer){
   const XY=P.map(p=>[p%PW,(p/PW|0)]);
   if(prefer){
     /* geometry: flights stick out towards the camera, so the tip is the furthest point the other way */
-    const pr=XY.map(q=>q[0]*prefer[0]+q[1]*prefer[1]);const lo=Math.min(...pr);
+    const pr=XY.map(q=>q[0]*prefer[0]+q[1]*prefer[1]);const lo=pr.reduce((m,v)=>v<m?v:m,Infinity);
     cand.A=avg(XY.filter((q,i)=>pr[i]<=lo+1.5));
   }
   const fl=flightCentre(P,PW,PH);
   if(fl){
     /* thickness: the flight is the thickest part, the tip is the point furthest from it */
-    const d2=XY.map(q=>(q[0]-fl[0])**2+(q[1]-fl[1])**2),far=Math.sqrt(Math.max(...d2));
+    const d2=XY.map(q=>(q[0]-fl[0])**2+(q[1]-fl[1])**2),far=Math.sqrt(d2.reduce((m,v)=>v>m?v:m,0));
     cand.B=avg(XY.filter((q,i)=>d2[i]>=(far-1.2)**2));feat.far=far;feat.fl=fl;
     if(prefer){const vx=cand.B[0]-.5-fl[0],vy=cand.B[1]-.5-fl[1],n=Math.hypot(vx,vy)||1;feat.cosB=-(vx*prefer[0]+vy*prefer[1])/n;}
   }
@@ -713,19 +713,70 @@ function hpMap(g){
     const sum=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];o[y*W+x]=g[y*W+x]-sum/((x1-x0)*(y1-y0));}}
   return o;
 }
-function gainFit(g,ref){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask;for(let i=0;i<g.length;i+=5)if(m[i]){const x=ref[i],y=g[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}
+function gainFit(g,ref,X,Y){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask,W=L.PW,H=L.PH;for(let i=0;i<g.length;i+=5)if(m[i]){
+  /* compare the same spot on the board, so line up before judging brightness */
+  const px=i%W,py=i/W|0,u=(px-W/2)/W,v=(py-H/2)/H,qx=Math.round(px+X[0]+X[1]*u+X[2]*v),qy=Math.round(py+Y[0]+Y[1]*u+Y[2]*v);if(qx<0||qy<0||qx>=W||qy>=H)continue;
+  const x=ref[qy*W+qx],y=g[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}
   const den=n*sxx-sx*sx;return den>1e-6?Math.max(.6,Math.min(1.6,(n*sxy-sx*sy)/den)):1;}
+/* Line the old picture up with the new one. A phone on a mount does not only slide: it twists and breathes a little, so measure the movement in many small patches and fit slide + turn + scale to them. Patches with a dart or hand in them disagree with the rest and are thrown out. */
+function register(hg,hr,a){
+  const W=L.PW,H=L.PH,m=L.mask,S=64,R=16,found=[];
+  for(let ty=R+2;ty+S<H-R-2;ty+=S)for(let tx=R+2;tx+S<W-R-2;tx+=S){
+    const pts=[];let tex=0;
+    for(let y=ty;y<ty+S;y+=3)for(let x=tx;x<tx+S;x+=3){const i=y*W+x;if(!m[i])continue;pts.push(i);tex+=Math.abs(hr[i+1]-hr[i-1])+Math.abs(hr[i+W]-hr[i-W]);}
+    if(pts.length<200||tex/pts.length<8)continue;
+    const sad=(dx,dy)=>{let s=0;const o=dy*W+dx;for(const i of pts)s+=Math.abs(hg[i]-a*hr[i+o]);return s/pts.length;};
+    let bx=0,by=0,bv=sad(0,0);
+    for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const v=sad(dx,dy);if(v<bv){bv=v;bx=dx;by=dy;}}
+    const cx=bx,cy=by;for(let dy=cy-1;dy<=cy+1;dy++)for(let dx=cx-1;dx<=cx+1;dx++){const v=sad(dx,dy);if(v<bv){bv=v;bx=dx;by=dy;}}
+    if(Math.abs(bx)>=R||Math.abs(by)>=R)continue;
+    const sub=(l,r)=>{const q=l+r-2*bv;return q>1e-6?Math.max(-.5,Math.min(.5,(l-r)/(2*q))):0;};
+    found.push([tx+S/2,ty+S/2,bx+sub(sad(bx-1,by),sad(bx+1,by)),by+sub(sad(bx,by-1),sad(bx,by+1))]);
+  }
+  if(found.length<6)return null;
+  /* least squares for d = c0 + c1*x + c2*y, one axis at a time */
+  const fit=(set,k)=>{const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0]];for(const f of set){const r=[1,(f[0]-W/2)/W,(f[1]-H/2)/H];for(let i=0;i<3;i++){for(let j=0;j<3;j++)M[i][j]+=r[i]*r[j];M[i][3]+=r[i]*f[k];}}
+    for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const q=M[r][c]/M[c][c];for(let j=c;j<4;j++)M[r][j]-=q*M[c][j];}}
+    return[M[0][3]/M[0][0],M[1][3]/M[1][1],M[2][3]/M[2][2]];};
+  const med=v=>v.sort((p,q)=>p-q)[v.length>>1];
+  /* start from the typical patch movement, then tighten */
+  const mx=med(found.map(f=>f[2])),my=med(found.map(f=>f[3]));
+  let X=[mx,0,0],Y=[my,0,0],set=found;
+  for(const lim of[8,3,1.5,.9,.7]){
+    const next=found.filter(f=>{const u=(f[0]-W/2)/W,v=(f[1]-H/2)/H;return Math.hypot(f[2]-X[0]-X[1]*u-X[2]*v,f[3]-Y[0]-Y[1]*u-Y[2]*v)<=lim;});
+    if(next.length<6)break;const nx=fit(next,2),ny=fit(next,3);if(!nx||!ny)break;X=nx;Y=ny;set=next;
+  }
+  return{X,Y,n:set.length,of:found.length};
+}
 function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask,W=L.PW,H=L.PH;let c=0;
-  const hg=hpMap(g),a=gainFit(g,ref),hr=refHP||hpMap(ref);
-  /* the phone (or its pole) moves a hair when a dart hits: line the old picture up with the new one first, to a fraction of a pixel, or every wire shows up as 'change' */
-  let fx=0,fy=0;try{const r=estShift(g,ref,W,H,m);if(r){fx=r.fx;fy=r.fy;}}catch(e){}
-  L.lastShift=[+fx.toFixed(2),+fy.toFixed(2)];
-  if(!fx&&!fy){for(let i=0;i<n;i++)if(m[i]&&Math.abs(hg[i]-a*hr[i])>L.T2){D[i]=1;c++;}return{D,c};}
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;
-    const sx=x-fx,sy=y-fy,x0=Math.floor(sx),y0=Math.floor(sy);if(x0<0||y0<0||x0>=W-1||y0>=H-1)continue;
+  const hg=hpMap(g),hr=refHP||hpMap(ref);
+  let T=null;try{T=register(hg,hr,1);}catch(e){logErr('register',e);}
+  const X=T?T.X:[0,0,0],Y=T?T.Y:[0,0,0];L.lastShift=[+X[0].toFixed(2),+Y[0].toFixed(2)];L.reg=T?[T.n,T.of]:null;
+  const a=gainFit(g,ref,X,Y);
+  for(let y=0;y<H;y++){const v0=(y-H/2)/H;for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;
+    const u0=(x-W/2)/W,sx=x+X[0]+X[1]*u0+X[2]*v0,sy=y+Y[0]+Y[1]*u0+Y[2]*v0,x0=Math.floor(sx),y0=Math.floor(sy);if(x0<0||y0<0||x0>=W-1||y0>=H-1)continue;
     const u=sx-x0,v=sy-y0,j=y0*W+x0,rv=hr[j]*(1-u)*(1-v)+hr[j+1]*u*(1-v)+hr[j+W]*(1-u)*v+hr[j+W+1]*u*v;
-    if(Math.abs(hg[i]-a*rv)>L.T2){D[i]=1;c++;}}
+    if(Math.abs(hg[i]-a*rv)>L.T2){D[i]=1;c++;}}}
   return{D,c};}
+/* Is this change shaped like a dart? Solid (not just thin lines along the wires), and neither tiny nor sprawling. */
+function solid(D){let k=0;const W=L.PW;for(let p=W+1;p<D.length-W-1;p++)if(D[p]&&D[p-1]&&D[p+1]&&D[p-W]&&D[p+W]&&D[p-W-1]&&D[p-W+1]&&D[p+W-1]&&D[p+W+1])k++;return k*(170/L.rpx)**2;}
+function dartDoubt(D,det){
+  const s=solid(D);if(s<30)return'only thin lines ('+Math.round(s)+' mm2)';
+  if(!det)return'no dart shape';
+  const mm=170/L.rpx,len=det.len*mm,area=det.area*mm*mm;
+  if(len<20||area<200)return'too small ('+Math.round(len)+' mm)';
+  if(len>200||area>7000)return'too big ('+Math.round(len)+' mm)';
+  return null;
+}
+/* a dart being pulled out: what changed now looks like the empty board */
+function isRemoval(D,e){let n=0,same=0;for(let i=0;i<D.length;i++)if(D[i]){n++;if(!e[i])same++;}return n>0&&same/n>.7;}
+/* keep a picture of anything turned down or marked wrong, so the thresholds can be set from real cases */
+function logChange(why,pre,now,vx,vy,extra){
+  if((L.logged=(L.logged||0)+1)>60)return;
+  const row={kind:'test',dev:devId(),reason:`Lab ${why}. ${POS.find(p=>p[0]===L.pos)[1]}, zoom ${L.zoom}x`,img:null,data:{lab:1,v:5,rejected:1,sess:L.sess,why,pos:L.pos,zoom:L.zoom,cal:L.calStamp,reg:L.reg,...(extra||{})}};
+  try{const im=cropPair(pre,now,vx,vy);row.img=im.post;row.data.pre=im.pre;row.data.ov=overview(now);}catch(e){}
+  L.rows.push(row);dbAdd(row);
+}
 /* motion between two ticks (cheap, plain brightness) */
 function motion(g,p){const n=g.length,m=L.mask,o=medOff(g,p,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-p[i]-o)>L.T)c++;return c;}
 function tick(){
@@ -742,7 +793,8 @@ function settled(g){
   L.nowFull=fullFrame();
   const{D,c}=diff(g,L.ref,L.refHP),minPx=L.minPx;
   /* all darts pulled: the board looks like the empty board again */
-  if(L.cur.length&&diff(g,L.empty,L.emptyHP).c<minPx){endVisit();setEmpty(g);setRef(g);L.status='Ready. Throw.';render();return;}
+  const vsEmpty=L.cur.length?diff(g,L.empty,L.emptyHP).D:null;
+  if(vsEmpty&&solid(vsEmpty)<30){endVisit();setEmpty(g);setRef(g);L.status='Ready. Throw.';render();return;}
   if(c<minPx){setRef(g);if(!L.cur.length)setEmpty(g);if(!L.cur.length)L.status='Ready. Throw.';checkMove(g);render();return;}
   if(c>L.maskCount*.06){L.handSince=L.handSince||Date.now();if(Date.now()-L.handSince>8000){setRef(g);L.handSince=0;}L.status=L.cur.length?'Take the darts out':'Hand on the board…';render();return;}
   L.handSince=0;
@@ -750,10 +802,12 @@ function settled(g){
   let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
   const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);
   let det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
-  /* nothing the detector thinks can stop a throw being recorded: you tap the point, its guess (if any) is only for comparison */
-  if(det){det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
-    det.tc=tipCheck(L.refFull,L.nowFull,det.vx,det.vy);
-    if(Math.hypot(det.bx,det.by)>RING.do+4)det=null;}
+  if(vsEmpty&&isRemoval(D,vsEmpty)){setRef(g);L.status=L.cur.length?'Take the darts out':'Ready. Throw.';render();return;}
+  if(det){det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);det.tc=tipCheck(L.refFull,L.nowFull,det.vx,det.vy);}
+  const why=dartDoubt(D,det);
+  if(why){const vx=det?det.vx:(sx/sn)/L.s,vy=det?det.vy:(sy/sn)/L.s;logChange('ignored a change: '+why,L.refFull,L.nowFull,vx,vy);
+    setRef(g);L.status='Ignored: '+why+'. Dart in? Press Mark dart.';L.rej=(L.rej||0)+1;render();return;}
+  if(Math.hypot(det.bx,det.by)>RING.do+4)det=null;
   try{ding();}catch(e){}
   openMark(g,det,L.refFull,L.nowFull);
 }
@@ -988,7 +1042,7 @@ document.addEventListener('click',e=>{
     case 'mksave':saveMark();break;
     case 'mkback':if(L.mark){L.mark.step=1;render();}break;
     case 'mkcancel':L.mark=null;render();break;
-    case 'mknot':if(L.mark){L.nowFull=L.mark.post;setRef(L.mark.g);L.mark=null;L.stats.phantom++;L.status='Marked as not a dart';render();}break;
+    case 'mknot':if(L.mark){{const a=L.mark.auto;logChange('tap screen: not a dart',L.mark.pre,L.mark.post,a?a.vx:L.W/2,a?a.vy:L.H/2,{auto:a});}L.nowFull=L.mark.post;setRef(L.mark.g);L.mark=null;L.stats.phantom++;L.status='Marked as not a dart';render();}break;
     case 'mult':L.sheet.mult=+v;render();break;
     case 'key':{const n=+v;if(n===0)applyFix(0,0);else if(n===25)applyFix(25,L.sheet.mult===2?2:1);else applyFix(n,L.sheet.mult);break;}
     case 'notdart':notDart();break;
