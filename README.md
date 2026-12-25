@@ -33,9 +33,13 @@ Pick up your phone and play darts. DAS is a phone web app (PWA): the phone camer
 
 Each player's invite link is `https://<site>/?ref=<their username>`. It's on their Profile page.
 
+## Camera scoring is off for players
+
+`CAM_BETA` in `index.html` is `false`: everyone scores by hand and the camera only runs inside Admin testing. Set it to `true` to give camera scoring back to everyone.
+
 ## Admin testing
 
-There is no separate test site any more. Admins see **Admin testing** on the Home page. It starts a camera 501 against a bot with the newest features switched on (board-first screen, automatic-only calibration, tips read without the inward pull, alignment safeguards, 1080p). Games started any other way run exactly as players have them.
+There is no separate test site any more. Admins see **Admin testing** on the Home page. It starts a camera 501 against a bot with the newest features switched on (straight into the game with one hands-free line-up after the countdown, board-first screen, automatic-only calibration, tips read without the inward pull, alignment safeguards, 1080p). Games started any other way run exactly as players have them.
 
 New features ship in `index.html` behind `window.DAS_TEST`, which is only true for a game started from Admin testing by an admin (`syncTest()`). When a feature is approved, remove its gate.
 

@@ -2886,7 +2886,7 @@ const planLabel=()=>{const s=CLOUD.sub||{};if(s.status==='lifetime')return 'Plus
 const planDaysLeft=()=>{const s=CLOUD.sub;if(!s||s.status!=='trialing')return null;return Math.max(0,Math.ceil((new Date(s.trial_ends_at)-Date.now())/864e5));};
 const planExpired=()=>{const s=CLOUD.sub;if(!s)return false;if(s.status==='active'||s.status==='lifetime')return false;if(s.status==='trialing')return new Date(s.trial_ends_at)<=Date.now();return true;};
 function startMatch(o){
-  try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&(S.cfg.scoring||(CV.cal?'cam':'manual'))==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
+  try{if(!document.fullscreenElement&&!matchMedia('(display-mode: standalone)').matches&&document.documentElement.requestFullscreen&&((o&&o.names)||true)&&scoreBy()==='cam')document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
   S.rv=null;S.mhp=null;S.mfix=null;S.ghosts=[];S.q=null;S.qGo=false;CV.legFit=1;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;S.adminPending=false;LASTDARTS=-1;
   if(isGuest()){S.screen='account';CLOUD.tab='register';CLOUD.msg='Create a free account to play. It’s free, no card needed.';return false;}
   const g0=o||setupOpts();
@@ -3243,7 +3243,7 @@ function grab(){
   return o;
 }
 const csTest=()=>S.screen==='camsetup'&&S.cs&&S.cs.step===3&&S.cs.fix==null;
-const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.ca||(window.DAS_TEST&&!!CV.alignWarn)||S.menu||S.calib||S.debug;
+const camPaused=()=>csTest()?false:olBlocked()?true:LINK.role==='boardcam'?(!S.legs||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.remoteWalk||S.calib||S.debug):linkBoardCam()||S.screen!=='game'||S.mode!=='cam'||!S.legs.length||leg().winner!=null||isBot(curP())||!!S.walk||S.fix!=null||S.q||S.ca||(window.DAS_TEST&&!!CV.alignWarn)||S.calOnce||S.menu||S.calib||S.debug;
 function tick(){
   if(!CV.src||CV.src.kind!=='live')return;
   const t0=performance.now();
@@ -3298,7 +3298,7 @@ function earlyNote(det){
 /* is the saved lining-up still on the board's rings? Fits the rings to the picture on an empty board: once at the start, then about every 90 s.
    Re-aligns itself when it is clearly off (2.5 mm or more) and the fit is clean; warns when it can't see the board. */
 function verifyAlign(g,settle){
-  if(!CV.src||CV.src.kind!=='live'||S.calib||!CV.cal||!CV.rgba||S.cur.length)return;
+  if(!CV.src||CV.src.kind!=='live'||S.calib||S.calOnce||!CV.cal||!CV.rgba||S.cur.length)return;
   const now=Date.now();
   /* settle: the picture was moving and has now been still for a moment, so re-fit the rings to where it came to rest (down to 1 mm) */
   if(settle){if(now-(CV.settleAt||0)<8000)return;CV.settleAt=now;}
@@ -3329,7 +3329,7 @@ function driftNow(g){
     return [r.fx,r.fy];}catch(e){return null;}
 }
 function checkMoved(g,force,quiet){
-  if(!CV.src||CV.src.kind!=='live'||S.calib)return;
+  if(!CV.src||CV.src.kind!=='live'||S.calib||S.calOnce)return;
   const now=Date.now();
   if(!CV.calSnap||CV.calSnap.length!==g.length){CV.calSnap=g;CV.snapAt=now;return;}
   if(!force&&now-(CV.movedAt||0)<4000)return;CV.movedAt=now;
@@ -3679,6 +3679,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ask nicely before the phone's own pop-up, so people know what Allow is for (a "Don't Allow" can only be undone in Settings) */
 async function camAsk(quiet){
+  if(!camOn())return;
   if(CV.src&&CV.src.kind==='live')return;
   let st='prompt';
   try{const r=await navigator.permissions?.query({name:'camera'});if(r)st=r.state;}catch(e){}
@@ -3699,6 +3700,7 @@ async function setZoom(z){
   render();
 }
 async function startCamera(){
+  if(!camOn())return;
   if(CV.src&&CV.src.kind==='live')return;
   CV.err='';
   if(!navigator.mediaDevices?.getUserMedia){CV.err='NoCamera';render();return;}
@@ -3733,7 +3735,7 @@ async function startCamera(){
     setSource(CV.video,CV.video.videoWidth,CV.video.videoHeight,'live');
     keepAwake();setTimeout(lockCamera,2500);store.set('darts-cam-ok',1);
     if(!CV.timer)CV.timer=setInterval(tick,70);
-    if(!CV.mask&&S.screen!=="camsetup")openCalib();
+    if(!CV.mask&&S.screen!=="camsetup"&&!S.calOnce)openCalib();
     render();
   }catch(e){
     CV.err=(e&&e.name)||'error';
@@ -3773,9 +3775,21 @@ function openCalib(manual){
   const c=document.createElement('canvas');c.width=CV.src.w;c.height=CV.src.h;
   c.getContext('2d').drawImage(CV.src.el,0,0);
   const k=CV.cal&&Math.abs(CV.cal.w/CV.cal.h-CV.src.w/CV.src.h)<.02?CV.src.w/CV.cal.w:0;
-  CAL={frame:c,pts:manual&&k?CV.cal.pts.map(([x,y])=>[x*k,y*k]):[],drag:-1,loupe:null,mode:manual?'manual':'auto',state:'search',tries:0};
+  CAL={frame:c,pts:manual&&k?CV.cal.pts.map(([x,y])=>[x*k,y*k]):[],drag:-1,loupe:null,mode:manual?'manual':'auto',state:'search',tries:0,once:!!S.calOnce};
   if(manual)CAL.autoDone=false;
   S.calib=true;
+}
+/* Admin testing (501 and 99 darts): straight into the game, no test-darts page */
+function adminCamGo(go){
+  S.adminPending=true;S.cs=null;S.calib=false;CAL=null;S.mode='cam';S.calOnce=false;
+  if(go()!==false){S.calOnce=true;camAsk();}
+}
+/* the game opens first, then lines the board up once with no taps. It waits for the countdown, so the phone has stopped moving after the Start tap. */
+function calOnceTick(){
+  if(!S.calOnce)return;
+  if(S.screen!=='game'||!S.g||!S.g.adminTest||(CV.src&&CV.src.kind!=='live')){S.calOnce=false;return;}
+  if(S.mode!=='cam'||S.walk||S.menu||S.debug||S.calib||!CV.src||!CV.video.videoWidth)return;
+  openCalib();render();
 }
 /* auto calibration loop: grab a fresh frame, look for the board, lock on with a green ring and a ding */
 function calGrab(){if(!CAL||!CV.src||CV.src.kind!=='live')return;const x=CAL.frame.getContext('2d');try{x.drawImage(CV.src.el,0,0,CAL.frame.width,CAL.frame.height);}catch(e){}}
@@ -3783,17 +3797,20 @@ function calAutoRun(){
   if(!S.calib||!CAL||CAL.mode!=='auto'||CAL.state==='lock')return;
   if(CAL.tries)calGrab();
   let r;try{r=autoCalibrate(CAL.frame);}catch(e){logErr('autocal',e);r={ok:false,fail:'error'};}
-  if(r.ok&&autoCalOnly()&&!(r.auto&&r.auto.pts&&r.auto.rms<=1.5&&r.auto.cover>=19)){const a=r.auto||{};r={ok:false,fail:`the fit wasn’t clean enough (${a.cover==null?'?':a.cover}/20 ring segments, ${a.rms==null?'?':(+a.rms).toFixed(1)} mm)`,rough:r.rough};}
+  if(r.ok&&(autoCalOnly()||CAL.once)&&!(r.auto&&r.auto.pts&&r.auto.rms<=1.5&&r.auto.cover>=19)){const a=r.auto||{};r={ok:false,fail:`the fit wasn’t clean enough (${a.cover==null?'?':a.cover}/20 ring segments, ${a.rms==null?'?':(+a.rms).toFixed(1)} mm)`,rough:r.rough};}
   if(r.ok){
     CAL.pts=r.pts;CAL.taps=r.rough;CAL.auto=r.auto;CAL.applied=true;CAL.autoDone=true;CAL.dragged=false;CAL.state='lock';CAL.anim=performance.now();
     CAL.autoMsg='';sndDing();try{navigator.vibrate&&navigator.vibrate([30,40,60]);}catch(e){}
     /* a clean green lock needs no tap: save it after a moment unless the player starts dragging points */
-    {const c0=CAL;if(r.auto&&r.auto.pts&&r.auto.rms<=1.5&&r.auto.cover>=19)setTimeout(()=>{if(CAL===c0&&S.calib&&c0.state==='lock'&&!c0.dragged&&c0.drag<0){try{saveCal();}catch(e){logErr('autosave',e);}render();}},2200);}
+    {const c0=CAL;if(r.auto&&r.auto.pts&&r.auto.rms<=1.5&&r.auto.cover>=19)setTimeout(()=>{if(CAL===c0&&S.calib&&c0.state==='lock'&&!c0.dragged&&c0.drag<0){try{saveCal();}catch(e){logErr('autosave',e);}render();}},c0.once?1200:2200);}
     render();calAnimate();return;
   }
   CAL.tries++;CAL.lastFail=r.fail;CAL.rough=r.rough||r.pts||CAL.rough;
+  /* the hands-free line-up never stops to ask for a tap: it says what is wrong and keeps looking */
+  if(CAL.once&&CAL.tries>=6&&CAL.stuck){drawCal();setTimeout(calAutoRun,900);return;}
   if(CAL.tries>=(CV.src.kind==='live'?6:1)){
     try{logCal('report','Auto-calibration could not find the board: '+(r.fail||'unknown'),null,{fail:r.fail||null,tries:CAL.tries,frame:[CAL.frame.width,CAL.frame.height],zoom:CV.zoom||1},calSnap(CAL.frame,null,null));}catch(e){}
+    if(CAL.once){CAL.stuck=true;sndBuzz();render();setTimeout(calAutoRun,900);return;}
     CAL.state='fail';sndBuzz();try{navigator.vibrate&&navigator.vibrate(220);}catch(e){}
     if(autoCalOnly()){CAL.mode='auto';render();return;}
     CAL.mode='manual';
@@ -3828,7 +3845,7 @@ function drawCal(){
     const t=performance.now()/1000,R=Math.min(W,H)*(.28+.04*Math.sin(t*4));
     x.save();x.strokeStyle='rgba(255,190,60,.9)';x.lineWidth=Math.max(3,W/220);x.setLineDash([W/60,W/90]);x.lineDashOffset=-t*80;
     x.beginPath();x.arc(W/2,H/2,R,0,7);x.stroke();x.restore();
-    const hint=document.getElementById('calhint');if(hint)hint.innerHTML=`<b>Finding your board…</b> Keep the phone still.${CAL.lastFail?`<br><small>${esc(CAL.lastFail)}</small>`:''}`;
+    const hint=document.getElementById('calhint');if(hint)hint.innerHTML=`<b>Finding your board…</b> ${CAL.once?'No need to touch the phone.':'Keep the phone still.'}${CAL.stuck?`<br>${esc(calAdvice(CAL.lastFail))}`:''}${CAL.lastFail?`<br><small>${esc(CAL.lastFail)}</small>`:''}`;
     if(!CAL.raf){CAL.raf=1;const loop=()=>{if(!CAL||CAL.state!=='search'||!S.calib){if(CAL)CAL.raf=0;return;}drawCal();requestAnimationFrame(loop);};requestAnimationFrame(loop);}
     return;
   }
@@ -3845,7 +3862,7 @@ function drawCal(){
       const rr=170*e;x.strokeStyle='rgba(255,255,255,.85)';x.beginPath();for(let a=0;a<=360;a+=4){const[u,v]=P(rr,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();
       if(p>=1&&!window.DAS_TEST){drawWires(x,Hbi,lw*.7,'rgba(43,255,138,.75)');x.lineWidth=lw*2.2;x.strokeStyle='#2BFF8A';x.beginPath();for(let a=0;a<=360;a+=3){const[u,v]=P(RING.do+6,a);a?x.lineTo(u,v):x.moveTo(u,v);}x.stroke();}
       x.restore();}
-    const hint=document.getElementById('calhint');if(hint){const a=CAL.auto||{};hint.innerHTML=`<b style="color:#2BFF8A">✓ Board locked in</b> · lined up to within ${Math.max(.5,a.rms||0).toFixed(1)} mm. Saving in a moment, or tap <b>Save</b>.${calQuality()?`<br><small>${esc(calQuality())}</small>`:''}`;}
+    const hint=document.getElementById('calhint');if(hint){const a=CAL.auto||{};hint.innerHTML=`<b style="color:#2BFF8A">✓ Board locked in</b> · lined up to within ${Math.max(.5,a.rms||0).toFixed(1)} mm. ${CAL.once?'Starting the game.':'Saving in a moment, or tap <b>Save</b>.'}${calQuality()?`<br><small>${esc(calQuality())}</small>`:''}`;}
     const sb=document.getElementById('calsave');if(sb)sb.disabled=false;
     return;
   }
@@ -4077,7 +4094,7 @@ function saveCal(){
   }catch(e){logErr('callog',e);}
   CV.cal={pts:CAL.pts.map(p=>p.slice()),w:CAL.frame.width,h:CAL.frame.height};
   if(S.screen==='camsetup'&&S.cs){const a=CAL.auto;S.cs.cal={ok:!!(a&&a.pts),rms:a&&a.rms,fail:a&&a.fail,taps:CAL.taps,small:calQuality()};S.cs.step=3;S.cs.darts=[];}
-  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.shakeAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;CAL=null;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;lockCamera();
+  store.set(calKey(CV.cal.w,CV.cal.h),CV.cal);buildMask();CV.ref=null;CV.calSnap=null;CV.needCal=false;{const a0=CAL&&CAL.auto;CV.alignOK=!!(a0&&a0.pts&&!CAL.dragged&&a0.rms<=1.6);CV.alignAt=Date.now();CV.shakeAt=Date.now();CV.alignFails=0;CV.alignWarn='';}S.calib=false;S.calOnce=false;CAL=null;S.fillAt=Date.now();S.fillOff=false;S.fillGood=false;lockCamera();
 }
 
 /* ---------- views ---------- */
@@ -4105,7 +4122,7 @@ function homeNav(){
   SHELL=true;const g=NAVGROUP[S.screen]||'';
   const tabs=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','My highlights'],['account','me','Profile']];
   const grp=k=>k==='recs'?'recs':k==='account'?'me':k;
-  const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','My highlights'+proMini()],null,['league','league','League'+proMini()],['rr','rr','Round robin'+proMini()],['link','link','Link devices'+proMini()],['camsetup','guide','Camera setup'],null,['account','me','Profile'],['settings','settings','Settings']].filter(x=>!x||!v1Hide(x[0])).concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
+  const side=[['home','home','Home'],['play','play','Play'],['stats','stats','Stats'],['recs','clips','My highlights'+proMini()],null,['league','league','League'+proMini()],['rr','rr','Round robin'+proMini()],['link','link','Link devices'+proMini()],...(camOn()?[['camsetup','guide','Camera setup']]:[]),null,['account','me','Profile'],['settings','settings','Settings']].filter(x=>!x||!v1Hide(x[0])).concat(CLOUD.isAdmin?[null,['admin','admin','Admin']]:[]);
   const nav=`<nav class="rail" aria-label="Main"><div class="rail-brand"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"></div>${side.map(x=>x?`<button class="${S.screen===x[0]||(x[0]==='play'&&g==='play'&&!['league','rr','link'].includes(S.screen))?'on':''}" data-a="nav" data-v="${x[0]}">${ico(x[1])}<span>${x[2]}</span></button>`:'<hr>').join('')}</nav>
   <nav class="tabbar" aria-label="Main">${tabs.map(([k,i,t])=>`<button class="${g===grp(k)?'on':''}" data-a="nav" data-v="${k}" aria-current="${g===grp(k)?'page':'false'}">${ico(i)}<span>${t}</span></button>`).join('')}</nav>`;
   return nav+tb;
@@ -4118,7 +4135,7 @@ function viewSetup(){
   return `<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Match setup</small></div>${INSTALL.ev?'<button data-a="install" class="instb">Install app</button>':''}${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}</div>
   ${homeNav()}
   <div class="setup">
-    <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board. Camera scoring works for everyone.'}</p></div>${boardSvg}</div>
+    <div class="hero"><div><h2>${bot?'Play a bot':'Play a friend'}</h2><p>${bot?'Pick a level from pub novice to world class. They walk on to their own tune.':'Take turns at the same board.'}</p></div>${boardSvg}</div>
     <div class="blk"><h3>Opponent</h3><div class="seg"><button data-a="opp" data-v="0" class="${!bot?'on':''}">Friends &amp; family</button><button data-a="opp" data-v="1" class="${bot?'on':''}">Play a bot</button></div><button class="ghost" data-a="nav" data-v="tour" style="margin-top:8px;width:100%">Or enter the DAS Tournament</button></div>
     <div class="blk"><h3>${bot?'Your name':'Players'}</h3>
       ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i%4]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="${bot?'Your name':'Player '+(i+1)+' name'}" maxlength="16">${!bot&&list.length>1?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
@@ -4126,7 +4143,7 @@ function viewSetup(){
       ${(()=>{const r=(store.get(RNKEY)||[]).filter(n=>!list.some(m=>(m||'').toLowerCase()===n.toLowerCase())).slice(0,8);return r.length?`<p class="note fmtl">Played before. Tap to add, no account needed:</p><div class="filters">${r.map(n=>`<button data-a="recentname" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'<p class="note fmtl">Mates don’t need an account. Just type their name.</p>';})()}
     </div>
     ${bot?`<div class="blk"><h3>Bot level</h3><div class="lvls">${BOT_LEVELS.map(b=>`<button data-a="botlv" data-v="${b.lv}" class="${c.botLv===b.lv?'on':''}"><b>${b.name}${b.lv>PRO_FREE_BOTS?proTag():''}</b><small>averages about ${b.avg}</small><i style="width:${b.avg/1.1}%"></i></button>`).join('')}</div></div>`:''}
-    <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${(c.scoring||(CV.cal?'cam':'manual'))==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${(c.scoring||(CV.cal?'cam':'manual'))==='manual'?'on':''}">Score yourself</button></div><p class="note fmtl">${(c.scoring||(CV.cal?'cam':'manual'))==='cam'?(CV.cal?'You’ll throw a few test darts first to check the camera reads them right. You can switch to scoring yourself mid-game.':'First time? We’ll set the camera up with you before the game.'):'You score each dart or the visit total yourself. You can switch to the camera mid-game from the tabs under the board.'}</p></div>
+    <div class="blk"><h3>Scoring</h3>${scoreSeg(scoreBy())}${camOn()?`<p class="note fmtl">${scoreBy()==='cam'?(CV.cal?'You’ll throw a few test darts first to check the camera reads them right. You can switch to scoring yourself mid-game.':'First time? We’ll set the camera up with you before the game.'):'You score each dart or the visit total yourself. You can switch to the camera mid-game from the tabs under the board.'}</p>`:''}</div>
     <div class="blk"><h3>Game</h3><div class="seg">${[101,301,501].map(v=>`<button data-a="start" data-v="${v}" class="num ${c.start===v?'on':''}" style="font-size:20px">${v}</button>`).join('')}</div></div>
     <div class="blk"><h3>Finish</h3><div class="seg"><button data-a="dbl" data-v="1" class="${c.dbl?'on':''}">Double out</button><button data-a="dbl" data-v="0" class="${!c.dbl?'on':''}">Straight out</button></div></div>
     <div class="blk"><h3>Match format</h3>
@@ -4498,7 +4515,7 @@ function viewAdminTest(){
       ${g.length?g.map(x=>`<div class="atres"><span>${esc(day(x.t))} · Leg ${x.leg}</span><b>${x.pct}%</b><small>${x.right}/${x.n}${x.miss?` · ${x.miss} miss`:''}</small></div>`).join(''):'<p class="note">Check out a leg in the 501 and its score shows here.</p>'}</section>
       <section class="blk"><div class="bhead"><h3>99-dart coverage</h3><small class="dim">Camera position by target</small></div>${tab}</section>`
     :`<button class="go atstart" data-a="admintest">Start camera 501 v a bot</button>
-      <p class="note">Newest features on, and your camera accuracy counts as you play. Tap any dart that is read wrong.</p>
+      <p class="note">Goes straight into the game and lines the board up once by itself. Newest features on, and your camera accuracy counts as you play. Tap any dart that is read wrong.</p>
       <a class="lrow solo" href="lab.html" style="text-decoration:none">${ico('target')}<div><b>Capture Lab</b><small>Fixed phone, locked line-up, every throw recorded with pictures.</small></div>${ico('chev','chev')}</a>`;
   return `${topBar('Home')}<div class="setup home2 shell-page">${nav}${body}</div>`;
 }
@@ -4528,7 +4545,7 @@ function viewHome(){
     <div class="hm-list dk">${wide('gosetup','bot','blue2','target','Play a bot','Ten levels, from pub novice to world class')}${wide('train','solo','blue2','stats','Practice','Solo 501, checkout practice and more')}${wide('','','gold','league','Play ranked','Compete against the best and earn your rank',true)}${v1Hide('league')?wide('','','gold','league','Tournaments &amp; league','Find, watch or compete, or run your own at home',true):wide('nav','league','gold','league','League','Seven bots, promotion and relegation',false)}</div>
     ${CLOUD.isAdmin?`<button class="lrow solo" data-a="nav" data-v="atest">${ico('target')}<div><b>Admin testing</b><small>Accuracy sessions by camera position, and a camera game with the newest features. Only you see this.</small></div>${ico('chev','chev')}</button>`:''}
     ${betaBanner()}
-    ${store.get(CSKEY)?'':`<button class="lrow csban" data-a="camsetup">${ico('target')}<div><b>Set up your camera</b><small>Point the phone at the board. It lines itself up and dings when ready.</small></div>${ico('chev','chev')}</button>`}
+    ${!camOn()?`<div class="lrow csban">${ico('target')}<div><b>Camera scoring is off for now</b><small>We’re making it more accurate. Tap in your darts or type the visit total, everything else works as normal.</small></div></div>`:store.get(CSKEY)?'':`<button class="lrow csban" data-a="camsetup">${ico('target')}<div><b>Set up your camera</b><small>Point the phone at the board. It lines itself up and dings when ready.</small></div>${ico('chev','chev')}</button>`}
     <section class="blk"><div class="bhead"><h3>Your form</h3><button class="link" data-a="nav" data-v="stats">All stats ${ico('chev')}</button></div>
       ${c?`<div class="kpis4">${kpi('Average',c.avg?c.avg.toFixed(2):'–',c.f9?'First 9: '+c.f9.toFixed(1):'')}${kpi('Checkout',c.cop!=null?c.cop.toFixed(0)+'%':'–',c.att?c.co+' of '+c.att:'')}${kpi('180s',c.t180,c.t140?c.t140+' × 140+':'')}${kpi('Best leg',c.bestLeg<Infinity?c.bestLeg+' darts':'–',c.hi?'Best out: '+c.hi:'')}</div>`
         :'<p class="note">Play a match and your average, checkout rate, 180s and best leg show up here.</p>'}
@@ -4564,7 +4581,7 @@ function viewPlay(){
       ${row('train','checkout','play','Checkout practice','Ten random finishes, nine darts at each')}
     </div></section>
     <section class="blk"><h3>Camera</h3><div class="lrows">
-      ${row('camsetup','1','target','Camera setup','Point the phone at the board. It lines itself up.')}
+      ${camOn()?row('camsetup','1','target','Camera setup','Point the phone at the board. It lines itself up.'):`<p class="note">${CAM_OFF_NOTE}</p>`}
       ${CLOUD.isAdmin?row('nav','link','link','Link devices','Second phone on the player, TV as the scoreboard'):`<div class="lrow soonrow" aria-disabled="true">${ico('link')}<div><b>Link devices</b><small>Second phone on the player, TV as the scoreboard</small></div><span class="soonb">Coming soon</span></div>`}
       ${row('nav','guide','guide','Where to put the phone','Diagrams and tips')}
     </div></section>
@@ -4584,7 +4601,7 @@ function viewSolo(){
 function viewFriend(){
   return `${topBar('Play a friend')}${homeNav()}<div class="setup home2">
     <div class="tiles">
-      <button class="tile t-friend" data-a="gosetup" data-v="friends"${timg('t-friend')}><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns. Camera scoring works for everyone.</span></button>
+      <button class="tile t-friend" data-a="gosetup" data-v="friends"${timg('t-friend')}><span class="tt">Together at the board</span><span class="ts">Up to four players, taking turns.</span></button>
       ${v1Hide('rr')?'':`<button class="tile t-solo" data-a="nav" data-v="rr"${timg('t-solo')}><span class="tt">Round robin</span><span class="ts">Everyone plays everyone. Live table and fixtures.</span></button>`}
       ${CLOUD.onlineOk?`<button class="tile t-friend" data-a="nav" data-v="online"${timg('t-friend')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are.</span></button>`:`<button class="tile t-off" disabled${timg('t-off')}><span class="tt">Online</span><span class="ts">Play a friend on their own board, wherever they are. Not available during the beta.</span></button>`}
     </div></div>`;
@@ -4592,8 +4609,8 @@ function viewFriend(){
 function viewSettings(){
   return `${topBar('Settings')}${homeNav()}<div class="setup home2">${soundBlock()}
     <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every match</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">While the camera is on, 180s, ton-plus finishes and nine-darters are cut into their own clips automatically, but only when the camera read every dart correctly. Everything is saved to Recordings, ready to save to your camera roll or share.</p></div>
-    <div class="blk"><h3>Beta</h3><p class="note">Tell us what works and what doesn’t. Everything goes straight to the team.</p><div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="feedback">Send feedback</button><button data-a="camsetup">Camera setup</button></div></div>
-    <div class="blk"><h3>Camera</h3><p class="note">Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="guide">Phone camera setup guide</button></div>
+    <div class="blk"><h3>Beta</h3><p class="note">Tell us what works and what doesn’t. Everything goes straight to the team.</p><div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="feedback">Send feedback</button>${camOn()?'<button data-a="camsetup">Camera setup</button>':''}</div></div>
+    <div class="blk"><h3>Camera</h3><p class="note">${camOn()?'Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.':CAM_OFF_NOTE}</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="guide">Phone camera setup guide</button></div>
       <div class="row" style="margin-top:8px"><button data-a="calclear">Forget calibration</button></div></div>
     <div class="blk"><h3>App</h3><p class="note">${INSTALL.ev?'Install it so it opens like an app, full screen, from your desktop or home screen.':'To install: in Chrome or Edge use the install icon in the address bar; on iPhone use Share, then Add to Home Screen.'}</p>${INSTALL.ev?'<div class="row" style="margin-top:8px"><button data-a="install" class="instb">Install app</button></div>':''}</div>
   </div>`;
@@ -4605,7 +4622,7 @@ function viewSettings(){
 const LINK={id:Math.random().toString(36).slice(2,10),code:null,role:null,ch:null,devices:{},hostId:null,pc:null,pcs:{},stream:null,remoteStream:null,status:'',lastSent:0,sendT:null,facing:'environment'};
 LINK.pvideo=Object.assign(document.createElement('video'),{playsInline:true,muted:true,autoplay:true});LINK.pvideo.setAttribute('playsinline','');
 LINK.ready=()=>{try{const r=JSON.parse(sessionStorage.getItem('darts-link')||'null');if(r&&r.code&&!LINK.code){S.linkPick=r.pick;linkJoin(r.code,r.role);
-  if(r.role==='host'){if(!['game','link'].includes(S.screen))S.screen='link';}else{S.screen=r.role==='viewer'?'viewer':r.role;if(r.role==='boardcam'){S.mode='cam';startCamera();}if(r.role==='playercam')playerCamStart();}render();}}catch(e){}};
+  if(r.role==='host'){if(!['game','link'].includes(S.screen))S.screen='link';}else{S.screen=r.role==='viewer'?'viewer':r.role;if(r.role==='boardcam'&&!CAM_BETA)return linkLeave();if(r.role==='boardcam'){S.mode='cam';startCamera();}if(r.role==='playercam')playerCamStart();}render();}}catch(e){}};
 setInterval(()=>{
   if(LINK.role==='host'&&LINK.ch)linkSendState(true);
   else if(LINK.role&&LINK.ch&&Date.now()-(LINK.heardAt||0)>9000)linkSend('want-state',{});
@@ -4764,7 +4781,7 @@ function viewLink(){
     body=`<div class="welcome"><div><small>Several screens, one match</small><h2>Link devices</h2><p>Put a phone on the board as the camera, the laptop or TV as the main screen, and let others watch on iPads.</p></div>${boardSvg}</div>
     <div class="tiles">
       <button class="tile t-league" data-a="linkhost"${timg('t-league')}><span class="tt">Main screen</span><span class="ts">The laptop or TV. Shows the broadcast and runs the match.</span></button>
-      <button class="tile t-dash" data-a="linkrole" data-v="boardcam"${timg('t-dash')}><span class="tt">Board camera</span><span class="ts">A phone on a stand by the board. Scores every dart.</span></button>
+      ${CAM_BETA?`<button class="tile t-dash" data-a="linkrole" data-v="boardcam"${timg('t-dash')}><span class="tt">Board camera</span><span class="ts">A phone on a stand by the board. Scores every dart.</span></button>`:''}
       <button class="tile t-friend" data-a="linkrole" data-v="playercam"${timg('t-friend')}><span class="tt">Player camera</span><span class="ts">A phone facing the thrower. Live video on the main screen.</span></button>
       <button class="tile t-recs" data-a="linkrole" data-v="viewer"${timg('t-recs')}><span class="tt">Watch the score</span><span class="ts">An iPad or phone showing the live scoreboard.</span></button>
     </div>
@@ -4945,8 +4962,8 @@ function reopenLast(){
   toast('Tap a dart to correct it');
 }
 document.addEventListener('pointerdown',e=>{if(S.remT0&&e.target.closest&&!e.target.closest('#arem')===false)return;if(S.remT0){S.noRem=S.matchId;S.autoRem=0;}},true);
-setInterval(()=>{try{lastFixTick();
-  const nowT=Date.now(),cam=S.mode==='cam'||(S.cfg&&S.cfg.scoring==='cam');
+setInterval(()=>{try{lastFixTick();calOnceTick();
+  const nowT=Date.now(),cam=S.mode==='cam'||(S.cfg&&scoreBy()==='cam');
   walkTick();
   /* hands-free: after a camera match, the next game starts itself unless someone touches the screen */
   {const over=S.screen==='game'&&S.legs&&S.legs.length&&S.g&&S.mode==='cam'&&!S.g.tour&&!S.g.league&&!S.g.rr&&!S.g.pg&&!S.g.online&&!S.g.training&&!S.walk&&matchWinner()>=0&&(S.autoRem||0)<3;
@@ -4969,7 +4986,7 @@ setInterval(()=>{try{lastFixTick();
 }catch(e){}},500);
 function cueTick(){
   let k=null,txt='';
-  if(S.screen==='game'&&S.mode==='cam'&&S.legs&&S.legs.length&&S.g&&leg()&&leg().winner==null&&!S.calib&&!S.debug&&!(S.walk)){
+  if(S.screen==='game'&&S.mode==='cam'&&S.legs&&S.legs.length&&S.g&&leg()&&leg().winner==null&&!S.calib&&!S.calOnce&&!S.debug&&!(S.walk)){
     if(isBot(curP())){
       const nm=esc(plainName(S.g.names[curP()])),sum=S.cur.reduce((a,d)=>a+(d.v||0),0);
       if(S.botDone){const e=evalDarts(S.cur,remOf(curP()));k='botscore';txt=e&&e.type==='bust'?nm+' bust':e&&e.type==='checkout'?nm+' checks out':nm+' scored '+sum;}
@@ -5112,13 +5129,13 @@ function olTick(){
 setInterval(()=>{if(olOn()&&OL.ch&&OL.started){OL.sentCur='';olSend('hb',{vc:olVisits()});}},4000);
 function viewOnline(){
   if(!CLOUD.onlineOk)return `${topBar('Play online')}${homeNav()}<div class="setup home2"><div class="blk"><h3>Online play</h3><p class="note">Online play isn’t available during the beta. It’s coming after launch.</p></div></div>`;
-  const C=OL.cfg,pres=OL.presence,fr=CLOUD.friends||[],sc=S.cfg.scoring||(CV.cal?'cam':'manual');
+  const C=OL.cfg,pres=OL.presence,fr=CLOUD.friends||[],sc=scoreBy();
   const seg=(a,vals,cur)=>vals.map(([v,l])=>`<button data-a="${a}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${l}</button>`).join('');
   const rows=fr.map(f=>{const on=!!pres[f.id];return `<div class="frow"><span class="odot ${on?'on':''}"></span><b>${esc(f.display_name)}</b><small>${on?'Online now':'Offline'}</small><button class="ok" data-a="olchal" data-v="${f.id}">Challenge</button></div>`;}).join('');
   const found=(CLOUD.search||[]).map(f=>`<div class="frow"><span class="odot ${pres[f.id]?'on':''}"></span><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button class="ok" data-a="olchal" data-v="${f.id}">Challenge</button></div>`).join('');
   return `${topBar('Play online')}${homeNav()}<div class="setup home2">
     <div class="blk"><h3>Game</h3><div class="seg">${seg('olstart',[[501,'501'],[301,'301']],C.start)}</div><p class="note" style="margin:8px 0 6px">Legs to win</p><div class="seg">${seg('olfirst',[[1,'1'],[3,'3'],[5,'5']],C.first)}</div>
-      <p class="note" style="margin:8px 0 6px">Score with</p><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
+      <p class="note" style="margin:8px 0 6px">Score with</p>${scoreSeg(sc)}</div>
     <div class="blk"><h3>Challenge with a link</h3><p class="note">Create a match, then send the link to a friend or share it in your group chat. The first person to open it plays you.</p><button class="go" data-a="olcreate">Create challenge link</button></div>
     <div class="blk"><h3>Challenge a friend</h3>${rows||'<p class="note">No friends yet. Search for a username below, then add them as a friend after your game.</p>'}
       <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>${found}</div>
@@ -5414,7 +5431,7 @@ const PGDEF={
   atc:{name:'Around the clock',min:1,max:4,blurb:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.'},
   one21:{name:'121',min:1,max:1,blurb:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?'},
   killer:{name:'Killer',min:2,max:10,blurb:'Claim a number, hit your own double to become a Killer, then hit other players’ doubles to take their three lives. Last one standing wins.'},
-  free:{name:'Free practice',min:1,max:1,blurb:'No rules, just throwing. Calibrate, throw three darts and it shows your score, then counts you down to take the darts out. Then go again.'},
+  free:{name:'Free practice',min:1,max:1,blurb:'No rules, just throwing. Throw three darts, see your score, then go again.'},
   bobs:{name:'Bob’s 27',min:1,max:1,blurb:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.'}
 };
 const cl=o=>JSON.parse(JSON.stringify(o));
@@ -5614,14 +5631,14 @@ function pgEnd(l){
 function viewPGSetup(){
   const g=S.pgPick||'cricket',D=PGDEF[g],c=S.cfg,solo=D.max===1;
   const list=solo?[c.friends[0]]:c.friends.slice(0,D.max);while(!solo&&list.length<D.min)list.push('Player '+(list.length+1));
-  const sc=c.scoring||(CV.cal?'cam':'manual');
+  const sc=scoreBy();
   return `${topBar(D.name)}${homeNav()}<div class="setup home2 shell-page">
     <div class="hero"><div><h2>${D.name}</h2><p>${D.blurb}</p></div>${boardSvg}</div>
     <div class="blk"><h3>${solo?'Your name':'Players'}</h3>
       ${list.map((n,i)=>`<div class="prow"><span class="dot" style="background:${PCOL[i]}"></span><input id="p${i}" data-i="${i}" value="${esc(n)}" aria-label="Player ${i+1} name" maxlength="16">${!solo&&list.length>D.min?`<button data-a="rmp" data-i="${i}" aria-label="Remove player">✕</button>`:''}</div>`).join('')}
       ${!solo&&list.length<D.max?'<button class="ghost" data-a="addp">+ Add player</button>':''}
       ${solo?'':'<p class="note fmtl">One player is fine for practice. Add friends to play against them.</p>'}</div>
-    <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
+    <div class="blk"><h3>Scoring</h3>${scoreSeg(sc)}</div>
     <button class="go" data-a="pgstart">Start ${D.name}</button></div>`;
 }
 
@@ -5777,7 +5794,7 @@ function tourPlay(){
 }
 const TROPHY='<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>';
 function viewTour(){
-  const T=tourGet(),sc=S.cfg.scoring||(CV.cal?'cam':'manual');
+  const T=tourGet(),sc=scoreBy();
   const nl=(T,i)=>{const p=T.P[i];return (p.seed?`(${p.seed}) `:'')+esc(plainName(p.n));};
   const dkc='class="blk dk" style="background:linear-gradient(135deg,#0F2E6B,#0A1220)!important;border:1px solid rgba(124,182,255,.4)!important"';
   let body;
@@ -5788,7 +5805,7 @@ function viewTour(){
       <li><b>First to 3 sets</b><span>501, double out. Each set is first to 2 legs (3 in the final).</span></li>
       <li><b>Seeds like the real thing</b><span>The ten biggest names are always in, and the best eight are seeded. Liam Littlewood is the one to beat. Your own seed is random each time, so a high seed gets an easier start and a low seed meets a top seed straight away.</span></li>
       <li><b>Win the trophy</b><span>Win all four rounds and the DAS Champion trophy is yours, in Achievements.</span></li></ol></div>
-    <div class="blk"><h3>Scoring</h3><div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div></div>
+    <div class="blk"><h3>Scoring</h3>${scoreSeg(sc)}</div>
     <button class="go" data-a="tstart">Start the tournament</button>`;
   }else{
     const you=T.P[T.you],rs=T.rounds.map((ms,k)=>`<div class="blk"><h3>${TOUR_ROUNDS[k]}</h3>${ms.map(m=>{const mine=m.a===T.you||m.b===T.you;return `<div class="tmrow" style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:12px;border:1px solid ${mine?'#2a6bd6':'var(--line)'};${mine?'background:rgba(30,123,255,.12);':''}font-size:14px"><span style="${m.w===m.a?'font-weight:800':'opacity:.7'}">${nl(T,m.a)}</span><em style="font-style:normal;font-weight:800;opacity:.8">${m.sc?m.sc.join('–'):'v'}</em><span style="text-align:right;${m.w===m.b?'font-weight:800':'opacity:.7'}">${nl(T,m.b)}</span></div>`;}).join('')}</div>`).join('');
@@ -6009,7 +6026,7 @@ function viewCamSetup(){
 }
 /* test darts before a game: throw, say Right or Wrong, then start */
 function preGame(fn){
-  if((S.cfg.scoring||(CV.cal?'cam':'manual'))!=='cam'){if(S.mode==='cam')S.mode='dart';fn();return;}
+  if(scoreBy()!=='cam'){if(S.mode==='cam')S.mode='dart';fn();return;}
   if(!CV.cal){csOpen();S.cs.then=fn;S.cs.pre=true;return;}
   S.cs={step:3,pre:true,darts:[],hist:[],fix:null,then:fn};S.screen='camsetup';S.calib=false;
   if(!CV.src||CV.src.kind!=='live')camAsk();
@@ -6453,7 +6470,7 @@ function viewAccount(){
       <div class="prow" style="margin-top:10px"><input id="fsearch" placeholder="Search by username" maxlength="20" aria-label="Search players by username"></div>
       ${CLOUD.search.map(f=>{const st=CLOUD.friends.some(x=>x.id===f.id)?'Friends':CLOUD.requests.some(x=>x.id===f.id)?'Requested':'';return `<div class="frow"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small><button data-a="openprof" data-v="${f.id}">Profile</button>${st?`<span class="note">${st}</span>`:`<button class="ok" data-a="fadd" data-v="${f.id}">Add friend</button>`}</div>`;}).join('')}
     </div></details>
-    <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="beta">${ico('stats')}<div><b>Beta guide</b><small>${(()=>{const b=betaLeft();return b?'Plus free for '+b.d+' more day'+(b.d===1?'':'s'):'Set up, tips and how to help'})()}</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="feedback">${ico('users')}<div><b>Send feedback</b><small>Tell us what works and what doesn’t</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="camsetup">${ico('target')}<div><b>Camera setup</b><small>Place the phone, check the light, line up, test three darts</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="settings">${ico('settings')}<div><b>Settings</b><small>Sound, caller, recording, camera</small></div>${ico('chev','chev')}</button></div>
+    <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="beta">${ico('stats')}<div><b>Beta guide</b><small>${(()=>{const b=betaLeft();return b?'Plus free for '+b.d+' more day'+(b.d===1?'':'s'):'Set up, tips and how to help'})()}</small></div>${ico('chev','chev')}</button><button class="lrow" data-a="nav" data-v="feedback">${ico('users')}<div><b>Send feedback</b><small>Tell us what works and what doesn’t</small></div>${ico('chev','chev')}</button>${camOn()?`<button class="lrow" data-a="camsetup">${ico('target')}<div><b>Camera setup</b><small>Place the phone, check the light, line up, test three darts</small></div>${ico('chev','chev')}</button>`:''}<button class="lrow" data-a="nav" data-v="settings">${ico('settings')}<div><b>Settings</b><small>Sound, caller, recording, camera</small></div>${ico('chev','chev')}</button></div>
     <div class="lrows acclinks"><button class="lrow" data-a="nav" data-v="plan">${ico('stats')}<div><b>Your plan</b><small>${planLabel()}</small></div>${ico('chev','chev')}</button></div>
     <div class="row"><button data-a="signout">Log out</button></div>
     ${S.accMsg?`<p class="note" style="margin-top:8px">${esc(S.accMsg)}</p>`:''}<div class="row" style="margin-top:6px"><button class="ghost" data-a="resetmine">Reset my stats</button></div>
@@ -6824,7 +6841,7 @@ function leagueTable(){
 function myFixture(){if(!L||L.round>=7)return null;const r=L.rounds[L.round];const k=r.findIndex(f=>f.a===0||f.b===0);return{f:r[k],k};}
 function playLeague(){
   const mf=myFixture();if(!mf)return;
-  if(CV.cal){S.mode='cam';camAsk();}
+  if(CV.cal&&camOn()){S.mode='cam';camAsk();}
   const opp=mf.f.a===0?mf.f.b:mf.f.a,bot=L.players[opp];
   startMatch({names:[L.you,bot.name],bots:{1:bot.lv},start:501,dbl:true,first:L.first,league:{round:L.round,k:mf.k}});
 }
@@ -7871,7 +7888,7 @@ function viewGame(){
   const p=curP();
   if(isBot(p)&&S.mode!=='cam')pad=`<div class="botpad">${miniBoard(null,S.cur.map(dartPos))}<p><b>${esc(S.g.names[p])}</b> is throwing${S.cur.length?' · '+S.cur.map(label).join(', '):'…'}</p></div>`;
   const top=!isWide()?`<div class="top gtop"><button class="gx" data-a="menu" aria-label="Menu">✕</button><span class="gfmt">${fmtText(true)}${S.g.pg?'':' · '+S.g.start}</span><button data-a="rec" class="recb gi ${recOn()?'on':''}" aria-label="Record video">${recOn()?'●':'○'}</button>${layTop()&&S.mode==='cam'?`<button class="gi" data-a="calib" aria-label="Calibrate">${ico('target')}</button>`:''}<button class="gi" data-a="menu" aria-label="Menu">☰</button></div>`:`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>${S.g.start} · ${S.g.dbl?'double out':'straight out'}</small></div>${document.fullscreenEnabled?`<button data-a="fs" aria-label="Toggle full screen">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`:''}${LINK.role==='host'?`<button data-a="nav" data-v="link" class="lchip ${linkBoardCam()?'on':'off'}" aria-label="Linked devices">${linkBoardCam()?'Board cam ●':'Board cam ○'}${linkPlayerCam()?' · Player cam ●':''}</button>`:''}<button data-a="rec" class="recb ${recOn()?'on':''}" aria-label="Record video">${recLabel()}</button>${S.mode==='cam'?'<button data-a="undo">Undo</button>':''}<button data-a="menu">Menu</button></div>`;
-  const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button>${S.g.pg?'':`<button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button>`}<button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button></div>`;
+  const tabs=`<div class="tabs"><button class="${S.mode==='dart'?'on':''}" data-a="mode" data-v="dart">Each dart</button>${S.g.pg?'':`<button class="${S.mode==='total'?'on':''}" data-a="mode" data-v="total">Visit total</button>`}${camOn()?`<button class="${S.mode==='cam'?'on':''}" data-a="mode" data-v="cam">Camera</button>`:''}</div>`;
   if(S.g.pg)return viewGamePhone(top,pad,tabs);
   if(isWide()){
     /* broadcast layout: big picture with the scoreboard over it, slim sidebar */
@@ -7968,7 +7985,7 @@ function overlay(){
 function calView(){
   const st=CAL?CAL.state:'',auto=CAL&&CAL.mode==='auto';
   const foot=!CAL?`<button data-a="calcancel">Close</button>`
-    :st==='search'?`${autoCalOnly()?'':'<button data-a="calmanual">Tap points myself</button>'}<button data-a="calcancel">Cancel</button>`
+    :st==='search'?`${autoCalOnly()&&!(CAL&&CAL.stuck)?'':'<button data-a="calmanual">Tap points myself</button>'}<button data-a="calcancel">Cancel</button>`
     :st==='fail'&&auto&&autoCalOnly()?`<button class="save" data-a="calagain">Try again</button><button data-a="calcancel">Cancel</button><button class="ghost" data-a="calmanual">Place points by hand</button>`
     :st==='lock'?`<button data-a="calagain">Find again</button><button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave">Save</button>`
     :`<button data-a="calagain">Find automatically</button><button data-a="calreset">Reset</button>${CAL&&CAL.pts.length===4?(CAL.applied?'<button data-a="calundo">Use my taps</button>':'<button data-a="calauto">Snap to rings</button>'):''}<button data-a="calcancel">Cancel</button><button class="save" id="calsave" data-a="calsave" disabled>Save</button>`;
@@ -8073,8 +8090,21 @@ function navBack(){
 }
 const navHome=()=>{NAV.h=[];S.planWhy=null;S.screen=signedIn()?'home':'landing';};
 const backBtn=()=>NAV.h.length&&!NAV_ROOT.includes(S.screen)&&S.screen!=='game'?`<button data-a="navback" class="achip hp-mbtn appback" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>`:'';
+/* CAMERA SCORING SWITCH. false = players score by hand everywhere; the camera only runs inside Admin testing.
+   Set CAM_BETA to true to give camera scoring back to everyone. */
+const CAM_BETA=false;
+const camOn=()=>CAM_BETA||!!(S&&((['game','camsetup'].includes(S.screen)&&S.g&&S.g.adminTest)||S.adminPending));
+const scoreBy=()=>!CAM_BETA?(camOn()?'cam':'manual'):(S.cfg.scoring||(CV.cal?'cam':'manual'));
+const CAM_OFF_NOTE='Camera scoring is switched off while we make it more accurate. Tap in each dart or type your visit total for now.';
+const scoreSeg=sc=>camOn()?`<div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div>`:`<p class="note" style="margin:0">${CAM_OFF_NOTE}</p>`;
+/* a saved game, link or old screen can still ask for the camera: put it back to scoring by hand */
+function camGate(){
+  if(camOn())return;
+  if(S.mode==='cam'){S.mode='dart';S.calib=false;S.debug=false;S.calOnce=false;S.q=null;S.await=false;}
+  if(S.screen==='camsetup'){S.screen='home';S.cs=null;S.calib=false;}
+}
 /* admin testing: games started from Home > Admin testing switch the newest features on (window.DAS_TEST); everything else stays as players have it */
-function syncTest(){if(window.ACC_TAG&&!(S.screen==='game'&&S.g&&S.g.acc)&&S.screen!=='accres'){try{dartLogFlush();}catch(e){}window.ACC_TAG=null;}if(S.screen==='home'||S.screen==='play')S.adminPending=false;window.DAS_TEST=!!(CLOUD.isAdmin&&((S.screen==='game'&&S.g&&S.g.adminTest)||S.adminPending));}
+function syncTest(){if(window.ACC_TAG&&!(S.screen==='game'&&S.g&&S.g.acc)&&S.screen!=='accres'){try{dartLogFlush();}catch(e){}window.ACC_TAG=null;}if(S.screen==='home'||S.screen==='play')S.adminPending=false;window.DAS_TEST=!!(CLOUD.isAdmin&&((S.screen==='game'&&S.g&&S.g.adminTest)||S.adminPending));camGate();}
 function render(){
   try{syncTest();navTrack();renderInner();mountMenu();tourSnapSave();}
   catch(e){
@@ -8174,10 +8204,10 @@ app.addEventListener('click',e=>{
     case 'accpos':S.atPos=v;break;
     case 'acctgt':S.atTgt=v;break;
     case 'accend':accFinish();break;
-    case 'accstart':{if(!CLOUD.isAdmin)break;impactStart();const pos=S.atPos||'below',tgt=S.atTgt||'T20';dartLogFlush();ACCREFS=[];S.cfg.scoring='cam';S.adminPending=true;
-      preGame(()=>{dartLogFlush();ACCREFS=[];window.ACC_TAG={pos,tgt,id:Date.now().toString(36)};return startMatch({names:[meName()||'Admin'],bots:{},start:0,dbl:true,first:1,sets:0,training:'pg',pg:'free',adminTest:true,acc:{pos,tgt,goal:99}});});break;}
+    case 'accstart':{if(!CLOUD.isAdmin)break;impactStart();const pos=S.atPos||'below',tgt=S.atTgt||'T20';dartLogFlush();ACCREFS=[];
+      adminCamGo(()=>{window.ACC_TAG={pos,tgt,id:Date.now().toString(36)};return startMatch({names:[meName()||'Admin'],bots:{},start:0,dbl:true,first:1,sets:0,training:'pg',pg:'free',adminTest:true,acc:{pos,tgt,goal:99}});});break;}
     case 'attab':S.atTab=v;break;
-    case 'admintest':if(!CLOUD.isAdmin)break;impactStart();S.cfg.scoring='cam';S.adminPending=true;preGame(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
+    case 'admintest':if(!CLOUD.isAdmin)break;impactStart();adminCamGo(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
     case 'psave':{const g=id=>(document.getElementById(id)?.value||'').trim(),up={first_name:g('pfirst')||null,last_name:g('plast')||null,location:g('ploc')||null};CLOUD.sb.from('profiles').update(up).eq('id',CLOUD.user.id).then(({error})=>{if(error)toast('Couldn’t save: '+error.message,5000);else{Object.assign(CLOUD.profile,up);toast('Profile saved');render();}});return;}
@@ -8347,7 +8377,7 @@ app.addEventListener('click',e=>{
     case 'dart':addDart(+v,+v===0?0:S.mult);break;
     case 'bull':addDart(25,2);break;
     case 'undo':undo();break;
-    case 'mode':
+    case 'mode':if(v==='cam'&&!camOn()){toast(CAM_OFF_NOTE,5000);break;}
       if(S.mode==='cam'&&v!=='cam'&&S.cur.length&&S.await)confirmVisit();
       S.mode=v;
       if(v==='cam'){CV.ref=null;camAsk();}
@@ -8385,11 +8415,11 @@ app.addEventListener('click',e=>{
     case 'calreset':if(CAL){CAL.pts=[];CAL.autoDone=false;CAL.autoMsg='';CAL.taps=null;CAL.auto=null;CAL.applied=false;CAL.undone=false;}break;
     case 'calundo':calUndo();drawCal();render();return;
     case 'calauto':calAuto();drawCal();render();return;
-    case 'calcancel':S.calib=false;CAL=null;break;
+    case 'calcancel':S.calib=false;S.calOnce=false;CAL=null;break;
     case 'calsave':saveCal();break;
     case 'calmanual':if(CAL){CAL.mode='manual';CAL.state='manual';CAL.pts=CAL.rough?CAL.rough.map(q=>q.slice()):[];CAL.autoDone=!!CAL.rough;}break;
     case 'calagain':openCalib();break;
-    case 'camsetup':csOpen();if(CV.src)S.cs.step=0;break;
+    case 'camsetup':if(!camOn()){toast(CAM_OFF_NOTE,5000);break;}csOpen();if(CV.src)S.cs.step=0;break;
     case 'csnext':S.cs.step=Math.min(3,S.cs.step+1);if(S.cs.step===1&&!CV.src)camAsk();break;
     case 'csback':S.cs.step=Math.max(0,S.cs.step-1);break;
     case 'cscam':camAsk();break;
@@ -8498,7 +8528,11 @@ function start(data){
   Object.assign(S,{menu:false,calib:false,debug:false,fix:null,botDone:false,lConfirm:false,walk:null,clip:false});
   if(['viewer','boardcam','playercam','link'].includes(S.screen))S.screen='home';
   Object.assign(S,{rrNew:false,linkPick:null,view:null,remoteWalk:false,guest:false});
-  if(S.mode==='cam'&&S.screen==='game')camAsk(true);
+  if(S.mode==='cam'&&S.screen==='game'){
+    if(camOn())camAsk(true);
+    /* a match left half way with the camera: carry on by hand, and bank a visit that was only waiting for the darts to come out */
+    else{const w=S.await&&S.cur&&S.cur.length;S.mode='dart';S.await=false;S.q=null;if(w)setTimeout(()=>{try{confirmVisit();render();}catch(e){logErr('resume',e);}},0);}
+  }
   render();
   cloudLoad();
 }
