@@ -29,6 +29,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 .db.empty{opacity:.45}.db.fx{border-color:#e0a030;background:rgba(224,160,48,.14)}.db.un{border-color:#e0a030}.db.ph{opacity:.6;text-decoration:line-through}
 .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 2px;text-align:center}.kp b{display:block;font:800 italic 24px "Saira Condensed","Arial Narrow",sans-serif}.kp small{color:#7f97bd;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
 .mk{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center;padding:10px}.mkc{width:100%;max-width:560px}.mkt{margin:0 0 8px;color:#dbe9ff;font-weight:700;font-size:15px}#mkc{width:100%;aspect-ratio:1;border-radius:12px;border:1px solid rgba(90,174,255,.5);touch-action:none;background:#000}
+@media (orientation:landscape) and (max-height:600px){.mkc{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:12px;max-width:760px}#mkc{grid-column:1;grid-row:1/span 3;width:auto;height:min(calc(100dvh - 24px),56vw)}.mkc>p,.mkc>.btns{grid-column:2}.mkc .btns{flex-direction:column;align-self:start}}
 .mt2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.mt2 .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}
 .steps{display:flex;align-items:center;gap:6px;margin:0 0 10px}.steps span{display:flex;align-items:center;gap:6px;color:#6c809f;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.steps span i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid #3a4a68;font-size:11px}.steps span.on{color:#fff}.steps span.on i{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.steps span.done{color:#6fcf97}.steps span.done i{background:#1b8f4d;border-color:transparent;color:#fff}
 .sendtab{margin-left:auto;padding:5px 8px;border-radius:999px;background:transparent}.sendtab.on{border-color:#3d94ff}.pl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.pl.ok{color:#6fcf97}.pl.wt{color:#ffd23f}.pl.off{color:#9bb0cf}.pl.bad{color:#ff8a8a}.pl.sy{color:#7cb6ff}
@@ -44,7 +45,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 '''
 html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#04070D"><title>DAS Capture Lab</title>
 <link rel="icon" href="das-64.png"><style>{css}</style></head><body>
-<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded</small></div></header>
+<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded · v4</small></div></header>
 <div id="nav"></div>
 <div id="stage" hidden style="width:100%;aspect-ratio:16/9"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
 <div id="ui"></div>
@@ -53,7 +54,7 @@ html=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="
 <script>{core}
 {extra}</script>
 <script>{app}
-(function(){{const st=document.getElementById('stage');function fit(){{const v=document.getElementById('vid'),W=(window.__labSrc&&window.__labSrc.width)||v.videoWidth,H=(window.__labSrc&&window.__labSrc.height)||v.videoHeight;if(!W)return;const w=Math.min(innerWidth-24,innerHeight*.56*W/H);st.style.width=w+'px';st.style.aspectRatio=W+'/'+H;}}setInterval(fit,500);}})();
+(function(){{const st=document.getElementById('stage');function fit(){{const v=document.getElementById('vid'),W=(window.__labSrc&&window.__labSrc.width)||v.videoWidth,H=(window.__labSrc&&window.__labSrc.height)||v.videoHeight;if(!W)return;const w=Math.min(innerWidth-24,innerHeight*(W>H?.85:.56)*W/H);st.style.width=w+'px';st.style.aspectRatio=W+'/'+H;}}setInterval(fit,500);}})();
 </script></body></html>'''
 open('/home/user/DAS/lab.html','w').write(html)
 print(len(html))

@@ -127,7 +127,7 @@ function runCal(){
 function lockCal(){
   const a=L.cand,pts=a.pts;L.pts=pts;L.auto=a.auto||null;
   L.Hib=solveH(pts,CAL_BOARD);L.Hbi=solveH(CAL_BOARD,pts);CV.Hib=L.Hib;
-  L.s=Math.min(1,640/L.W);CV.s=L.s;L.PW=Math.round(L.W*L.s);L.PH=Math.round(L.H*L.s);
+  L.s=Math.min(1,640/Math.min(L.W,L.H));CV.s=L.s;L.PW=Math.round(L.W*L.s);L.PH=Math.round(L.H*L.s);
   L.proc=document.createElement('canvas');L.proc.width=L.PW;L.proc.height=L.PH;L.pctx=L.proc.getContext('2d',{willReadFrequently:true});
   const m=new Uint8Array(L.PW*L.PH);let c=0;
   for(let y=0;y<L.PH;y++)for(let x=0;x<L.PW;x++){const b=applyH(L.Hib,(x+.5)/L.s,(y+.5)/L.s);if(Math.hypot(b[0],b[1])<235){m[y*L.PW+x]=1;c++;}}
@@ -161,7 +161,7 @@ function gainFit(g,ref){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask;for(let i=0
 function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask,W=L.PW,H=L.PH;let c=0;
   const hg=hpMap(g),a=gainFit(g,ref),hr=refHP||hpMap(ref);
   /* the phone (or its pole) moves a hair when a dart hits: line the old picture up with the new one first, to a fraction of a pixel, or every wire shows up as 'change' */
-  let fx=0,fy=0;try{const r=estShift(g,ref,W,H,m);if(r&&r.gain>.1){fx=r.fx;fy=r.fy;}}catch(e){}
+  let fx=0,fy=0;try{const r=estShift(g,ref,W,H,m);if(r){fx=r.fx;fy=r.fy;}}catch(e){}
   L.lastShift=[+fx.toFixed(2),+fy.toFixed(2)];
   if(!fx&&!fy){for(let i=0;i<n;i++)if(m[i]&&Math.abs(hg[i]-a*hr[i])>L.T2){D[i]=1;c++;}return{D,c};}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;
@@ -173,6 +173,7 @@ function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask,W=L.PW,
 function motion(g,p){const n=g.length,m=L.mask,o=medOff(g,p,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-p[i]-o)>L.T)c++;return c;}
 function tick(){
   if(L.step!=='throw'||L.busy||L.sheet||L.mark)return;
+  const[vw,vh]=dim();if(vw&&(vw!==L.W||vh!==L.H)){L.pts=null;L.step='cam';L.msg='The phone was turned. Lock the board again.';render();return;}
   const g=grab();if(!L.prevG){L.prevG=g;return;}
   const dc=motion(g,L.prevG);L.prevG=g;
   if(dc>L.minPx*.6){L.still=0;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
