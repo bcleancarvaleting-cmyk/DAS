@@ -2171,6 +2171,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .sroute i.fin{background:#17A862;border-color:#3fd68c;color:#fff}
 .accd.ask{border-color:#ffb800;color:#ffd24a;background:rgba(255,184,0,.1)}.accd.ask b{font-size:34px}.accd em{font-style:normal;font-size:11px;color:#ffd24a}.accd.unseen{border-color:#ffb800}.accd.unseen small{color:#ffd24a}
 .accd.doubt{border-color:#ffb800;border-style:dashed}.accd.doubt small{color:#ffd24a}
+#app .accd .zz{display:block;font-style:normal;font-size:10px;font-weight:700;color:#7fd0ff;letter-spacing:.02em;margin-top:2px}
 </style>
 
 <script>
@@ -3216,6 +3217,72 @@ function diffMap(g,ref,m,T){
 /* Re-measure a found dart's tip on the full-size picture (sharper than the analysis picture): compare the same small window now and at the last settle, find the tip again,
    and take it only if it lands close to where the coarse pass put it. */
 const HD_CV=[document.createElement('canvas'),document.createElement('canvas')];
+
+/* ---------- Zoomed local check (Admin testing) ----------
+   The global calibration is only good to about 1 mm, and tips sitting right on a wire flip on that. So for each dart we look at a small patch of the picture around the tip, taken
+   from the frame BEFORE the dart (no dart in the way), straighten it into board millimetres, and slide the known board pattern (red/green rings, black/cream wedges) over it
+   to find how far the board really is from where the calibration thinks it is right there. That local shift is applied to the tip, and the score is read again. */
+const ZC_N=144,ZC_HALF=12;
+function zcClass(x,y){
+  const r=Math.hypot(x,y);
+  if(r>170)return 2;                      /* number ring: black */
+  if(r<=6.35)return 0;                    /* bull: red */
+  if(r<=15.9)return 1;                    /* outer bull: green */
+  let a=Math.atan2(x,y)*57.29578;a=(a%360+360+9)%360;const i=(a/18|0)%20,ev=(i&1)===0;
+  if((r>99&&r<=107)||(r>162&&r<=170))return ev?0:1;
+  return ev?2:3;                          /* single: even black, odd cream */
+}
+function zoomCheck(bx,by,srcEl,Hbi){
+  try{
+    if(!srcEl||!Hbi||bx==null)return null;
+    const N=ZC_N,hf=ZC_HALF,sc=N/(2*hf),W=srcEl.width||srcEl.videoWidth,Hh=srcEl.height||srcEl.videoHeight;
+    if(!W||!Hh)return null;
+    /* bounding box of the window in source pixels */
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const[u,v]of[[-hf-3,-hf-3],[hf+3,-hf-3],[hf+3,hf+3],[-hf-3,hf+3]]){const q=applyH(Hbi,bx+u,by+v);if(!q)return null;x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}
+    x0=Math.max(0,Math.floor(x0)-2);y0=Math.max(0,Math.floor(y0)-2);x1=Math.min(W,Math.ceil(x1)+2);y1=Math.min(Hh,Math.ceil(y1)+2);
+    const bw=x1-x0,bh=y1-y0;if(bw<20||bh<20||bw>1200||bh>1200)return null;
+    const c=document.createElement('canvas');c.width=bw;c.height=bh;const cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(srcEl,x0,y0,bw,bh,0,0,bw,bh);
+    const id=cx.getImageData(0,0,bw,bh).data;
+    const smp=(px,py,ch)=>{px-=x0+.5;py-=y0+.5;if(px<0||py<0||px>=bw-1||py>=bh-1)return NaN;const i=px|0,j=py|0,fx=px-i,fy=py-j,k=(j*bw+i)*4+ch;return id[k]*(1-fx)*(1-fy)+id[k+4]*fx*(1-fy)+id[k+bw*4]*(1-fx)*fy+id[k+bw*4+4]*fx*fy;};
+    const P=new Uint8ClampedArray(N*N*4);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const xb=bx+(i+.5-N/2)/sc,yb=by+(N/2-j-.5)/sc,q=applyH(Hbi,xb,yb),o=(j*N+i)*4;
+      const r=smp(q[0],q[1],0),g=smp(q[0],q[1],1),b=smp(q[0],q[1],2);
+      if(isNaN(r)){P[o+3]=0;continue;}P[o]=r;P[o+1]=g;P[o+2]=b;P[o+3]=255;}
+    const M=calMaps(P,N,N),lum=Array.from(M.lum).filter((v,i)=>P[i*4+3]).sort((a,b)=>a-b);
+    if(lum.length<N*N*.8)return null;
+    const med=(lum[(lum.length*.1)|0]+lum[(lum.length*.9)|0])/2,sp=Math.max(20,(lum[(lum.length*.9)|0]-lum[(lum.length*.1)|0])/2);
+    const Z=new Float32Array(N*N);for(let i=0;i<N*N;i++)Z[i]=Math.max(-1,Math.min(1,(M.lum[i]-med)/sp));
+    /* a sample list (every 2nd pixel inside a disc), with each pixel's board coordinate */
+    const pts=[];for(let j=1;j<N;j+=2)for(let i=1;i<N;i+=2){if(!P[(j*N+i)*4+3])continue;const u=(i+.5-N/2)/sc,v=(N/2-j-.5)/sc;if(u*u+v*v>hf*hf)continue;pts.push([u,v,i,j]);}
+    const score=(dx,dy)=>{let t=0;for(const[u,v,i,j]of pts){const k=zcClass(bx+u-dx,by+v-dy),p=j*N+i;t+=k===0?M.red[p]:k===1?-M.red[p]:k===2?-Z[p]:Z[p];}return t/pts.length;};
+    const LAM=.004,obj=(dx,dy)=>score(dx,dy)-LAM*(dx*dx+dy*dy);
+    const grid=[];let best=-9,bdx=0,bdy=0,sum=0,n=0;
+    for(let dx=-3;dx<=3.001;dx+=.5)for(let dy=-3;dy<=3.001;dy+=.5){const v=obj(dx,dy);grid.push(v);sum+=v;n++;if(v>best){best=v;bdx=dx;bdy=dy;}}
+    let fb=best,fx=bdx,fy=bdy;
+    for(let dx=bdx-.5;dx<=bdx+.5001;dx+=.1)for(let dy=bdy-.5;dy<=bdy+.5001;dy+=.1){const v=obj(dx,dy);if(v>fb){fb=v;fx=dx;fy=dy;}}
+    const s0=score(0,0),mean=sum/n;grid.sort((a,b)=>a-b);
+    return{dx:+fx.toFixed(2),dy:+fy.toFixed(2),best:+fb.toFixed(3),s0:+s0.toFixed(3),mean:+mean.toFixed(3),q75:+grid[(grid.length*.75)|0].toFixed(3),n:pts.length};
+  }catch(e){return null;}
+}
+
+
+/* Shadow run: measure the zoomed local check for the dart just read and keep it with the dart. It never changes the score; the sessions compare it with what the player confirms. */
+function zcShadow(d){
+  try{
+    if(!window.DAS_TEST||!CV.hdPrev||!CV.Hib||Date.now()-(CV.hdPrevAt||0)>180000||d.bx==null)return;
+    const w=CV.src.w,h=CV.src.h;if(CV.hdPrev.width!==w||CV.hdPrev.height!==h)return;
+    const s=CV.s,sh=CV.dShift||[0,0],ox=Math.round(sh[0]/s),oy=Math.round(sh[1]/s),Hb=m3inv(CV.Hib);if(!Hb)return;
+    const Hp=[Hb[0]-ox*Hb[6],Hb[1]-ox*Hb[7],Hb[2]-ox*Hb[8],Hb[3]-oy*Hb[6],Hb[4]-oy*Hb[7],Hb[5]-oy*Hb[8],Hb[6],Hb[7],Hb[8]];
+    const z=zoomCheck(d.bx,d.by,CV.hdPrev,Hp);if(!z)return;
+    const cx=d.bx-z.dx,cy=d.by-z.dy,sc=scoreAt(cx,cy);
+    d.zc=[z.dx,z.dy,z.best,z.s0,z.q75,sc.s,sc.m];
+  }catch(e){}
+}
+const zcSeg=d=>d&&d.zc&&d.cam&&!d.unseen?{s:d.zc[5],m:d.zc[6]}:null;
+const zcDiffers=d=>{const z=zcSeg(d);return !!z&&!d.fx&&(z.s!==d.s||z.m!==d.m);};
+
 function hdRefine(det,pref){
   try{
     det.hds='none';
@@ -3344,7 +3411,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -4168,12 +4235,12 @@ function accStats(all){
   const rows=all.filter(r=>r[0]!=null),n=all.length,fx=all.filter(r=>r[2]).length,np=rows.length;let sx=0,sy=0;rows.forEach(r=>{sx+=r[0];sy+=r[1];});
   const mx=np?sx/np:0,my=np?sy/np:0;let v=0;rows.forEach(r=>{v+=(r[0]-mx)**2+(r[1]-my)**2;});
   const fixd=rows.filter(r=>r[2]&&r[7]!=null).map(r=>r[7]);
-  return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:np?Math.sqrt(v/np):0,miss:all.filter(r=>r[0]==null).length,unseen:all.filter(r=>r[13]).length,unseenFixed:all.filter(r=>r[13]&&r[2]).length,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0};
+  return{n,fixed:fx,right:n?Math.round(100*(n-fx)/n):0,mx,my,spread:np?Math.sqrt(v/np):0,miss:all.filter(r=>r[0]==null).length,unseen:all.filter(r=>r[13]).length,unseenFixed:all.filter(r=>r[13]&&r[2]).length,corr:fixd.length?fixd.reduce((a,b)=>a+b,0)/fixd.length:0,...(()=>{const z=all.filter(r=>r[14]&&!r[13]);const agree=r=>r[14][5]===r[8]&&r[14][6]===r[9];return{zn:z.length,zfix:z.filter(r=>r[2]&&agree(r)).length,zbreak:z.filter(r=>!r[2]&&!agree(r)).length,zfixable:z.filter(r=>r[2]).length};})()};
 }
 /* one row per dart: x, y (final tip, mm), fixed?, coarse x, y, alt x, y, miss distance to the corrected segment (fixed darts), final score s, m, early-vs-careful shift */
 function accRowsNow(){/* last column: how the second sharp look went (ok, far, nofind, small, none) */const f=v=>v==null||!isFinite(v)?null:+v.toFixed(1);return ACCREFS.map(d=>{const x=d.ms?null:(d.bx!=null?d.bx:d.ox),y=d.ms?null:(d.by!=null?d.by:d.oy),cx=d.cbx!=null?d.cbx:d.ocx,cy=d.cby!=null?d.cby:d.ocy;
   let md=null;if(d.fx&&x!=null){try{md=f(segDist(x,y,d.s,d.m));}catch(e){}}
-  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null,d.ft||null,d.unseen?1:0];});}
+  return[f(x),f(y),d.fx?1:0,f(cx),f(cy),f(d.abx),f(d.aby),md,d.s,d.m,f(d.dly),d.hds||null,d.ft||null,d.unseen?1:0,d.zc?d.zc.map(v=>v==null?null:+(+v).toFixed(3)):null];});}
 
 /* ---------- Admin testing: the impact microphone ----------
    A dart that hits the wall or bounces out is never seen on the board, so it was never counted. A thud means a dart was thrown:
@@ -4266,7 +4333,7 @@ function viewAccRes(){
   return `${topBar('Home')}<div class="setup home2 shell-page"><section class="blk"><div class="bhead"><h3>${esc(accLabel(x.pos))} · ${esc(x.tgt)}</h3></div>
     ${accHeat(x.rows,x.tgt)}
     <p class="note" style="text-align:center">Green: read as you threw it. Red: you fixed it. Dashed ring: the target.</p>
-    <div style="${grid}">${k('Darts',st.n)}${k('Right',st.right+'%')}${k('Fixed',st.fixed)}${st.miss?k('Misses',st.miss):''}${st.unseen?k('Not seen',st.unseen+' ('+st.unseenFixed+' were on the board)'):''}</div>
+    <div style="${grid}">${k('Darts',st.n)}${k('Right',st.right+'%')}${k('Fixed',st.fixed)}${st.miss?k('Misses',st.miss):''}${st.zn?k('Zoom fixes / breaks',st.zfix+' / '+st.zbreak):''}${st.unseen?k('Not seen',st.unseen+' ('+st.unseenFixed+' were on the board)'):''}</div>
     <div style="${grid}">${k('Group off target',off.toFixed(0)+' mm')}${k('Spread',st.spread.toFixed(0)+' mm')}${k('Fixed ones out by',st.corr?st.corr.toFixed(0)+' mm':'–')}</div>
     <button class="go" data-a="nav" data-v="atest" style="margin-top:12px">Done</button></section></div>`;
 }
@@ -5922,7 +5989,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,ft:old.ft||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
@@ -7340,7 +7407,7 @@ function fixApply(a,v){
         if(a==='fixdel'){S.cur.splice(k,1);if(smp)smp.corrected='not a dart';}
         else{
           const s=a==='fixbull'?25:+v,m=a==='fixbull'?2:(s===0?0:S.fixMult);
-          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,unseen:old.unseen,hds:old.hds,ft:old.ft,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
+          S.cur[k]={s,m,v:s*m,cam:old.cam,sid:old.sid,fx:1,unseen:old.unseen,hds:old.hds,ft:old.ft,zc:old.zc,ox:old.bx,oy:old.by,ocx:old.cbx,ocy:old.cby};
           if(S.fixBo&&s===0){S.cur[k].bo=1;if(smp)smp.corrected='bounce out';}
           if(smp)smp.corrected=label(S.cur[k]);
         }
@@ -7527,7 +7594,7 @@ function viewGamePhone(top,pad,tabs){
   const olw=olOn()&&leg().winner==null&&curP()!==S.g.me,olbar=olOn()?`<div class="olbar ${olw?'wait':'mine'} ${OL.oppGone?'gone':''}">${OL.oppGone===-1?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' left the match':OL.oppGone?esc((OL.oppInfo&&OL.oppInfo.name)||'Your opponent')+' disconnected. Waiting…':leg().winner!=null?'Leg over':olw?esc(plainName(S.g.names[curP()]))+' is throwing…':'Your turn'}</div>`:'';
   if(S.g.acc)return `${top}${accBanner()}<div class="gphone accview">
     <div class="mstage stage gst">${stage}</div>
-    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}${d.unseen?' unseen':''}${accDoubt(d)?' doubt':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}${d.unseen?' · unseen':accDoubt(d)?' · check':''}</small><b>${esc(label(d))}</b></button>`:(S.await||S.freeAt?`<button class="accd empty ask" data-a="accadd"><small>Dart ${k+1}</small><b>?</b><em>On the board? Tap</em></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`);}).join('')}</div>
+    <div class="acc3">${[0,1,2].map(k=>{const d=S.cur[k];return d?`<button class="accd${k===S.cur.length-1?' new':''}${d.unseen?' unseen':''}${accDoubt(d)?' doubt':''}" data-a="fix" data-v="${k}"><small>Dart ${k+1}${d.unseen?' · unseen':accDoubt(d)?' · check':''}</small><b>${esc(label(d))}</b>${zcDiffers(d)?`<em class="zz">zoom: ${esc(label(zcSeg(d)))}</em>`:''}</button>`:(S.await||S.freeAt?`<button class="accd empty ask" data-a="accadd"><small>Dart ${k+1}</small><b>?</b><em>On the board? Tap</em></button>`:`<div class="accd empty"><small>Dart ${k+1}</small><b>–</b></div>`);}).join('')}</div>
     <p class="acchint">${S.cur.length?'Tap a score to change it. Leave it if it is right.':'Throw three darts.'}</p>
   </div>${overlay()}`;
   if(layTop()&&window.DAS_TEST&&!S.g.pg&&!S.g.online&&cam)return `${top}<div class="gphone laytop strip">${olbar}
