@@ -678,9 +678,17 @@ function hpMap(g){
 }
 function gainFit(g,ref){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask;for(let i=0;i<g.length;i+=5)if(m[i]){const x=ref[i],y=g[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}
   const den=n*sxx-sx*sx;return den>1e-6?Math.max(.6,Math.min(1.6,(n*sxy-sx*sy)/den)):1;}
-function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask;let c=0;
+function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask,W=L.PW,H=L.PH;let c=0;
   const hg=hpMap(g),a=gainFit(g,ref),hr=refHP||hpMap(ref);
-  for(let i=0;i<n;i++)if(m[i]&&Math.abs(hg[i]-a*hr[i])>L.T2){D[i]=1;c++;}return{D,c};}
+  /* the phone (or its pole) moves a hair when a dart hits: line the old picture up with the new one first, to a fraction of a pixel, or every wire shows up as 'change' */
+  let fx=0,fy=0;try{const r=estShift(g,ref,W,H,m);if(r&&r.gain>.1){fx=r.fx;fy=r.fy;}}catch(e){}
+  L.lastShift=[+fx.toFixed(2),+fy.toFixed(2)];
+  if(!fx&&!fy){for(let i=0;i<n;i++)if(m[i]&&Math.abs(hg[i]-a*hr[i])>L.T2){D[i]=1;c++;}return{D,c};}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;
+    const sx=x-fx,sy=y-fy,x0=Math.floor(sx),y0=Math.floor(sy);if(x0<0||y0<0||x0>=W-1||y0>=H-1)continue;
+    const u=sx-x0,v=sy-y0,j=y0*W+x0,rv=hr[j]*(1-u)*(1-v)+hr[j+1]*u*(1-v)+hr[j+W]*(1-u)*v+hr[j+W+1]*u*v;
+    if(Math.abs(hg[i]-a*rv)>L.T2){D[i]=1;c++;}}
+  return{D,c};}
 /* motion between two ticks (cheap, plain brightness) */
 function motion(g,p){const n=g.length,m=L.mask,o=medOff(g,p,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-p[i]-o)>L.T)c++;return c;}
 function tick(){
@@ -704,15 +712,15 @@ function settled(g){
   let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
   const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);
   const det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
-  const preFull=L.refFull,nowFull=L.nowFull;
-  setRef(g);
-  if(!det){L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
+  const preFull=L.refFull,nowFull=L.nowFull;L.pendingG=g;
+  if(!det){setRef(g);L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
   {const mm0=L.rpx?170/L.rpx:null,lenmm=mm0&&det.len?det.len*mm0:null;
    if(lenmm!=null&&lenmm>150){reject('too long to be a dart ('+Math.round(lenmm)+' mm)',det,preFull,nowFull,lenmm,null);return;}}
   det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
   const tc=tipCheck(preFull,nowFull,det.vx,det.vy);
   if(tc!=null&&tc<L.TC_MIN){reject('nothing new at the point ('+tc.toFixed(2)+')',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
   if(Math.hypot(det.bx,det.by)>RING.do+4){reject('point is off the board',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
+  setRef(g);L.rejStreak=0;
   const sc=scoreAt(det.bx,det.by),mm=L.rpx?170/L.rpx:null;
   const d={s:sc.s,m:sc.m,read:{s:sc.s,m:sc.m},bx:det.bx,by:det.by,vx:det.vx,vy:det.vy,
     ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:mm&&det.len?+(det.len*mm).toFixed(1):null,area:mm&&det.area?+(det.area*mm*mm).toFixed(0):null,
@@ -742,7 +750,7 @@ function tipCheck(pre,now,vx,vy){
     let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length;}catch(e){return null;}
 }
 function reject(why,det,pre,now,lenmm,tc){
-  L.rej=(L.rej||0)+1;L.status='Ignored: '+why;
+  L.rej=(L.rej||0)+1;L.status='Ignored: '+why;L.rejStreak=(L.rejStreak||0)+1;if(L.rejStreak>=3){setRef(L.pendingG);L.rejStreak=0;}
   if(L.rej<=25){const row={kind:'test',dev:devId(),reason:`Lab ignored a change: ${why}. ${POS.find(p=>p[0]===L.pos)[1]}, zoom ${L.zoom}x`,img:null,
     data:{lab:1,rejected:1,sess:L.sess,why,pos:L.pos,zoom:L.zoom,cal:L.calStamp,len:lenmm?+lenmm.toFixed(0):null,tc:tc==null?null:+tc.toFixed(3),tipPx:[Math.round(det.px/L.s),Math.round(det.py/L.s)]}};
     try{const im=cropPair(pre,now,det.px/L.s,det.py/L.s);row.img=im.post;row.data.pre=im.pre;}catch(e){}
