@@ -17,6 +17,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 .boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.db{border-radius:14px;padding:10px 4px;text-align:center;border:1px solid rgba(90,174,255,.3);background:rgba(30,123,255,.1)}.db small{display:block;color:#9bb0cf;font-size:11px}.db b{display:block;font:800 italic 34px "Saira Condensed","Arial Narrow",sans-serif;margin-top:2px}
 .db.empty{opacity:.45}.db.fx{border-color:#e0a030;background:rgba(224,160,48,.14)}.db.un{border-color:#e0a030}.db.ph{opacity:.6;text-decoration:line-through}
 .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 2px;text-align:center}.kp b{display:block;font:800 italic 24px "Saira Condensed","Arial Narrow",sans-serif}.kp small{color:#7f97bd;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.mk{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center;padding:10px}.mkc{width:100%;max-width:560px}.mkt{margin:0 0 8px;color:#dbe9ff;font-weight:700;font-size:15px}#mkc{width:100%;aspect-ratio:1;border-radius:12px;border:1px solid rgba(90,174,255,.5);touch-action:manipulation;background:#000}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:20}.sc{width:100%;max-width:560px;margin:0 auto;background:#0b1426;border-radius:20px 20px 0 0;padding:14px;border-top:1px solid rgba(90,174,255,.4);max-height:92vh;overflow:auto}
 .mt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mt .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.kg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.kg button{padding:14px 0;font-size:18px}
 </style></head><body>
@@ -692,7 +693,7 @@ function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask,W=L.PW,
 /* motion between two ticks (cheap, plain brightness) */
 function motion(g,p){const n=g.length,m=L.mask,o=medOff(g,p,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-p[i]-o)>L.T)c++;return c;}
 function tick(){
-  if(L.step!=='throw'||L.busy||L.sheet)return;
+  if(L.step!=='throw'||L.busy||L.sheet||L.mark)return;
   const g=grab();if(!L.prevG){L.prevG=g;return;}
   const dc=motion(g,L.prevG);L.prevG=g;
   if(dc>L.minPx*.6){L.still=0;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
@@ -720,17 +721,63 @@ function settled(g){
   const tc=tipCheck(preFull,nowFull,det.vx,det.vy);
   if(tc!=null&&tc<L.TC_MIN){reject('nothing new at the point ('+tc.toFixed(2)+')',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
   if(Math.hypot(det.bx,det.by)>RING.do+4){reject('point is off the board',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
-  setRef(g);L.rejStreak=0;
-  const sc=scoreAt(det.bx,det.by),mm=L.rpx?170/L.rpx:null;
-  const d={s:sc.s,m:sc.m,read:{s:sc.s,m:sc.m},bx:det.bx,by:det.by,vx:det.vx,vy:det.vy,
-    ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:mm&&det.len?+(det.len*mm).toFixed(1):null,area:mm&&det.area?+(det.area*mm*mm).toFixed(0):null,
-    fixed:false,phantom:false,unseen:false,tc:tc,t:Date.now(),imgs:null};
-  try{d.imgs=cropPair(preFull,nowFull,det.vx,det.vy);}catch(e){logErr('crop',e);}
-  try{d.ov=overview(nowFull);}catch(e){}
-  L.cur.push(d);L.status=L.cur.length>=3?'Take the darts out':'Read. Throw the next.';
+  L.rejStreak=0;
   try{ding();}catch(e){}
+  openMark(g,det,preFull,nowFull);
+}
+function openMark(g,det,pre,now){
+  const mm=L.rpx?170/L.rpx:null;
+  L.mark={g,pre:pre||L.refFull,post:now||fullFrame(),step:1,tx:null,ty:null,auto:det?{vx:det.vx,vy:det.vy,bx:det.bx,by:det.by,ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:mm&&det.len?+(det.len*mm).toFixed(1):null,area:mm&&det.area?+(det.area*mm*mm).toFixed(0):null,tc:det.tc==null?null:det.tc}:null};
   render();
 }
+function saveMark(){
+  const M=L.mark;if(!M||M.tx==null)return;
+  const b=applyH(L.Hib,M.tx,M.ty),sc=scoreAt(b[0],b[1]),a=M.auto,rd=a?scoreAt(a.bx,a.by):null;
+  const d={s:sc.s,m:sc.m,read:rd?{s:rd.s,m:rd.m}:null,bx:b[0],by:b[1],vx:M.tx,vy:M.ty,auto:a?[+a.bx.toFixed(2),+a.by.toFixed(2)]:null,
+    autoErr:a?+Math.hypot(a.bx-b[0],a.by-b[1]).toFixed(1):null,ax:a&&a.ax,len:a&&a.len,area:a&&a.area,tc:a&&a.tc,
+    fixed:false,phantom:false,unseen:false,tapped:true,t:Date.now(),imgs:null};
+  try{d.imgs=cropPair(M.pre,M.post,M.tx,M.ty);}catch(e){logErr('crop',e);}
+  try{d.ov=overview(M.post);}catch(e){}
+  L.nowFull=M.post;setRef(M.g);
+  L.cur.push(d);L.mark=null;L.status=L.cur.length>=3?'Take the darts out':'Saved. Throw the next.';render();
+}
+function markDartNow(){
+  if(L.cur.length>=3)return;
+  const g=grab(),{D,c}=diff(g,L.ref,L.refHP);let det=null;
+  try{if(c>=L.minPx){let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
+    const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);det=findTip(D,L.PW,L.PH,L.minPx,L.mergeR,pref);
+    if(det){det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);}}}catch(e){}
+  openMark(g,det,L.refFull,fullFrame());
+}
+/* ---------- tapping the dart point ---------- */
+function markHtml(){
+  const M=L.mark;if(!M)return '';
+  return `<div class="mk"><div class="mkc"><p class="mkt">${M.step===1?'Tap the <b>point</b> of the dart (where it goes into the board)':'Zoomed in. Tap again to place the point exactly, then Save'}</p>
+    <canvas id="mkc" width="560" height="560"></canvas>
+    <div class="btns">${M.step===1?(M.auto?'<button data-a="mkuse">Use the yellow guess</button>':'')+'<button class="ghost" data-a="mknot">Not a dart</button>':'<button class="go" data-a="mksave">Save this point</button><button class="ghost" data-a="mkback">Back</button>'}</div>
+    <div class="btns"><button class="ghost" data-a="mkcancel">Cancel (nothing saved)</button></div></div></div>`;
+}
+function drawMark(){
+  const M=L.mark,cv=$('#mkc');if(!M||!cv)return;const x=cv.getContext('2d'),S=cv.width;x.fillStyle='#000';x.fillRect(0,0,S,S);
+  const ppm=(L.rpx/L.s)/170;
+  if(M.step===1){
+    /* the whole board, filling the square */
+    const cx=L.W/2,cy=L.H/2,q0=applyH(L.Hbi,0,0),side=Math.round(2.15*170*ppm);M.v={x0:Math.round(q0[0]-side/2),y0:Math.round(q0[1]-side/2),side};
+    x.drawImage(M.post,M.v.x0,M.v.y0,side,side,0,0,S,S);
+    const k=S/side,mk=(px,py,col)=>{x.strokeStyle=col;x.lineWidth=2;x.beginPath();x.arc((px-M.v.x0)*k,(py-M.v.y0)*k,14,0,7);x.moveTo((px-M.v.x0)*k-22,(py-M.v.y0)*k);x.lineTo((px-M.v.x0)*k+22,(py-M.v.y0)*k);x.moveTo((px-M.v.x0)*k,(py-M.v.y0)*k-22);x.lineTo((px-M.v.x0)*k,(py-M.v.y0)*k+22);x.stroke();};
+    if(M.auto)mk(M.auto.vx,M.auto.vy,'#ffd23f');if(M.tx!=null)mk(M.tx,M.ty,'#19d3c5');
+  }else{
+    const side=Math.round(34*ppm);M.v2={x0:Math.round(M.tx-side/2),y0:Math.round(M.ty-side/2),side};
+    x.drawImage(M.post,M.v2.x0,M.v2.y0,side,side,0,0,S,S);const k=S/side,px=(M.tx-M.v2.x0)*k,py=(M.ty-M.v2.y0)*k;
+    x.strokeStyle='#19d3c5';x.lineWidth=2;x.beginPath();x.moveTo(px-26,py);x.lineTo(px-6,py);x.moveTo(px+6,py);x.lineTo(px+26,py);x.moveTo(px,py-26);x.lineTo(px,py-6);x.moveTo(px,py+6);x.lineTo(px,py+26);x.stroke();
+    if(M.auto){const ax=(M.auto.vx-M.v2.x0)*k,ay=(M.auto.vy-M.v2.y0)*k;if(ax>0&&ay>0&&ax<S&&ay<S){x.strokeStyle='#ffd23f';x.beginPath();x.arc(ax,ay,10,0,7);x.stroke();}}
+  }
+}
+document.addEventListener('click',e=>{
+  if(e.target.id!=='mkc'||!L.mark)return;const M=L.mark,cv=e.target,r=cv.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+  if(M.step===1){const k=M.v.side;M.tx=M.v.x0+u*k;M.ty=M.v.y0+v*k;M.step=2;render();}
+  else{const k=M.v2.side;M.tx=M.v2.x0+u*k;M.ty=M.v2.y0+v*k;drawMark();}
+});
 function checkMove(g){
   /* only a warning: never moves the board by itself */
   try{if(L.cur.length||!L.baseG)return;const r=estShift(g,L.baseG,L.PW,L.PH,L.mask);
@@ -778,7 +825,7 @@ function endVisit(){
       img:d.imgs?d.imgs.post:null,
       data:{lab:1,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
         read:d.read||null,answer:{s:d.s,m:d.m},fixed:!!d.fixed,phantom:!!d.phantom,unseen:!!d.unseen,
-        tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
+        tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tapped:!!d.tapped,auto:d.auto||null,autoErr:d.autoErr==null?null:d.autoErr,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
         len:d.len,area:d.area,tc:d.tc==null?null:+d.tc.toFixed(3),box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
     L.rows.push(row);dbAdd(row);
   });
@@ -830,7 +877,7 @@ function panel(){
     return `<div class="card thr"><div class="aim"><span>Aim</span><b>${esc(L.tgt)}</b><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
       <div class="stat">${esc(L.status)}</div>${L.moved?'<div class="warn">The picture has moved '+L.shift+' mm since you locked it. Recalibrate.</div>':''}
       <div class="boxes">${boxes}</div>
-      <div class="btns"><button data-a="unseen" ${L.cur.length>=3?'disabled':''}>Dart not shown? Add</button><button data-a="pull">Darts are out</button></div>
+      <div class="btns"><button class="go" style="margin:0" data-a="markbtn" ${L.cur.length>=3?'disabled':''}>Mark a dart</button><button data-a="pull">Darts are out</button></div>
       <div class="kp"><div><b>${st.n+L.cur.filter(d=>!d.phantom).length}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div>
       <div class="btns"><button class="ghost" data-a="recal">Recalibrate</button><button class="ghost" data-a="chk">Check alignment</button></div>
       <div class="btns"><button class="ghost" data-a="tgtnext">Change aim</button><button class="go" data-a="finish">Finish session</button></div>
@@ -846,7 +893,7 @@ function sheet(){
 function render(){
   const root=$('#ui');if(!root)return;
   if(L.sessDone){const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;root.innerHTML=`<div class="card"><h3>Session saved</h3><div class="kp"><div><b>${st.n}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div></div><p class="note">${L.pending?L.pending+' throws still uploading. ':''}${L.user&&L.isAdmin?'':'Sign in as admin to upload. '}</p><button class="go" data-a="again">New session</button><button class="ghost" data-a="export">Export file</button></div>`;return;}
-  root.innerHTML=panel()+sheet();
+  root.innerHTML=panel()+sheet()+markHtml();if(L.mark)drawMark();
   const v=$('#stage');if(v)v.hidden=L.step==='start';
   drawOverlay();
 }
@@ -863,6 +910,12 @@ document.addEventListener('click',e=>{
     case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
     case 'chk':checkAlign();break;
     case 'fix':openSheet(+v);break;
+    case 'markbtn':markDartNow();break;
+    case 'mkuse':if(L.mark&&L.mark.auto){L.mark.tx=L.mark.auto.vx;L.mark.ty=L.mark.auto.vy;L.mark.step=2;render();}break;
+    case 'mksave':saveMark();break;
+    case 'mkback':if(L.mark){L.mark.step=1;render();}break;
+    case 'mkcancel':L.mark=null;render();break;
+    case 'mknot':if(L.mark){L.nowFull=L.mark.post;setRef(L.mark.g);L.mark=null;L.stats.phantom++;L.status='Marked as not a dart';render();}break;
     case 'mult':L.sheet.mult=+v;render();break;
     case 'key':{const n=+v;if(n===0)applyFix(0,0);else if(n===25)applyFix(25,L.sheet.mult===2?2:1);else applyFix(n,L.sheet.mult);break;}
     case 'notdart':notDart();break;
