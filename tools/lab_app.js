@@ -231,7 +231,7 @@ function markDartNow(){
 /* ---------- tapping the dart point ---------- */
 function markHtml(){
   const M=L.mark;if(!M)return '';
-  return `<div class="mk"><div class="mkc"><p class="mkt">${M.step===1?'Tap the <b>point</b> of the dart (where it goes into the board)':'Zoomed in. Tap again to place the point exactly, then Save'}</p>
+  return `<div class="mk"><div class="mkc"><p class="mkt">${M.step===1?'Touch the <b>point</b> of the dart (where it goes into the board). You can slide to adjust.':'Zoomed in. Drag the crosshair onto the exact point, then Save'}</p>
     <canvas id="mkc" width="560" height="560"></canvas>
     <div class="btns">${M.step===1?(M.auto?'<button data-a="mkuse">Use the yellow guess</button>':'')+'<button class="ghost" data-a="mknot">Not a dart</button>':'<button class="go" data-a="mksave">Save this point</button><button class="ghost" data-a="mkback">Back</button>'}</div>
     <div class="btns"><button class="ghost" data-a="mkcancel">Cancel (nothing saved)</button></div></div></div>`;
@@ -252,11 +252,24 @@ function drawMark(){
     if(M.auto){const ax=(M.auto.vx-M.v2.x0)*k,ay=(M.auto.vy-M.v2.y0)*k;if(ax>0&&ay>0&&ax<S&&ay<S){x.strokeStyle='#ffd23f';x.beginPath();x.arc(ax,ay,10,0,7);x.stroke();}}
   }
 }
-document.addEventListener('click',e=>{
-  if(e.target.id!=='mkc'||!L.mark)return;const M=L.mark,cv=e.target,r=cv.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
-  if(M.step===1){const k=M.v.side;M.tx=M.v.x0+u*k;M.ty=M.v.y0+v*k;M.step=2;render();}
-  else{const k=M.v2.side;M.tx=M.v2.x0+u*k;M.ty=M.v2.y0+v*k;drawMark();}
+/* drag the crosshair: whole-board step places it where you touch (and moves with you), the zoom step moves it by how far you drag, so your finger never hides the point */
+let mkDrag=null;
+document.addEventListener('pointerdown',e=>{
+  if(e.target.id!=='mkc'||!L.mark)return;const M=L.mark,cv=e.target,r=cv.getBoundingClientRect();
+  try{cv.setPointerCapture(e.pointerId);}catch(_){}
+  const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+  if(M.step===1){const k=M.v.side;M.tx=M.v.x0+u*k;M.ty=M.v.y0+v*k;mkDrag={step:1};drawMark();}
+  else mkDrag={step:2,x:e.clientX,y:e.clientY,tx:M.tx,ty:M.ty,k:M.v2.side/r.width};
+  e.preventDefault();
 });
+document.addEventListener('pointermove',e=>{
+  if(!mkDrag||!L.mark)return;const M=L.mark,cv=$('#mkc');if(!cv)return;const r=cv.getBoundingClientRect();
+  if(mkDrag.step===1){const k=M.v.side;M.tx=M.v.x0+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*k;M.ty=M.v.y0+Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*k;drawMark();}
+  else{M.tx=mkDrag.tx+(e.clientX-mkDrag.x)*mkDrag.k;M.ty=mkDrag.ty+(e.clientY-mkDrag.y)*mkDrag.k;drawMark();}
+  e.preventDefault();
+});
+const mkUp=()=>{if(!mkDrag||!L.mark){mkDrag=null;return;}const st=mkDrag.step;mkDrag=null;if(st===1&&L.mark.tx!=null){L.mark.step=2;render();}};
+document.addEventListener('pointerup',mkUp);document.addEventListener('pointercancel',()=>{mkDrag=null;});
 function checkMove(g){
   /* only a warning: never moves the board by itself */
   try{if(L.cur.length||!L.baseG)return;const r=estShift(g,L.baseG,L.PW,L.PH,L.mask);
