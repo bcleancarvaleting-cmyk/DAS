@@ -3309,6 +3309,7 @@ function tickInner(){
   if(!v.videoWidth)return;
   if(v.videoWidth!==CV.src.w||v.videoHeight!==CV.src.h){setSource(v,v.videoWidth,v.videoHeight,'live');drawOverlay();}
   if(!CV.mask){if(S.mode==='cam')setStatus('Calibrate the board to start','warn');return;}
+  if(CV.heldBack&&!camPaused()){CV.heldBack=0;CV.still=0;CV.fired=0;}
   const g=grab();
   if(!CV.ref||!CV.prev){CV.ref=g;CV.prev=g;CV.still=0;return;}
   const T=CV.set.T,m=CV.mask;let mot=0;
@@ -3695,7 +3696,12 @@ function settled0(g){
   }
   if(!S.cur.length)CV.vd=[];
   if(!paused&&CV.vd&&CV.vd.length&&bounceCheck(g,D,c)){CV.ref=g;return;}
-  if(paused){CV.ref=g;return;}
+  if(paused){
+    /* a correction sheet, question or menu is open part way through a visit: a dart can land behind it. Keep the picture from before,
+       and look again when it closes (it used to become the new starting picture, so that dart was never scored) */
+    if((S.fix!=null||S.q||S.menu)&&S.screen==='game'&&S.mode==='cam'&&leg()&&leg().winner==null&&!isBot(curP())&&S.cur.length<3){CV.heldBack=1;return;}
+    if(quickTest()&&S.cur.length<3&&!isBot(curP()))CV.rej=(CV.rej||[]).concat([{why:'camera paused',px:c,align:!!CV.alignWarn,lineup:!!S.calOnce}]).slice(-8);
+    CV.ref=g;return;}
   if(S.await){CV.ref=g;idleStatus();return;}
   let sx=0,sy=0,sn=0;for(let i=0;i<n;i++)if(D[i]){sx+=i%CV.PW;sy+=(i/CV.PW|0);sn++;}
   const cb=applyH(CV.Hib,(sx/sn+.5)/CV.s,(sy/sn+.5)/CV.s);
