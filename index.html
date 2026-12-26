@@ -3499,6 +3499,65 @@ function hdTake(){
   try{c.getContext('2d').drawImage(CV.src.el,0,0,w,h);}catch(e){return;}
   CV.hdSpare=CV.hdPrev;CV.hdSnap=c;CV.hdAt=Date.now();
 }
+/* NUDGES. A phone that shifts even half a pixel makes every wire and ring edge look "changed", which could be read as a dart.
+   So before anything is scored, work out exactly how the picture has moved since the last look (shift, turn and zoom), move the earlier picture to match,
+   and only count what is still different when each point is allowed a pixel of slack. Nothing left: it was a nudge. Something left: that is the dart,
+   and it is read from where the board is now. */
+function halfPic(a,W,H){const w=W>>1,h=H>>1,o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=2*y*W+2*x;o[y*w+x]=(a[j]+a[j+1]+a[j+W]+a[j+W+1])/4;}return{a:o,W:w,H:h};}
+/* [a..f] so that a point (x,y) now was at (x+a+bX+cY, y+d+eX+fY) before; X,Y from -1 to 1. Anything new on the board (a dart) is an outlier and is ignored */
+function picMove(g,ref){
+  const W0=CV.PW,H0=CV.PH,L=Math.max(W0,H0)/2,m=CV.mask,o0=offset(g,ref,m),lev=[{g:{a:g,W:W0,H:H0},r:{a:ref,W:W0,H:H0}}];
+  for(let k=0;k<2;k++){const l=lev[k];lev.push({g:halfPic(l.g.a,l.g.W,l.g.H),r:halfPic(l.r.a,l.r.W,l.r.H)});}
+  let p=[0,0,0,0,0,0];
+  for(let k=2;k>=0;k--){
+    const G=lev[k].g,R=lev[k].r.a,W=G.W,H=G.H,q=1<<k,pts=[],st=k?1:2;
+    for(let y=2;y<H-2;y+=st)for(let x=2;x<W-2;x+=st){const i=y*W+x;if(!m[Math.min(H0-1,y*q)*W0+Math.min(W0-1,x*q)])continue;
+      const gx=G.a[i+1]-G.a[i-1],gy=G.a[i+W]-G.a[i-W];if(gx*gx+gy*gy>500)pts.push(x,y);}
+    if(pts.length<300)return null;
+    let sc=k===2?30:k===1?20:12;
+    for(let it=0;it<(k?10:8);it++){
+      const A=new Float64Array(42);
+      for(let t=0;t<pts.length;t+=2){const x=pts[t],y=pts[t+1],X=((x+.5)*q-W0/2)/L,Y=((y+.5)*q-H0/2)/L;
+        const u=x+(p[0]+p[1]*X+p[2]*Y)/q,v=y+(p[3]+p[4]*X+p[5]*Y)/q,u0=Math.floor(u),v0=Math.floor(v);if(u0<1||v0<1||u0>W-3||v0>H-3)continue;
+        const fx=u-u0,fy=v-v0,j=v0*W+u0,bl=j=>(R[j]*(1-fx)+R[j+1]*fx)*(1-fy)+(R[j+W]*(1-fx)+R[j+W+1]*fx)*fy;
+        const er=G.a[y*W+x]-o0-bl(j),w=1/(1+(er/sc)**2)**2,dx=(bl(j+1)-bl(j-1))/2/q,dy=(bl(j+W)-bl(j-W))/2/q,J=[dx,dx*X,dx*Y,dy,dy*X,dy*Y];
+        for(let r=0;r<6;r++){const wr=w*J[r];for(let c=r;c<6;c++)A[r*7+c]+=wr*J[c];A[r*7+6]+=wr*er;}}
+      for(let r=0;r<6;r++)for(let c=0;c<r;c++)A[r*7+c]=A[c*7+r];
+      for(let r=0;r<6;r++)A[r*8]+=1e-3+A[r*8]*1e-4;
+      for(let r=0;r<6;r++){const d=A[r*8];if(!(Math.abs(d)>1e-9))return null;for(let c=r;c<7;c++)A[r*7+c]/=d;for(let z=0;z<6;z++)if(z!==r){const f=A[z*7+r];for(let c=r;c<7;c++)A[z*7+c]-=f*A[r*7+c];}}
+      let big=0;for(let r=0;r<6;r++){const d=A[r*7+6];p[r]+=d;big=Math.max(big,Math.abs(d));}
+      if(!p.every(isFinite))return null;if(big<.01)break;
+    }
+  }
+  return p;
+}
+function nudgeCheck(g){
+  const ref=CV.ref,W=CV.PW,H=CV.PH,n=g.length,T=CV.set.T,m=CV.mask,L=Math.max(W,H)/2;if(!ref||ref.length!==n||!CV.cal)return null;
+  const p=picMove(g,ref);if(!p)return null;
+  const mv=(x,y)=>{const X=(x+.5-W/2)/L,Y=(y+.5-H/2)/L;return[p[0]+p[1]*X+p[2]*Y,p[3]+p[4]*X+p[5]*Y];};
+  const k=CV.src.w/CV.cal.w*CV.s,old=CV.cal.pts.map(([x,y])=>[x*k,y*k]);
+  /* where each line-up point is now: undo the move, a few rounds is plenty for moves this small */
+  const now=old.map(q=>{let r=q.slice();for(let i=0;i<6;i++){const d=mv(r[0]-.5,r[1]-.5);r=[q[0]-d[0],q[1]-d[1]];}return r;});
+  const far=Math.max(...now.map((q,i)=>Math.hypot(q[0]-old[i][0],q[1]-old[i][1])));
+  if(far<.22||far>40)return null;
+  const P=new Uint8ClampedArray(n),ok=new Uint8Array(n);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;P[i]=ref[i];
+    const d=mv(x,y),u=x+d[0],v=y+d[1],u0=Math.floor(u),v0=Math.floor(v);if(u0<0||v0<0||u0>=W-1||v0>=H-1)continue;
+    const fx=u-u0,fy=v-v0,j=v0*W+u0;P[i]=(ref[j]*(1-fx)+ref[j+1]*fx)*(1-fy)+(ref[j+W]*(1-fx)+ref[j+W+1]*fx)*fy;if(m[i])ok[i]=1;}
+  const o=offset(g,P,m),S1=new Uint8Array(n),S2=new Uint8Array(n);let left=0;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(!ok[i])continue;const v=g[i]-o;
+    if(Math.abs(v-P[i])<=T)continue;S1[i]=1;
+    let lo=255,hi=0;for(let dy=-W;dy<=W;dy+=W)for(let dx=-1;dx<=1;dx++){const z=P[i+dy+dx];if(z<lo)lo=z;if(z>hi)hi=z;}
+    if(v<lo-T||v>hi+T){S2[i]=1;left++;}}
+  /* loose specks along a wire are not a dart: only keep patches with some size to them */
+  {const seen=new Uint8Array(n),st=[];for(let i=0;i<n;i++){if(!S2[i]||seen[i])continue;const px=[];st.push(i);seen[i]=1;
+    while(st.length){const q=st.pop();px.push(q);for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const z=q+dy*W+dx;if(z>=0&&z<n&&S2[z]&&!seen[z]){seen[z]=1;st.push(z);}}}
+    if(px.length<14){for(const q of px)S2[q]=0;left-=px.length;}}}
+  /* keep the whole of whatever is really new, and drop the edge flicker everywhere else */
+  const D=new Uint8Array(n),r=8;let c=0;
+  if(left>=6)for(let i=0;i<n;i++)if(S2[i]){const x=i%W,y=i/W|0;for(let yy=Math.max(0,y-r);yy<=Math.min(H-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(W-1,x+r);xx++){const j=yy*W+xx;if(S1[j]&&!D[j]){D[j]=1;c++;}}}
+  return{D,c,left,moved:far,pts:now};
+}
 function settled(g){
   CV.hdPrev=CV.hdSnap;CV.hdPrevAt=CV.hdAt||0;
   try{settled0(g);}finally{try{hdTake();}catch(e){}}
@@ -3506,9 +3565,19 @@ function settled(g){
 function settled0(g){
   if(CV.needCal){CV.ref=g;return;}
   const T=CV.set.T,m=CV.mask,n=g.length;
-  const {D,c,sx:dsx,sy:dsy}=diffMap(g,CV.ref,m,T);CV.dShift=[dsx||0,dsy||0];
+  let {D,c,sx:dsx,sy:dsy}=diffMap(g,CV.ref,m,T);CV.dShift=[dsx||0,dsy||0];
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
+  if(!paused&&c>=minPx&&!S.freeClear&&inView()){
+    const kn=knocked();if(kn){CV.ref=g;CV.vd=[];reLine(kn);return;}
+    let q=null;try{q=nudgeCheck(g);}catch(e){logErr('nudge',e);}
+    if(q){
+      CV.nudge={moved:+q.moved.toFixed(2),was:c,left:q.c};if(q.c<minPx)CV.nudges=(CV.nudges||0)+1;
+      D=q.D;c=q.c;
+      const s=CV.s;CV.cal={pts:q.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();CV.calSnap=null;
+      if(q.moved>=.6){CV.hdPrev=null;CV.vd=[];}   /* these belong to the old position: don't compare with them */
+    }
+  }
   /* free practice: after a visit, ignore the picture until the darts (and hand) are off the board again */
   if(S.freeClear&&S.g){
     let clear=!CV.empty||Date.now()-S.freeClear>10000;
@@ -3526,7 +3595,6 @@ function settled0(g){
     let gone=false;try{gone=c>=minPx*2.5||!!CV.empty&&diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
     if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}S.freeClear=0;idleStatus();render();return;}
   }
-  if(c>=minPx*2.5&&!paused&&!S.await&&inView()&&bigMove()){CV.ref=g;CV.vd=[];lineUp();return;}
   if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){if(CV.legFit&&!S.freeClear&&!paused){CV.legFit=0;try{checkMoved(g,true,true);}catch(e){logErr('legfit',e);}}else checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;CV.vd=[];
@@ -3803,6 +3871,7 @@ function adminCamGo(go){
    S.calOnce: 1 = start of a game (caller says Game on), 2 = lining up again part way through. Nothing scores until it is done. */
 let LU=null;
 const LU_LOAD=1300,LU_FLASH=700;
+const luLoad=()=>S.calOnce===2?650:LU_LOAD;   /* a re-run mid-game is quicker */
 const inView=()=>!!(S.screen==='game'&&S.g&&S.g.adminTest);
 function lineUp(first){S.calOnce=first?1:2;S.calib=false;CAL=null;LU=null;CV.needCal=false;}
 const luReady=()=>S.mode==='cam'&&!S.walk&&!S.menu&&!S.debug&&!S.calib&&S.fix==null&&CV.src&&CV.src.kind==='live'&&CV.video.videoWidth&&CV.wrap.isConnected&&!(S.legs&&S.legs.length&&isBot(curP()));
@@ -3837,7 +3906,14 @@ function luSearch(){
     if(q.fill<.45&&LU.still<10){luSay('Too far away. Move closer or zoom in',1);return;}   /* give time to move, then take it as it is */
     if(LU.still<2)return;
   }
-  let R;try{R=autoCalibrate(fr);}catch(e){logErr('lineup',e);return;}
+  let R=null;
+  if(S.calOnce===2&&CV.spot&&CV.cal&&LU.at&&(LU.bad||0)<3)try{
+    const k=Math.min(1,640/w),sw=Math.round(w*k),sh=Math.round(h*k),c=LU.small||(LU.small=document.createElement('canvas'));c.width=sw;c.height=sh;
+    const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fr,0,0,sw,sh);
+    const a=refineCal2(x.getImageData(0,0,sw,sh).data,sw,sh,slidePts(CV.spot,{x:LU.at.c[0]/w,y:LU.at.c[1]/w,w:LU.at.w/w},k));
+    if(a&&a.pts&&a.rms<=1.5&&a.cover>=19)R={ok:true,pts:a.pts.map(([u,v])=>[u/k,v/k]),auto:a};
+  }catch(e){logErr('lineup',e);}
+  if(!R)try{R=autoCalibrate(fr);}catch(e){logErr('lineup',e);return;}
   const A=R&&R.auto;
   if(!(R&&R.ok&&A&&A.pts&&A.rms<=1.5&&A.cover>=19)){LU.bad=(LU.bad||0)+1;if(LU.bad>1)luSay(LU.at&&LU.at.cut?'Too close. Move back or zoom out':LU.at&&LU.at.fill<.45?'Too far away. Move closer or zoom in':luAdvice(R&&R.fail),1);
     if(LU.bad===8)try{logCal('report','Line-up on the board view could not lock: '+((R&&R.fail)||'fit not clean enough'),null,{fail:R&&R.fail||null,tries:LU.bad,frame:[w,h],zoom:CV.zoom||1},calSnap(fr,null,null));}catch(e){}
@@ -3883,21 +3959,46 @@ function bigMove(){
   if(a&&a.pts&&a.rms<=1.6&&a.cover>=17&&a.moved<4){CV.spot=q;return false;}   /* still fits: the rough look was off, not the line-up */
   return true;
 }
+/* has the phone just been knocked? Quick look for the board; if it is somewhere else, slide the old line-up there and see if it fits the rings.
+   A good fit in the new place is proof (a hand or a player in the way never gives one), so there is no need to wait for things to settle. */
+function knocked(){
+  const b=CV.spot;if(!b||!CV.cal||!CV.src||!CV.rgba)return null;
+  const q=boardSpot();if(!q||Math.hypot(q.x-b.x,q.y-b.y)<b.w*.02&&Math.abs(q.w-b.w)<b.w*.03)return null;
+  const fr=document.createElement('canvas'),k=Math.min(1,640/CV.src.w),w=Math.round(CV.src.w*k),h=Math.round(CV.src.h*k);
+  fr.width=w;fr.height=h;const x=fr.getContext('2d',{willReadFrequently:true});x.drawImage(CV.video,0,0,w,h);
+  const px=slidePts(b,q,k),a=px&&refineCal2(x.getImageData(0,0,w,h).data,w,h,px);
+  if(!(a&&a.pts&&a.rms<=2&&a.cover>=17))return null;
+  const o=CV.cal.pts.map(([u,v])=>[u*CV.src.w/CV.cal.w*k,v*CV.src.w/CV.cal.w*k]),mv=Math.max(...a.pts.map((p,i)=>Math.hypot(p[0]-o[i][0],p[1]-o[i][1])));
+  if(mv<w*.012){CV.spot=q;return null;}
+  return{pts:a.pts.map(([u,v])=>[u/k,v/k])};
+}
+/* the saved line-up moved and scaled from where the board was (b) to where it is now (q) */
+function slidePts(b,q,k){
+  const W=CV.src.w*k,f=q.w/b.w,j=CV.src.w/CV.cal.w*k;
+  return CV.cal.pts.map(([u,v])=>[q.x*W+(u*j-b.x*W)*f,q.y*W+(v*j-b.y*W)*f]);
+}
+function reLine(kn){
+  lineUp();LU={state:'search',msg:'',t:Date.now(),quick:1};
+  if(kn){LU.H=solveH(CAL_BOARD,kn.pts);LU.c=luFit(LU.H,CV.src.w,CV.src.h).c;}
+  requestAnimationFrame(luAnim);
+}
 function luTick(){
+  /* something in the picture is moving: is it the board? */
+  if(!S.calOnce&&(!LU||LU.state==='done')&&inView()&&!S.freeClear&&luReady()&&CV.mask&&Date.now()-(CV.shakeAt||0)<1200){const kn=knocked();if(kn)reLine(kn);}
   if(S.calOnce&&(!inView()||(CV.src&&CV.src.kind!=='live'))){S.calOnce=0;LU=null;}
   /* knocked too far to follow: line up again on its own once the darts are out */
   if(!S.calOnce&&CV.needCal&&inView()&&luReady()&&!S.cur.length&&!S.await)lineUp();
-  if(!S.calOnce&&!LU&&inView()&&!S.cur.length&&!S.await&&!S.freeClear&&luReady()&&CV.still>=3&&Date.now()-(CV.spotAt||0)>1500){
+  if(!S.calOnce&&!LU&&inView()&&!S.cur.length&&!S.await&&!S.freeClear&&luReady()&&CV.still>=3&&Date.now()-(CV.spotAt||0)>900){
     CV.spotAt=Date.now();CV.offN=bigMove()?(CV.offN||0)+1:0;if(CV.offN>=2){CV.offN=0;lineUp();}}
   if(S.calOnce&&luReady()){
     if(!LU||LU.state==='done'){LU={state:'search',msg:'Finding your board',t:Date.now()};requestAnimationFrame(luAnim);}
     try{if(LU.state==='search')luSearch();
-      else if(LU.state==='load'){const p=(performance.now()-LU.t0)/LU_LOAD;if(p>=(LU.checks+1)*.45)luCheck();if(LU.state==='load'&&LU.checks>=2&&p>=1)luDone();}
+      else if(LU.state==='load'){const p=(performance.now()-LU.t0)/luLoad();if(p>=(LU.checks+1)*.45)luCheck();if(LU.state==='load'&&LU.checks>=2&&p>=1)luDone();}
     }catch(e){logErr('lineup',e);}
   }
   camNote();
 }
-(function luLoop(){setTimeout(()=>{try{luTick();}catch(e){}luLoop();},LU&&LU.state==='load'?120:260);})();
+(function luLoop(){setTimeout(()=>{try{luTick();}catch(e){}luLoop();},LU&&(LU.state==='load'||LU.quick)?110:S&&inView()&&Date.now()-(CV.shakeAt||0)<1200?130:260);})();
 function luAnim(){
   if(!LU)return drawOverlay();
   drawOverlay();
@@ -3909,7 +4010,7 @@ function luDraw(x){
   const now=performance.now(),lw=Math.max(3,CV.src.w/130),ring=(a0,a1,col,w,glow)=>{x.save();x.lineCap='round';x.strokeStyle=col;x.lineWidth=w;if(glow){x.shadowColor='#2BFF8A';x.shadowBlur=w*2.2;}x.beginPath();
     for(let a=a0;;a=Math.min(a1,a+3)){const q=applyH(LU.H,175*Math.sin(a*Math.PI/180),175*Math.cos(a*Math.PI/180));a===a0?x.moveTo(q[0],q[1]):x.lineTo(q[0],q[1]);if(a>=a1)break;}x.stroke();x.restore();};
   if(LU.state==='search')ring(0,360,`rgba(43,255,138,${.4+.2*Math.sin(now/260)})`,lw*.6);
-  else if(LU.state==='load'){const p=Math.min(1,(now-LU.t0)/LU_LOAD);ring(0,360,'rgba(43,255,138,.28)',lw*.6);ring(0,Math.max(2,360*p),'#2BFF8A',lw*1.3,1);}
+  else if(LU.state==='load'){const p=Math.min(1,(now-LU.t0)/luLoad());ring(0,360,'rgba(43,255,138,.28)',lw*.6);ring(0,Math.max(2,360*p),'#2BFF8A',lw*1.3,1);}
   else{const f=Math.max(0,1-(now-LU.t1)/LU_FLASH);if(f>0){x.globalAlpha=f;ring(0,360,'#2BFF8A',lw*(1.3+(1-f)),1);x.globalAlpha=1;}}
 }
 /* the one short message on the board view: only there when something needs doing */
