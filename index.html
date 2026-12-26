@@ -2186,6 +2186,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .dm .dmh button:disabled{opacity:.4}.dm .dmh .dmm{padding:0;width:40px;overflow:hidden}.dm .dmm img{width:100%;display:block}
 .camwrap .lun{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 20px);padding:9px 16px;border-radius:999px;background:rgba(4,10,20,.78);color:#fff;font:700 15px/1.25 var(--fu);text-align:center;pointer-events:auto}
 .camwrap .lun.warn{background:#FFC94A;color:#141007}
+.camwrap .lun.good{background:#0B7A43;color:#fff}
 .camwrap .lun b{font-weight:700}.camwrap .lun span{display:flex;gap:6px}
 .camwrap .lun button{min-width:44px;height:40px;padding:0 12px;border:0;border-radius:10px;background:rgba(0,0,0,.75);color:#fff;font:800 16px var(--fu)}
 .dm .gst.mstage.stage{position:relative;height:min(max(38dvh,calc(100dvh - 352px)),100vw)!important;margin:0 -10px;width:calc(100% + 20px)!important;max-width:none;flex:none;border-radius:0!important;border-width:1px 0}
@@ -4001,7 +4002,45 @@ let LU=null;
 const LU_LOAD=1300,LU_FLASH=700;
 const luLoad=()=>S.calOnce===2?650:LU_LOAD;   /* a re-run mid-game is quicker */
 const inView=()=>!!(S.screen==='game'&&S.g&&S.g.adminTest);
-function lineUp(first){S.calOnce=first?1:2;S.calib=false;CAL=null;LU=null;CV.needCal=false;}
+/* PERFECT SIZE, at the start of every camera game: the board's doubles must fill LU_MIN to LU_MAX of the picture (bigger loses the misses round the
+   outside, smaller loses detail), with enough light and a sharp picture. The camera zooms itself where the phone allows; otherwise the player is told what to do. */
+const LU_MIN=.68,LU_AIM=.78,LU_MAX=.87,LU_DARK=45,LU_BLUR=.2,LU_ANYWAY=20000;
+/* how sharp and how bright the middle of the board is. Sharpness: how much of an edge happens in a single pixel (1 = crisp, near 0 = smeared) */
+function luSharp(fr,q){
+  const n=Math.floor(Math.min(480,q.w*.8,fr.width,fr.height));if(n<80)return null;
+  const x0=Math.max(0,Math.min(fr.width-n,Math.round(q.c[0]-n/2))),y0=Math.max(0,Math.min(fr.height-n,Math.round(q.c[1]-n/2)));
+  const c=luSharp.c||(luSharp.c=document.createElement('canvas'));c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fr,x0,y0,n,n,0,0,n,n);
+  const d=x.getImageData(0,0,n,n).data,v=[];let sum=0,m=0;
+  for(let y=0;y<n;y+=4)for(let i=0;i+10<n;i+=10){let lo=255,hi=0,step=0,last=-1;
+    for(let j=i;j<=i+10;j++){const p=(y*n+j)*4,l=.3*d[p]+.59*d[p+1]+.11*d[p+2];if(l<lo)lo=l;if(l>hi)hi=l;if(last>=0)step=Math.max(step,Math.abs(l-last));last=l;sum+=l;m++;}
+    if(hi-lo>60)v.push(step/(hi-lo));}
+  v.sort((a,b)=>a-b);return{sharp:v.length>30?v[Math.floor(v.length*.75)]:null,lum:m?sum/m:null};
+}
+/* the camera's own zoom, set so the board is the right size without pushing any of it out of the picture */
+function luZoomTo(z){
+  const cap=CV.zoomCap;if(!cap)return false;
+  z=Math.min(cap.max,Math.max(cap.min,1,Math.round(z*10)/10));
+  if(Math.abs(z-(CV.zoom||1))<.08||(CV.azN||0)>=4)return false;
+  CV.azN=(CV.azN||0)+1;CV.azBusy=true;luSay(z>(CV.zoom||1)?'Zooming in':'Zooming out');
+  setZoom(z).finally(()=>{CV.azBusy=false;});return true;
+}
+/* true when the picture is right; otherwise puts up what to do */
+function luPerfect(fr,q){
+  const w=fr.width,h=fr.height,z=CV.zoom||1,cap=CV.zoomCap,canIn=!!cap&&z<cap.max-.05,canOut=!!cap&&z>Math.max(1,cap.min)+.05;
+  const no=t=>{if(!CV.luFail)CV.luFail=Date.now();luSay(t,1);return false;};
+  const m=luSharp(fr,q);LU.m=CV.luM={fill:Math.round(q.fill*100)/100,sharp:m&&m.sharp!=null?Math.round(m.sharp*100)/100:null,lum:m&&m.lum!=null?Math.round(m.lum):null};
+  if(q.cut||q.fill>LU_MAX){if(canOut&&luZoomTo(q.cut?z*.85:z*LU_AIM/q.fill))return false;if(q.cut)return no(canOut?'Zoom out':'Move back a little');if(!CV.anyway)return no(canOut?'Zoom out':'Move back a little');}
+  if(CV.anyway)return true;
+  if(q.fill<LU_MIN){
+    const room=.49/Math.max(Math.abs(q.c[0]/w-.5)+q.w/w/2,Math.abs(q.c[1]/h-.5)+q.h/h/2),f=Math.min(LU_AIM/q.fill,room);
+    if(canIn&&f>1.06&&luZoomTo(z*f))return false;
+    if(canIn&&room<1.06)return no('Aim the board at the middle of the screen');
+    return no(canIn&&f>1.06?'Zoom in':'Move closer to the board');}
+  if(m&&m.lum!=null&&m.lum<LU_DARK)return no('Too dark. Put more light on the board');
+  if(m&&m.sharp!=null&&m.sharp<LU_BLUR)return no('Picture is blurry. Wipe the lens and hold still');
+  return true;
+}
+function lineUp(first){if(first){CV.azN=0;CV.anyway=false;CV.luFail=0;}S.calOnce=first?1:2;S.calib=false;CAL=null;LU=null;CV.needCal=false;}
 const luReady=()=>S.mode==='cam'&&!S.walk&&!S.menu&&!S.debug&&!S.calib&&S.fix==null&&CV.src&&CV.src.kind==='live'&&CV.video.videoWidth&&CV.wrap.isConnected&&!(S.legs&&S.legs.length&&isBot(curP()));
 function luFrame(){
   const c=LU.frame||(LU.frame=document.createElement('canvas')),w=CV.video.videoWidth,h=CV.video.videoHeight;
@@ -4012,7 +4051,7 @@ function luFrame(){
 function luFit(H,w,h){
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(let a=0;a<360;a+=10){const q=applyH(H,170*Math.sin(a*Math.PI/180),170*Math.cos(a*Math.PI/180));x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
-  return{cut:x0<w*.004||y0<h*.004||x1>w*.996||y1>h*.996,fill:Math.max((x1-x0)/w,(y1-y0)/h),c:[(x0+x1)/2,(y0+y1)/2],w:x1-x0};
+  return{cut:x0<w*.004||y0<h*.004||x1>w*.996||y1>h*.996,fill:Math.max((x1-x0)/w,(y1-y0)/h),c:[(x0+x1)/2,(y0+y1)/2],w:x1-x0,h:y1-y0};
 }
 function luSay(t,warn){LU.msg=t;LU.warn=!!warn;}
 function luAdvice(f){f=String(f||'');
@@ -4021,7 +4060,9 @@ function luAdvice(f){f=String(f||'');
   return 'Part of the board is blocked, in shadow or has glare';}
 function luSearch(){
   const fr=luFrame(),w=fr.width,h=fr.height,now=Date.now(),f=autoFindBoard(fr);
-  if(!f.pts){LU.H=null;LU.at=null;LU.lost=(LU.lost||0)+1;if(LU.lost>1)luSay(/too small/.test(f.fail||'')?'Too far away. Move closer or zoom in':'Point the phone at the board',1);
+  if(CV.azBusy)return;
+  if(!f.pts&&S.calOnce===1&&(LU.lost||0)>8&&(CV.zoom||1)>1.3&&luZoomTo(1))return;   /* zoomed in so far the board can't be found */
+  if(!f.pts){LU.H=null;LU.at=null;LU.lost=(LU.lost||0)+1;if(LU.lost>1&&!(LU.m&&LU.m.lum!=null&&LU.m.lum<LU_DARK))luSay(/too small/.test(f.fail||'')?'Too far away. Move closer or zoom in':'Point the phone at the board',1);
     if(LU.lost%6)return;}   /* now and then try the slower, more thorough search anyway */
   else{
     LU.lost=0;const H=solveH(CAL_BOARD,f.pts);if(!H)return;
@@ -4030,9 +4071,12 @@ function luSearch(){
     const steady=prev&&Math.hypot(q.c[0]-prev.c[0],q.c[1]-prev.c[1])<w*.006&&Math.abs(q.w-prev.w)<w*.012;
     if(!steady){LU.still=0;luSay(q.cut?'Too close. Move back or zoom out':q.fill<.45?'Too far away. Move closer or zoom in':'Hold the phone still',q.cut||q.fill<.45);return;}
     LU.still=(LU.still||0)+1;
-    if(q.cut&&LU.still<8){luSay('Too close. Move back or zoom out',1);return;}
-    if(q.fill<.45&&LU.still<10){luSay('Too far away. Move closer or zoom in',1);return;}   /* give time to move, then take it as it is */
     if(LU.still<2)return;
+    if(S.calOnce===1){if(!luPerfect(fr,q))return;}
+    else{   /* lining up again mid-game: never hold the game up */
+      if(q.cut&&LU.still<8){luSay('Too close. Move back or zoom out',1);return;}
+      if(q.fill<.45&&LU.still<10){luSay('Too far away. Move closer or zoom in',1);return;}
+    }
   }
   let R=null;
   if(S.calOnce===2&&CV.spot&&CV.cal&&LU.at&&(LU.bad||0)<3)try{
@@ -4047,8 +4091,9 @@ function luSearch(){
     if(LU.bad===8)try{logCal('report','Line-up on the board view could not lock: '+((R&&R.fail)||'fit not clean enough'),null,{fail:R&&R.fail||null,tries:LU.bad,frame:[w,h],zoom:CV.zoom||1},calSnap(fr,null,null));}catch(e){}
     return;}
   const H=solveH(CAL_BOARD,R.pts),q=luFit(H,w,h);
+  if(S.calOnce===1){if(!luPerfect(fr,q))return;}
   if(q.cut){luSay('Too close. Move back or zoom out',1);return;}
-  LU.R=R;LU.H=H;LU.c=q.c;LU.state='load';LU.t0=performance.now();LU.checks=0;luSay('');
+  LU.R=R;LU.H=H;LU.c=q.c;LU.state='load';LU.t0=performance.now();LU.checks=0;luSay(S.calOnce===1&&!CV.anyway?'Perfect. Hold still':'');
 }
 /* while the ring fills: fit again to a fresh picture. If the phone has moved, start over */
 function luCheck(){
@@ -4066,6 +4111,8 @@ function luDone(){
   LU.state='done';LU.t1=performance.now();LU.frame=LU.small=null;luSay('');syncViewZoom();
   sndDing();try{navigator.vibrate&&navigator.vibrate([30,40,60]);}catch(e){}
   try{idleStatus();}catch(e){}
+  if(first){const m=Object.assign({zoom:CV.zoom||1,canZoom:CV.zoomCap?CV.zoomCap.max:0,auto:CV.azN||0,anyway:!!CV.anyway,secs:CV.luFail?Math.round((Date.now()-CV.luFail)/1000):0},CV.luM||{});
+    try{logCal('report','Line-up: board '+Math.round((m.fill||0)*100)+'% of the picture, zoom '+(+m.zoom).toFixed(1)+(m.anyway?', played anyway':''),null,{lineup:m});}catch(e){}}
   if(first)setTimeout(()=>{try{vCancel();say('Game on!');}catch(e){}},350);
 }
 /* where the board roughly sits in the picture right now, as fractions of its width (quick: a small copy of the picture) */
@@ -4143,18 +4190,20 @@ function luDraw(x){
 }
 /* the one short message on the board view: only there when something needs doing */
 function camNote(){
-  let el=CV.note,t='',warn=false,zoom=false,hand=false;
+  let el=CV.note,t='',warn=false,zoom=false,hand=false,any=false;
   if(inView()&&S.mode==='cam'&&CV.src&&!S.walk&&!S.calib){
-    if(S.calOnce&&LU){t=LU.msg;warn=LU.warn;zoom=!!(CV.zoomCap&&LU.state==='search'&&/zoom/.test(t));hand=LU.state==='search'&&Date.now()-LU.t>25000;}
+    if(S.calOnce&&LU){t=LU.msg;warn=LU.warn;zoom=!!(CV.zoomCap&&LU.state==='search'&&/zoom/i.test(t)&&!/^Zooming/.test(t));hand=LU.state==='search'&&Date.now()-LU.t>25000;
+      any=S.calOnce===1&&LU.state==='search'&&!CV.anyway&&!!CV.luFail&&Date.now()-CV.luFail>LU_ANYWAY&&!(LU.at&&LU.at.cut);}
     else if(!S.calOnce&&CV.alignWarn){t='Can’t see the whole board. Check nothing is in the way';warn=true;}
   }
   if(!t&&!hand){if(el)el.remove();return;}
   if(!el){el=CV.note=document.createElement('div');el.className='lun';el.setAttribute('role','status');
     el.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;e.stopPropagation();
       if(k==='hand'){S.calOnce=0;LU=null;openCalib();if(CAL){CAL.mode='manual';CAL.state='manual';}render();}
-      else setZoom((CV.zoom||1)+(+k)*.25);});}
-  const h=`<b>${esc(t)}</b>${zoom?'<span><button data-k="-1" aria-label="Zoom out">−</button><button data-k="1" aria-label="Zoom in">+</button></span>':''}${hand?'<button data-k="hand">Place it by hand</button>':''}`;
-  el.className='lun'+(warn?' warn':'');if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}
+      else if(k==='any'){CV.anyway=true;}
+      else{CV.azN=4;setZoom((CV.zoom||1)+(+k)*.2);}});}
+  const h=`<b>${esc(t)}</b>${zoom?'<span><button data-k="-1" aria-label="Zoom out">−</button><button data-k="1" aria-label="Zoom in">+</button></span>':''}${any?'<button data-k="any">Play anyway</button>':''}${hand?'<button data-k="hand">Place it by hand</button>':''}`;
+  el.className='lun'+(warn?' warn':/^Perfect/.test(t)?' good':'');if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}
   if(el.parentNode!==CV.wrap)CV.wrap.appendChild(el);
 }
 /* auto calibration loop: grab a fresh frame, look for the board, lock on with a green ring and a ding */
