@@ -18,6 +18,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 .db.empty{opacity:.45}.db.fx{border-color:#e0a030;background:rgba(224,160,48,.14)}.db.un{border-color:#e0a030}.db.ph{opacity:.6;text-decoration:line-through}
 .kp{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 2px;text-align:center}.kp b{display:block;font:800 italic 24px "Saira Condensed","Arial Narrow",sans-serif}.kp small{color:#7f97bd;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
 .mk{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center;padding:10px}.mkc{width:100%;max-width:560px}.mkt{margin:0 0 8px;color:#dbe9ff;font-weight:700;font-size:15px}#mkc{width:100%;aspect-ratio:1;border-radius:12px;border:1px solid rgba(90,174,255,.5);touch-action:none;background:#000}
+@media (orientation:landscape) and (max-height:600px){.mkc{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;column-gap:12px;max-width:760px}#mkc{grid-column:1;grid-row:1/span 3;width:auto;height:min(calc(100dvh - 24px),56vw)}.mkc>p,.mkc>.btns{grid-column:2}.mkc .btns{flex-direction:column;align-self:start}}
 .mt2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.mt2 .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}
 .steps{display:flex;align-items:center;gap:6px;margin:0 0 10px}.steps span{display:flex;align-items:center;gap:6px;color:#6c809f;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.steps span i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid #3a4a68;font-size:11px}.steps span.on{color:#fff}.steps span.on i{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.steps span.done{color:#6fcf97}.steps span.done i{background:#1b8f4d;border-color:transparent;color:#fff}
 .sendtab{margin-left:auto;padding:5px 8px;border-radius:999px;background:transparent}.sendtab.on{border-color:#3d94ff}.pl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.pl.ok{color:#6fcf97}.pl.wt{color:#ffd23f}.pl.off{color:#9bb0cf}.pl.bad{color:#ff8a8a}.pl.sy{color:#7cb6ff}
@@ -31,7 +32,7 @@ button{font:700 15px "Nunito Sans",system-ui,sans-serif;color:#fff;border:1px so
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;z-index:20}.sc{width:100%;max-width:560px;margin:0 auto;background:#0b1426;border-radius:20px 20px 0 0;padding:14px;border-top:1px solid rgba(90,174,255,.4);max-height:92vh;overflow:auto}
 .mt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mt .on{background:linear-gradient(180deg,#3d94ff,#1450c8);border-color:transparent}.kg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.kg button{padding:14px 0;font-size:18px}
 </style></head><body>
-<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded</small></div></header>
+<header><img src="das-mark.png" alt=""><div><b>Capture Lab</b><small>Admin · one fixed phone · every throw recorded · v7</small></div></header>
 <div id="nav"></div>
 <div id="stage" hidden style="width:100%;aspect-ratio:16/9"><video id="vid" playsinline muted autoplay></video><canvas id="ov"></canvas></div>
 <div id="ui"></div>
@@ -122,13 +123,13 @@ function findTip(D,PW,PH,minPx,mergeR,prefer){
   const XY=P.map(p=>[p%PW,(p/PW|0)]);
   if(prefer){
     /* geometry: flights stick out towards the camera, so the tip is the furthest point the other way */
-    const pr=XY.map(q=>q[0]*prefer[0]+q[1]*prefer[1]);const lo=Math.min(...pr);
+    const pr=XY.map(q=>q[0]*prefer[0]+q[1]*prefer[1]);const lo=pr.reduce((m,v)=>v<m?v:m,Infinity);
     cand.A=avg(XY.filter((q,i)=>pr[i]<=lo+1.5));
   }
   const fl=flightCentre(P,PW,PH);
   if(fl){
     /* thickness: the flight is the thickest part, the tip is the point furthest from it */
-    const d2=XY.map(q=>(q[0]-fl[0])**2+(q[1]-fl[1])**2),far=Math.sqrt(Math.max(...d2));
+    const d2=XY.map(q=>(q[0]-fl[0])**2+(q[1]-fl[1])**2),far=Math.sqrt(d2.reduce((m,v)=>v>m?v:m,0));
     cand.B=avg(XY.filter((q,i)=>d2[i]>=(far-1.2)**2));feat.far=far;feat.fl=fl;
     if(prefer){const vx=cand.B[0]-.5-fl[0],vy=cand.B[1]-.5-fl[1],n=Math.hypot(vx,vy)||1;feat.cosB=-(vx*prefer[0]+vy*prefer[1])/n;}
   }
@@ -561,7 +562,7 @@ function logErr(w,e){try{console.warn(w,e);}catch(x){}}
 const SUPA_URL='https://ofndlkoqyhthvakkqelk.supabase.co',SUPA_KEY='sb_publishable_AEYWkjrYMQlW2zPrR176oA_gHnxDTeI';
 const POS=[['right','Right of the board'],['left','Left of the board'],['k20','Kit: on the ring at 20 (top)'],['k15','Kit: on the ring at 15'],['k16','Kit: on the ring at 16'],['front','Straight on'],['below','Below the board'],['other','Other']];
 const TGT=['T20','T19','T3','T11','T6','D16','D8','Bull','Anywhere'];
-const L={mode:localStorage.getItem('lab-mode')||'throw',step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
+const L={hands:localStorage.getItem('lab-hands')!=='0',mode:localStorage.getItem('lab-mode')||'throw',step:'start',pos:localStorage.getItem('lab-pos')||'right',tgt:localStorage.getItem('lab-tgt')||'T20',stream:null,zcap:null,zoom:1,W:0,H:0,s:1,PW:0,PH:0,
   pts:null,auto:null,cand:null,Hbi:null,Hib:null,mask:null,maskCount:0,minPx:8,T:16,ref:null,refFull:null,empty:null,prevG:null,still:0,
   cur:[],rows:[],stats:{n:0,right:0,fixed:0,phantom:0,unseen:0},msg:'',status:'',sheet:null,tapMode:false,taps:[],timer:null,sess:Date.now().toString(36),sb:null,user:null,isAdmin:false,q:[],busy:false,view:null,sync:{busy:false,total:0,done:0,err:'',last:0},counts:null};
 window.DAS_TEST=true;
@@ -646,13 +647,15 @@ async function openCamera(){
     try{const tr=st.getVideoTracks()[0],cap=tr.getCapabilities&&tr.getCapabilities();if(cap&&cap.zoom&&cap.zoom.max>1.05)L.zcap={min:cap.zoom.min||1,max:cap.zoom.max,step:cap.zoom.step||.1};}catch(e){}
     try{if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}
     L.step='cam';render();
+    const z=+localStorage.getItem('lab-zoom');if(L.zcap&&z>1)await setZoom(z);
+    hunt();
   }catch(e){L.msg='Camera: '+(e&&e.message||e);render();}
 }
 async function setZoom(z){
   const tr=L.stream&&L.stream.getVideoTracks()[0],c=L.zcap;if(!tr||!c)return;
   z=Math.min(c.max,Math.max(c.min,z));
-  try{await tr.applyConstraints({advanced:[{zoom:z}]});L.zoom=z;}catch(e){L.msg='This camera would not zoom';}
-  L.pts=null;L.step='cam';render();
+  try{await tr.applyConstraints({advanced:[{zoom:z}]});L.zoom=z;localStorage.setItem('lab-zoom',z);}catch(e){L.msg='This camera would not zoom';}
+  L.pts=null;L.step='cam';render();hunt();
 }
 async function lockFocus(){
   /* hold focus and exposure where they are, so the picture does not drift between throws */
@@ -683,16 +686,113 @@ function runCal(){
 function lockCal(){
   const a=L.cand,pts=a.pts;L.pts=pts;L.auto=a.auto||null;
   L.Hib=solveH(pts,CAL_BOARD);L.Hbi=solveH(CAL_BOARD,pts);CV.Hib=L.Hib;
-  L.s=Math.min(1,640/L.W);CV.s=L.s;L.PW=Math.round(L.W*L.s);L.PH=Math.round(L.H*L.s);
+  L.s=Math.min(1,640/Math.min(L.W,L.H));CV.s=L.s;L.PW=Math.round(L.W*L.s);L.PH=Math.round(L.H*L.s);
   L.proc=document.createElement('canvas');L.proc.width=L.PW;L.proc.height=L.PH;L.pctx=L.proc.getContext('2d',{willReadFrequently:true});
   const m=new Uint8Array(L.PW*L.PH);let c=0;
   for(let y=0;y<L.PH;y++)for(let x=0;x<L.PW;x++){const b=applyH(L.Hib,(x+.5)/L.s,(y+.5)/L.s);if(Math.hypot(b[0],b[1])<235){m[y*L.PW+x]=1;c++;}}
   L.mask=m;L.maskCount=c;
   const q0=applyH(L.Hbi,0,0),q1=applyH(L.Hbi,0,170);L.rpx=Math.hypot(q1[0]-q0[0],q1[1]-q0[1])*L.s;L.mergeR=L.rpx*.6;L.minPx=Math.max(8,20*(L.rpx/100)**2);
   L.calAt=Date.now();L.calStamp={pts:pts.map(p=>p.map(v=>+v.toFixed(1))),W:L.W,H:L.H,rms:a.auto&&a.auto.rms!=null?+a.auto.rms.toFixed(2):null,cover:a.auto&&a.auto.cover,zoom:L.zoom,at:new Date().toISOString()};
-  L.hpR=Math.max(8,Math.round(L.rpx*.1));L.T2=14;setEmpty(grab());L.ref=L.empty;L.refHP=L.emptyHP;L.refFull=fullFrame();L.prevG=null;L.still=0;L.cur=[];L.step='throw';L.status='Board locked. Throw.';
+  L.hpR=Math.max(8,Math.round(L.rpx*.1));L.T2=14;setEmpty(grab());L.ref=L.empty;L.refHP=L.emptyHP;L.refFull=fullFrame();L.prevG=null;L.still=0;L.cur=[];L.step='throw';L.status='Board locked. Throw.';L.lost=false;setAnchor(L.empty);banner('');
+  L.needClear=!!(L.wasMoved&&L.hadDarts);L.wasMoved=L.hadDarts=L.clearMoved=false;if(L.needClear)L.status='Lined up again. Take the darts out.';
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
   lockFocus();if(L.timer)clearInterval(L.timer);L.timer=setInterval(tick,80);render();
 }
+/* ---------- follow the phone ---------- */
+/* apply a board position: everything that depends on where the board is in the picture */
+function applyCal(pts){
+  L.pts=pts;L.Hib=solveH(pts,CAL_BOARD);L.Hbi=solveH(CAL_BOARD,pts);CV.Hib=L.Hib;
+  const m=new Uint8Array(L.PW*L.PH);let c=0;
+  for(let y=0;y<L.PH;y++)for(let x=0;x<L.PW;x++){const b=applyH(L.Hib,(x+.5)/L.s,(y+.5)/L.s);if(Math.hypot(b[0],b[1])<235){m[y*L.PW+x]=1;c++;}}
+  L.mask=m;L.maskCount=c;
+  const q0=applyH(L.Hbi,0,0),q1=applyH(L.Hbi,0,170);L.rpx=Math.hypot(q1[0]-q0[0],q1[1]-q0[1])*L.s;L.mergeR=L.rpx*.6;L.minPx=Math.max(8,20*(L.rpx/100)**2);
+  if(L.calStamp)L.calStamp={...L.calStamp,pts:pts.map(p=>p.map(v=>+v.toFixed(1)))};
+}
+function setAnchor(g){L.anchorPts=L.pts;L.anchorHP=hpMap(g);L.strikes=0;}
+function boardInView(){for(let k=0;k<12;k++){const t=k*Math.PI/6,p=applyH(L.Hbi,170*Math.sin(t),170*Math.cos(t));if(p[0]<0||p[1]<0||p[0]>L.W||p[1]>L.H)return false;}return true;}
+/* too far to follow: with no darts in, try finding the board again by itself */
+function relock(){
+  if(L.cur.length)return false;
+  try{const fr=fullFrame(),a=autoCalibrate(fr);if(!a.pts||a.ok===false)return false;
+    /* only believe it if it is close to where the board was: never quietly turn the scoring round by a segment */
+    const R=L.rpx/L.s;if(a.pts.some((p,i)=>Math.hypot(p[0]-L.pts[i][0],p[1]-L.pts[i][1])>R*.25))return false;
+    applyCal(a.pts);if(!boardInView())return false;
+    const g=grab();setAnchor(g);setEmpty(g);L.ref=g;L.refHP=L.emptyHP;L.refFull=fr;L.nowFull=null;return true;}catch(e){logErr('relock',e);return false;}
+}
+/* called whenever the picture is still: compare with how it looked at lock time and move the board with it */
+function follow(g){
+  const[vw,vh]=dim();if(vw&&(vw!==L.W||vh!==L.H)){phoneMoved('The phone was turned');return;}
+  let T=null;try{T=register(hpMap(g),L.anchorHP,1);}catch(e){logErr('follow',e);}
+  if(!T||T.n<T.of*.4){
+    /* a hand or a person can block the view for a moment, so ask three times */
+    if(++L.strikes>=3){if(relock()){L.strikes=0;L.status='Phone moved: lined up again.';render();}else phoneMoved('Phone moved');}
+    return;
+  }
+  L.strikes=0;
+  const W=L.PW,H=L.PH,pts=L.anchorPts.map(([x,y])=>{const qx=x*L.s,qy=y*L.s,u=(qx-W/2)/W,v=(qy-H/2)/H;return[(qx-T.X[0]-T.X[1]*u-T.X[2]*v)/L.s,(qy-T.Y[0]-T.Y[1]*u-T.Y[2]*v)/L.s];});
+  const moved=Math.max(...pts.map((p,i)=>Math.hypot(p[0]-L.pts[i][0],p[1]-L.pts[i][1])*L.s));
+  if(moved>.7){applyCal(pts);if(!boardInView())phoneMoved('The board is not fully in view');}
+}
+/* red screen, low double beep, and a buzz where the phone allows it (iPhones do not let web pages vibrate) */
+function phoneMoved(why){
+  if(L.lost)return;L.lost=!L.hands;
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
+  try{if(AC){for(const t of[0,.3]){const o=AC.createOscillator(),v=AC.createGain();o.frequency.value=220;v.gain.setValueAtTime(.3,AC.currentTime+t);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+.25);o.connect(v);v.connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.26);}}}catch(e){}
+  if(L.hands){
+    L.hadDarts=L.cur.length>0;if(L.hadDarts)endVisit();
+    if(L.timer)clearInterval(L.timer);L.mark=null;L.pts=null;L.step='cam';L.tinyPrev=null;L.huntSeen=null;L.wasMoved=true;
+    banner(why+': lining up again…');render();hunt();return;
+  }
+  const d=document.createElement('div');d.id='lost';d.style.cssText='position:fixed;inset:0;z-index:40;background:#b00020;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center';
+  d.innerHTML='<b style="font-size:26px">'+esc(why)+'</b><span style="font-size:18px">Please recalibrate. Darts already saved are kept.</span><button data-a="relock" style="font-size:18px;background:#fff;color:#b00020">Recalibrate</button>';
+  document.body.appendChild(d);
+}
+/* ---------- hands-free: open, find the board, play ---------- */
+/* keep looking until the board is found twice in the same place with the picture still, then lock by itself */
+function hunt(){
+  clearTimeout(L.huntT);
+  if(!L.hands||L.step!=='cam'||L.sessDone)return;
+  const again=ms=>{L.huntT=setTimeout(hunt,ms);};
+  if(L.tapMode||L.view==='send'||document.hidden){again(1000);return;}
+  try{
+    const c=L.tiny||(L.tiny=document.createElement('canvas'));c.width=64;c.height=64;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(SRC(),0,0,64,64);
+    const d=x.getImageData(0,0,64,64).data;let diffSum=0;if(L.tinyPrev)for(let i=0;i<d.length;i+=4)diffSum+=Math.abs(d[i+1]-L.tinyPrev[i+1]);
+    const still=!!L.tinyPrev&&diffSum/4096<6;L.tinyPrev=d;
+    if(!still){L.huntSeen=null;again(700);return;}
+    const fr=fullFrame();L.W=fr.width;L.H=fr.height;const a=autoCalibrate(fr);
+    if(a.pts&&a.ok!==false){
+      const prev=L.huntSeen;L.huntSeen=a.pts;
+      if(prev&&a.pts.every((p,i)=>Math.hypot(p[0]-prev[i][0],p[1]-prev[i][1])<L.W*.012)){L.huntSeen=null;L.cand=a;L.msg='';lockCal();return;}
+      L.msg='Board found. Hold still…';again(500);
+    }else{L.huntSeen=null;L.msg='Looking for the board… '+(a.fail||'');again(1500);}
+    render();
+  }catch(e){logErr('hunt',e);again(2000);}
+}
+/* record a dart from the detector alone; tap its box if it is wrong */
+function autoRecord(g,det){
+  const sc=scoreAt(det.bx,det.by),mm=170/L.rpx;
+  const d={s:sc.s,m:sc.m,read:{s:sc.s,m:sc.m},bx:det.bx,by:det.by,vx:det.vx,vy:det.vy,auto:[+det.bx.toFixed(2),+det.by.toFixed(2)],autoErr:null,
+    ax:det.alt?applyH(L.Hib,det.alt[0]/L.s,det.alt[1]/L.s):null,len:det.len?+(det.len*mm).toFixed(1):null,area:det.area?+(det.area*mm*mm).toFixed(0):null,tc:det.tc,
+    fixed:false,phantom:false,unseen:false,tapped:false,t:Date.now(),imgs:null};
+  try{d.imgs=cropPair(L.refFull,L.nowFull,det.vx,det.vy);}catch(e){logErr('crop',e);}
+  try{d.ov=overview(L.nowFull);}catch(e){}
+  setRef(g);L.cur.push(d);L.status=lab(d)+(L.cur.length>=3?' · take the darts out':' · throw the next');
+  try{ding();}catch(e){}
+  render();
+}
+function banner(text){
+  let d=$('#moved');if(!text){if(d)d.remove();return;}
+  if(!d){d=document.createElement('div');d.id='moved';d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:40;background:#b00020;color:#fff;font-weight:800;text-align:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px';document.body.appendChild(d);}
+  d.textContent=text;
+}
+/* any touch wakes the sound: phones keep web pages silent until then */
+document.addEventListener('pointerdown',()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}});
+/* coming back to the page: the phone may have shut the camera off */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!L.stream)return;const tr=L.stream.getVideoTracks()[0];
+  if(tr&&tr.readyState==='ended'){if(L.timer)clearInterval(L.timer);L.pts=null;openCamera();}
+  else try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});}catch(e){}
+});
 /* ---------- detection: empty board vs board after the throw, nothing else ---------- */
 function grab(){
   const{PW,PH}=L;L.pctx.drawImage(SRC(),0,0,PW,PH);
@@ -712,27 +812,81 @@ function hpMap(g){
     const sum=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];o[y*W+x]=g[y*W+x]-sum/((x1-x0)*(y1-y0));}}
   return o;
 }
-function gainFit(g,ref){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask;for(let i=0;i<g.length;i+=5)if(m[i]){const x=ref[i],y=g[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}
+function gainFit(g,ref,X,Y){let sx=0,sy=0,sxx=0,sxy=0,n=0;const m=L.mask,W=L.PW,H=L.PH;for(let i=0;i<g.length;i+=5)if(m[i]){
+  /* compare the same spot on the board, so line up before judging brightness */
+  const px=i%W,py=i/W|0,u=(px-W/2)/W,v=(py-H/2)/H,qx=Math.round(px+X[0]+X[1]*u+X[2]*v),qy=Math.round(py+Y[0]+Y[1]*u+Y[2]*v);if(qx<0||qy<0||qx>=W||qy>=H)continue;
+  const x=ref[qy*W+qx],y=g[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;n++;}
   const den=n*sxx-sx*sx;return den>1e-6?Math.max(.6,Math.min(1.6,(n*sxy-sx*sy)/den)):1;}
+/* Line the old picture up with the new one. A phone on a mount does not only slide: it twists and breathes a little, so measure the movement in many small patches and fit slide + turn + scale to them. Patches with a dart or hand in them disagree with the rest and are thrown out. */
+function register(hg,hr,a){
+  const W=L.PW,H=L.PH,m=L.mask,S=64,R=16,found=[];
+  for(let ty=R+2;ty+S<H-R-2;ty+=S)for(let tx=R+2;tx+S<W-R-2;tx+=S){
+    const pts=[];let tex=0;
+    for(let y=ty;y<ty+S;y+=3)for(let x=tx;x<tx+S;x+=3){const i=y*W+x;if(!m[i])continue;pts.push(i);tex+=Math.abs(hr[i+1]-hr[i-1])+Math.abs(hr[i+W]-hr[i-W]);}
+    if(pts.length<200||tex/pts.length<8)continue;
+    const sad=(dx,dy)=>{let s=0;const o=dy*W+dx;for(const i of pts)s+=Math.abs(hg[i]-a*hr[i+o]);return s/pts.length;};
+    let bx=0,by=0,bv=sad(0,0);
+    for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const v=sad(dx,dy);if(v<bv){bv=v;bx=dx;by=dy;}}
+    const cx=bx,cy=by;for(let dy=cy-1;dy<=cy+1;dy++)for(let dx=cx-1;dx<=cx+1;dx++){const v=sad(dx,dy);if(v<bv){bv=v;bx=dx;by=dy;}}
+    if(Math.abs(bx)>=R||Math.abs(by)>=R)continue;
+    const sub=(l,r)=>{const q=l+r-2*bv;return q>1e-6?Math.max(-.5,Math.min(.5,(l-r)/(2*q))):0;};
+    found.push([tx+S/2,ty+S/2,bx+sub(sad(bx-1,by),sad(bx+1,by)),by+sub(sad(bx,by-1),sad(bx,by+1))]);
+  }
+  if(found.length<6)return null;
+  /* least squares for d = c0 + c1*x + c2*y, one axis at a time */
+  const fit=(set,k)=>{const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0]];for(const f of set){const r=[1,(f[0]-W/2)/W,(f[1]-H/2)/H];for(let i=0;i<3;i++){for(let j=0;j<3;j++)M[i][j]+=r[i]*r[j];M[i][3]+=r[i]*f[k];}}
+    for(let c=0;c<3;c++){let p=c;for(let r=c+1;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-9)return null;for(let r=0;r<3;r++)if(r!==c){const q=M[r][c]/M[c][c];for(let j=c;j<4;j++)M[r][j]-=q*M[c][j];}}
+    return[M[0][3]/M[0][0],M[1][3]/M[1][1],M[2][3]/M[2][2]];};
+  const med=v=>v.sort((p,q)=>p-q)[v.length>>1];
+  /* start from the typical patch movement, then tighten */
+  const mx=med(found.map(f=>f[2])),my=med(found.map(f=>f[3]));
+  let X=[mx,0,0],Y=[my,0,0],set=found;
+  for(const lim of[8,3,1.5,.9,.7]){
+    const next=found.filter(f=>{const u=(f[0]-W/2)/W,v=(f[1]-H/2)/H;return Math.hypot(f[2]-X[0]-X[1]*u-X[2]*v,f[3]-Y[0]-Y[1]*u-Y[2]*v)<=lim;});
+    if(next.length<6)break;const nx=fit(next,2),ny=fit(next,3);if(!nx||!ny)break;X=nx;Y=ny;set=next;
+  }
+  return{X,Y,n:set.length,of:found.length};
+}
 function diff(g,ref,refHP){const n=g.length,D=new Uint8Array(n),m=L.mask,W=L.PW,H=L.PH;let c=0;
-  const hg=hpMap(g),a=gainFit(g,ref),hr=refHP||hpMap(ref);
-  /* the phone (or its pole) moves a hair when a dart hits: line the old picture up with the new one first, to a fraction of a pixel, or every wire shows up as 'change' */
-  let fx=0,fy=0;try{const r=estShift(g,ref,W,H,m);if(r&&r.gain>.1){fx=r.fx;fy=r.fy;}}catch(e){}
-  L.lastShift=[+fx.toFixed(2),+fy.toFixed(2)];
-  if(!fx&&!fy){for(let i=0;i<n;i++)if(m[i]&&Math.abs(hg[i]-a*hr[i])>L.T2){D[i]=1;c++;}return{D,c};}
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;
-    const sx=x-fx,sy=y-fy,x0=Math.floor(sx),y0=Math.floor(sy);if(x0<0||y0<0||x0>=W-1||y0>=H-1)continue;
+  const hg=hpMap(g),hr=refHP||hpMap(ref);
+  let T=null;try{T=register(hg,hr,1);}catch(e){logErr('register',e);}
+  const X=T?T.X:[0,0,0],Y=T?T.Y:[0,0,0];L.lastShift=[+X[0].toFixed(2),+Y[0].toFixed(2)];L.reg=T?[T.n,T.of]:null;
+  const a=gainFit(g,ref,X,Y);
+  for(let y=0;y<H;y++){const v0=(y-H/2)/H;for(let x=0;x<W;x++){const i=y*W+x;if(!m[i])continue;
+    const u0=(x-W/2)/W,sx=x+X[0]+X[1]*u0+X[2]*v0,sy=y+Y[0]+Y[1]*u0+Y[2]*v0,x0=Math.floor(sx),y0=Math.floor(sy);if(x0<0||y0<0||x0>=W-1||y0>=H-1)continue;
     const u=sx-x0,v=sy-y0,j=y0*W+x0,rv=hr[j]*(1-u)*(1-v)+hr[j+1]*u*(1-v)+hr[j+W]*(1-u)*v+hr[j+W+1]*u*v;
-    if(Math.abs(hg[i]-a*rv)>L.T2){D[i]=1;c++;}}
+    if(Math.abs(hg[i]-a*rv)>L.T2){D[i]=1;c++;}}}
   return{D,c};}
+/* Is this change shaped like a dart? Solid (not just thin lines along the wires), and neither tiny nor sprawling. */
+function solid(D){let k=0;const W=L.PW;for(let p=W+1;p<D.length-W-1;p++)if(D[p]&&D[p-1]&&D[p+1]&&D[p-W]&&D[p+W]&&D[p-W-1]&&D[p-W+1]&&D[p+W-1]&&D[p+W+1])k++;return k*(170/L.rpx)**2;}
+function dartDoubt(D,det){
+  const s=solid(D);if(s<30)return'only thin lines ('+Math.round(s)+' mm2)';
+  if(!det)return'no dart shape';
+  const mm=170/L.rpx,len=det.len*mm,area=det.area*mm*mm;
+  if(len<20||area<200)return'too small ('+Math.round(len)+' mm)';
+  if(len>200||area>7000)return'too big ('+Math.round(len)+' mm)';
+  return null;
+}
+/* a dart being pulled out: what changed now looks like the empty board */
+function isRemoval(D,e){let n=0,same=0;for(let i=0;i<D.length;i++)if(D[i]){n++;if(!e[i])same++;}return n>0&&same/n>.7;}
+/* keep a picture of anything turned down or marked wrong, so the thresholds can be set from real cases */
+function logChange(why,pre,now,vx,vy,extra){
+  if((L.logged=(L.logged||0)+1)>60)return;
+  const row={kind:'test',dev:devId(),reason:`Lab ${why}. ${POS.find(p=>p[0]===L.pos)[1]}, zoom ${L.zoom}x`,img:null,data:{lab:1,v:5,rejected:1,sess:L.sess,why,pos:L.pos,zoom:L.zoom,cal:L.calStamp,reg:L.reg,...(extra||{})}};
+  try{const im=cropPair(pre,now,vx,vy);row.img=im.post;row.data.pre=im.pre;row.data.ov=overview(now);}catch(e){}
+  L.rows.push(row);dbAdd(row);
+}
 /* motion between two ticks (cheap, plain brightness) */
 function motion(g,p){const n=g.length,m=L.mask,o=medOff(g,p,m);let c=0;for(let i=0;i<n;i++)if(m[i]&&Math.abs(g[i]-p[i]-o)>L.T)c++;return c;}
 function tick(){
-  if(L.step!=='throw'||L.busy||L.sheet||L.mark)return;
+  if(L.step!=='throw'||L.busy||L.sheet||L.mark||L.lost)return;
+  const[vw,vh]=dim();if(vw&&(vw!==L.W||vh!==L.H)){phoneMoved('The phone was turned');return;}
   const g=grab();if(!L.prevG){L.prevG=g;return;}
   const dc=motion(g,L.prevG);L.prevG=g;
-  if(dc>L.minPx*.6){L.still=0;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
-  L.still++;if(L.still===6)settled(g);
+  if(dc>L.minPx*.6){L.still=0;if(L.needClear)L.clearMoved=true;if(L.cur.length<3&&!L.cur.some(d=>d.wait))L.status='…';return;}
+  L.still++;
+  if(L.needClear){if(L.clearMoved&&L.still===38){setEmpty(g);setRef(g);setAnchor(g);L.needClear=false;L.status='Ready. Throw.';render();}return;}
+  if(L.still===6){follow(g);if(!L.lost)settled(g);}else if(L.still>6&&L.still%19===0)follow(g);
 }
 function setEmpty(g){L.empty=g;L.emptyHP=hpMap(g);}
 function setRef(g){L.ref=g;L.refHP=hpMap(g);L.refFull=L.nowFull||fullFrame();L.nowFull=null;}
@@ -740,25 +894,26 @@ function settled(g){
   L.nowFull=fullFrame();
   const{D,c}=diff(g,L.ref,L.refHP),minPx=L.minPx;
   /* all darts pulled: the board looks like the empty board again */
-  if(L.cur.length&&diff(g,L.empty,L.emptyHP).c<minPx){endVisit();setEmpty(g);setRef(g);L.status='Ready. Throw.';render();return;}
-  if(c<minPx){setRef(g);if(!L.cur.length)setEmpty(g);if(!L.cur.length)L.status='Ready. Throw.';checkMove(g);render();return;}
+  const vsEmpty=L.cur.length?diff(g,L.empty,L.emptyHP).D:null;
+  if(vsEmpty&&solid(vsEmpty)<30){endVisit();setEmpty(g);setRef(g);L.status='Ready. Throw.';render();return;}
+  if(c<minPx){setRef(g);if(!L.cur.length)setEmpty(g);if(!L.cur.length)L.status='Ready. Throw.';render();return;}
   if(c>L.maskCount*.06){L.handSince=L.handSince||Date.now();if(Date.now()-L.handSince>8000){setRef(g);L.handSince=0;}L.status=L.cur.length?'Take the darts out':'Hand on the board…';render();return;}
   L.handSince=0;
   if(L.cur.length>=3){setRef(g);L.status='Take the darts out';render();return;}
   let sx=0,sy=0,sn=0;for(let i=0;i<D.length;i++)if(D[i]){sx+=i%L.PW;sy+=(i/L.PW|0);sn++;}
   const cb=applyH(L.Hib,(sx/sn+.5)/L.s,(sy/sn+.5)/L.s),pref=outDir(L.Hbi,L.W,L.H,cb[0],cb[1]);
-  const det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
-  const preFull=L.refFull,nowFull=L.nowFull;L.pendingG=g;
-  if(!det){setRef(g);L.status='Something moved (no dart point found)';L.noDet=(L.noDet||0)+1;render();return;}
-  {const mm0=L.rpx?170/L.rpx:null,lenmm=mm0&&det.len?det.len*mm0:null;
-   if(lenmm!=null&&lenmm>150){reject('too long to be a dart ('+Math.round(lenmm)+' mm)',det,preFull,nowFull,lenmm,null);return;}}
-  det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);
-  const tc=tipCheck(preFull,nowFull,det.vx,det.vy);
-  if(tc!=null&&tc<L.TC_MIN){reject('nothing new at the point ('+tc.toFixed(2)+')',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
-  if(Math.hypot(det.bx,det.by)>RING.do+4){reject('point is off the board',det,preFull,nowFull,det.len?det.len*(170/L.rpx):null,tc);return;}
-  L.rejStreak=0;
+  let det=findTip(D,L.PW,L.PH,minPx,L.mergeR,pref);
+  if(vsEmpty&&isRemoval(D,vsEmpty)){setRef(g);L.status=L.cur.length?'Take the darts out':'Ready. Throw.';render();return;}
+  if(det){det.vx=det.px/L.s;det.vy=det.py/L.s;[det.bx,det.by]=applyH(L.Hib,det.vx,det.vy);det.b0=[det.bx,det.by];tipAdj(det);det.tc=tipCheck(L.refFull,L.nowFull,det.vx,det.vy);}
+  /* camera noise along the wires: nothing to say */
+  if(solid(D)<30){setRef(g);if(!L.cur.length)L.status='Ready. Throw.';render();return;}
+  const why=dartDoubt(D,det);
+  if(why){const vx=det?det.vx:(sx/sn)/L.s,vy=det?det.vy:(sy/sn)/L.s;logChange('ignored a change: '+why,L.refFull,L.nowFull,vx,vy);
+    setRef(g);L.status='Ignored: '+why+'. Dart in? Press Mark dart.';L.rej=(L.rej||0)+1;render();return;}
+  if(L.hands){autoRecord(g,det);return;}
+  if(Math.hypot(det.bx,det.by)>RING.do+4)det=null;
   try{ding();}catch(e){}
-  openMark(g,det,preFull,nowFull);
+  openMark(g,det,L.refFull,L.nowFull);
 }
 function openMark(g,det,pre,now){
   const mm=L.rpx?170/L.rpx:null;
@@ -826,13 +981,7 @@ document.addEventListener('pointermove',e=>{
 });
 const mkUp=()=>{if(!mkDrag||!L.mark){mkDrag=null;return;}const st=mkDrag.step;mkDrag=null;if(st===1&&L.mark.tx!=null){L.mark.step=2;render();}};
 document.addEventListener('pointerup',mkUp);document.addEventListener('pointercancel',()=>{mkDrag=null;});
-function checkMove(g){
-  /* only a warning: never moves the board by itself */
-  try{if(L.cur.length||!L.baseG)return;const r=estShift(g,L.baseG,L.PW,L.PH,L.mask);
-    if(r&&r.gain>.25){const px=Math.hypot(r.dx||0,r.dy||0),mm=px/(L.rpx/170);L.shift=+mm.toFixed(2);L.moved=mm>1.5;}}catch(e){}
-}
 /* ---------- is there a dart point at the tip? compare the same small window before and after, at full size ---------- */
-L.TC_MIN=.2;
 function patchZ(src,vx,vy,side){
   const c=document.createElement('canvas');c.width=c.height=side;const x=c.getContext('2d',{willReadFrequently:true});
   x.drawImage(src,Math.round(vx-side/2),Math.round(vy-side/2),side,side,0,0,side,side);
@@ -843,14 +992,6 @@ function patchZ(src,vx,vy,side){
 function tipCheck(pre,now,vx,vy){
   try{const ppm=(L.rpx/L.s)/170,side=Math.max(24,Math.round(26*ppm)),a=patchZ(pre,vx,vy,side),b=patchZ(now,vx,vy,side);
     let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length;}catch(e){return null;}
-}
-function reject(why,det,pre,now,lenmm,tc){
-  L.rej=(L.rej||0)+1;L.status='Ignored: '+why;L.rejStreak=(L.rejStreak||0)+1;if(L.rejStreak>=3){setRef(L.pendingG);L.rejStreak=0;}
-  if(L.rej<=25){const row={kind:'test',dev:devId(),reason:`Lab ignored a change: ${why}. ${POS.find(p=>p[0]===L.pos)[1]}, zoom ${L.zoom}x`,img:null,
-    data:{lab:1,rejected:1,sess:L.sess,why,pos:L.pos,zoom:L.zoom,cal:L.calStamp,len:lenmm?+lenmm.toFixed(0):null,tc:tc==null?null:+tc.toFixed(3),tipPx:[Math.round(det.px/L.s),Math.round(det.py/L.s)]}};
-    try{const im=cropPair(pre,now,det.px/L.s,det.py/L.s);row.img=im.post;row.data.pre=im.pre;}catch(e){}
-    L.rows.push(row);dbAdd(row);}
-  render();
 }
 /* ---------- pictures kept with every throw ---------- */
 function cropPair(pre,now,vx,vy){
@@ -871,7 +1012,7 @@ function endVisit(){
     const row={kind:'test',dev:devId(),amount:d.fixed&&d.read&&d.bx!=null?null:null,
       reason:`Lab dart: read ${d.read?lab({s:d.read.s,m:d.read.m}):'none'}, answer ${lab(d)}${d.phantom?' (not a dart)':d.unseen?' (not seen)':same?'':' (corrected)'}. ${POS.find(p=>p[0]===L.pos)[1]}, ${L.mode==='placed'?'placed by hand':'aim '+L.tgt}, zoom ${L.zoom.toFixed?L.zoom.toFixed(1):L.zoom}x`,
       img:d.imgs?d.imgs.post:null,
-      data:{lab:1,mode:L.mode,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
+      data:{lab:1,hands:L.hands?1:0,mode:L.mode,sess:L.sess,i:L.stats.n+L.stats.phantom,pos:L.pos,tgt:L.tgt,zoom:L.zoom,cal:L.calStamp,
         read:d.read||null,answer:{s:d.s,m:d.m},fixed:!!d.fixed,phantom:!!d.phantom,unseen:!!d.unseen,
         tip:d.bx!=null?[+d.bx.toFixed(2),+d.by.toFixed(2)]:null,tapped:!!d.tapped,auto:d.auto||null,autoErr:d.autoErr==null?null:d.autoErr,tipPx:d.vx!=null?[+d.vx.toFixed(1),+d.vy.toFixed(1)]:null,alt:d.ax?[+d.ax[0].toFixed(1),+d.ax[1].toFixed(1)]:null,
         len:d.len,area:d.area,tc:d.tc==null?null:+d.tc.toFixed(3),box:d.imgs&&d.imgs.box,ppm:d.imgs&&d.imgs.ppm,pre:d.imgs&&d.imgs.pre,ov:d.ov||null,ua:navigator.userAgent.slice(0,100),at:new Date(d.t).toISOString()}};
@@ -958,7 +1099,7 @@ function panel(){
     const shown=st.n+L.cur.filter(d=>!d.phantom).length;
     return `<section class="card thr"><div class="aim"><div><span>${L.mode==='placed'?'Placing by hand':'Aim'}</span>${L.mode==='placed'?'':`<b>${esc(L.tgt)}</b>`}</div><em>${esc(pl)} · ${(+L.zoom).toFixed(1)}×</em></div>
       <div class="mt2"><button class="${L.mode==='throw'?'on':''}" data-a="mode" data-v="throw">Throwing</button><button class="${L.mode==='placed'?'on':''}" data-a="mode" data-v="placed">Placing by hand</button></div>
-      <div class="stat">${esc(L.status)}</div>${L.moved?`<div class="warn">The picture has moved ${L.shift} mm since you locked it. Recalibrate.</div>`:''}
+      <div class="stat">${esc(L.status)}</div>
       <div class="boxes">${boxes}</div>${tilesHtml()}
       <div class="btns"><button class="go" style="margin:0" data-a="markbtn" ${L.cur.length>=3?'disabled':''}>Mark a dart</button><button data-a="pull">Darts are out</button></div>
       <div class="kp"><div><b>${shown}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div><div><b>${L.rej||0}</b><small>ignored</small></div></div></section>
@@ -976,7 +1117,7 @@ function render(){
   const root=$('#ui');if(!root)return;
   if(L.sessDone){const st=L.stats,pct=st.n?Math.round(100*st.right/st.n):0;root.innerHTML=`<div class="card"><h3>Session saved</h3><div class="kp"><div><b>${st.n}</b><small>darts</small></div><div><b>${pct}%</b><small>right</small></div><div><b>${st.fixed}</b><small>changed</small></div><div><b>${st.phantom}</b><small>not darts</small></div></div><p class="note">${L.pending?L.pending+' waiting to send. ':'Everything is sent. '}${L.user&&L.isAdmin?'':'Sign in as admin on the Send page to upload. '}</p><button class="go" data-a="sendview">Open Send</button><button class="ghost" data-a="again">New session</button></div>`;return;}
   const nv=$('#nav');if(nv)nv.innerHTML=navHtml();
-  root.innerHTML=panel()+sheet()+markHtml();if(L.mark)drawMark();
+  root.innerHTML=panel()+(L.view==='send'?'':`<label class="tg"><input type="checkbox" data-a="hands" ${L.hands?'checked':''}> Hands-free (untick to tap each dart point)</label>`)+sheet()+markHtml();if(L.mark)drawMark();
   const v=$('#stage');if(v)v.hidden=L.step==='start'||L.view==='send';
   drawOverlay();
 }
@@ -989,8 +1130,9 @@ document.addEventListener('click',e=>{
     case 'zout':setZoom((L.zoom||1)-(L.zcap&&L.zcap.max>4?.5:.25));break;
     case 'cal':L.taps=[];L.tapMode=false;runCal();break;
     case 'tap':L.tapMode=!L.tapMode;L.taps=[];render();break;
-    case 'lock':lockCal();L.baseG=null;setTimeout(()=>{L.baseG=grab();},1500);break;
-    case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.moved=false;L.msg='';render();break;
+    case 'lock':lockCal();break;
+    case 'relock':if(L.cur.length)endVisit();{const d=$('#lost');if(d)d.remove();}L.lost=false;if(L.timer)clearInterval(L.timer);L.pts=null;L.step='cam';L.msg='';render();break;
+    case 'recal':if(L.timer)clearInterval(L.timer);L.step='cam';L.msg='';L.tinyPrev=null;L.huntSeen=null;render();hunt();break;
     case 'chk':checkAlign();break;
     case 'fix':openSheet(+v);break;
     case 'ttab':L.ttab=v;render();break;
@@ -1000,13 +1142,13 @@ document.addEventListener('click',e=>{
     case 'mksave':saveMark();break;
     case 'mkback':if(L.mark){L.mark.step=1;render();}break;
     case 'mkcancel':L.mark=null;render();break;
-    case 'mknot':if(L.mark){L.nowFull=L.mark.post;setRef(L.mark.g);L.mark=null;L.stats.phantom++;L.status='Marked as not a dart';render();}break;
+    case 'mknot':if(L.mark){{const a=L.mark.auto;logChange('tap screen: not a dart',L.mark.pre,L.mark.post,a?a.vx:L.W/2,a?a.vy:L.H/2,{auto:a});}L.nowFull=L.mark.post;setRef(L.mark.g);L.mark=null;L.stats.phantom++;L.status='Marked as not a dart';render();}break;
     case 'mult':L.sheet.mult=+v;render();break;
     case 'key':{const n=+v;if(n===0)applyFix(0,0);else if(n===25)applyFix(25,L.sheet.mult===2?2:1);else applyFix(n,L.sheet.mult);break;}
     case 'notdart':notDart();break;
     case 'sheetx':L.sheet=null;render();break;
     case 'unseen':addUnseen();break;
-    case 'pull':if(L.cur.length){endVisit();setEmpty(grab());setRef(L.empty);L.status='Ready. Throw.';render();}break;
+    case 'pull':L.needClear=false;if(!L.cur.length){setEmpty(grab());setRef(L.empty);setAnchor(L.empty);L.status='Ready. Throw.';render();}if(L.cur.length){endVisit();setEmpty(grab());setRef(L.empty);L.status='Ready. Throw.';render();}break;
     case 'tgtnext':{const i=(TGT.indexOf(L.tgt)+1)%TGT.length;L.tgt=TGT[i];localStorage.setItem('lab-tgt',L.tgt);render();break;}
     case 'finish':finish();break;
     case 'again':location.reload();break;
@@ -1017,7 +1159,7 @@ document.addEventListener('click',e=>{
     case 'clearsent':clearSent();break;
   }
 });
-document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.a==='autosend'){localStorage.setItem('lab-auto',e.target.checked?'1':'0');}if(e.target.id==='spos'){L.pos=e.target.value;}if(e.target.id==='stgt'){L.tgt=e.target.value;}});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.a==='autosend'){localStorage.setItem('lab-auto',e.target.checked?'1':'0');}if(e.target.dataset&&e.target.dataset.a==='hands'){L.hands=e.target.checked;localStorage.setItem('lab-hands',L.hands?'1':'0');hunt();}if(e.target.id==='spos'){L.pos=e.target.value;}if(e.target.id==='stgt'){L.tgt=e.target.value;}});
 function checkAlign(){
   L.msg='Checking…';render();
   setTimeout(()=>{try{const fr=fullFrame(),a=autoCalibrate(fr);
@@ -1031,8 +1173,8 @@ document.addEventListener('click',e=>{
   const r=L.video.getBoundingClientRect(),W=L.video.videoWidth,H=L.video.videoHeight,u=(e.clientX-r.left)/r.width*W,v=(e.clientY-r.top)/r.height*H;
   L.taps.push([u,v]);if(L.taps.length===4){L.tapMode=false;runCal();}else render();
 },true);
-window.addEventListener('DOMContentLoaded',()=>{L.video=$('#vid');refreshCounts().then(render);render();initCloud();});
+window.addEventListener('DOMContentLoaded',()=>{L.video=$('#vid');refreshCounts().then(render);render();initCloud();if(L.hands&&!window.__labSrc)openCamera();});
 window.__L=L;
 
-(function(){const st=document.getElementById('stage');function fit(){const v=document.getElementById('vid'),W=(window.__labSrc&&window.__labSrc.width)||v.videoWidth,H=(window.__labSrc&&window.__labSrc.height)||v.videoHeight;if(!W)return;const w=Math.min(innerWidth-24,innerHeight*.56*W/H);st.style.width=w+'px';st.style.aspectRatio=W+'/'+H;}setInterval(fit,500);})();
+(function(){const st=document.getElementById('stage');function fit(){const v=document.getElementById('vid'),W=(window.__labSrc&&window.__labSrc.width)||v.videoWidth,H=(window.__labSrc&&window.__labSrc.height)||v.videoHeight;if(!W)return;const w=Math.min(innerWidth-24,innerHeight*(W>H?.85:.56)*W/H);st.style.width=w+'px';st.style.aspectRatio=W+'/'+H;}setInterval(fit,500);})();
 </script></body></html>
