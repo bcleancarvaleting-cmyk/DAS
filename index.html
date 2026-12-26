@@ -3240,14 +3240,14 @@ function setSource(el,w,h,kind){
 }
 /* Admin testing: a cog on the board view that slides in a zoom control. It only magnifies what you see (centred on the board);
    the camera, the line-up and the scoring are untouched, so it works on every phone and never needs a new line-up. */
-const VZKEY='darts-view-zoom2';   /* only set once the player moves the slider; until then the view frames the board on its own */
+const VZKEY='darts-view-zoom3';   /* only set once the player moves the slider; until then the view frames the board on its own */
 function viewZoomOn(){return !!(window.DAS_TEST&&S.screen==='game'&&S.mode==='cam'&&CV.src);}
 function applyViewZoom(){
   const on=viewZoomOn(),src=CV.src,els=[src&&src.el,CV.ovc].filter(Boolean),lu=on&&!!S.calOnce;
-  /* lining up: the whole picture, kept central on the board. Playing: the doubles fill about three quarters of the view */
+  /* lining up: the whole picture, kept central on the board. Playing: the whole board, out past the numbers, so a miss can be seen */
   let z=1;
   if(on&&!lu){z=+store.get(VZKEY)||0;
-    if(!z&&CV.Hbi&&src){const W=CV.wrap.clientWidth,H=CV.wrap.clientHeight,q=luFit(CV.Hbi,src.w,src.h),k=CV.wrap.closest('.dm')?Math.max(W/src.w,H/src.h):Math.min(W/src.w,H/src.h);z=W&&k?.78*Math.min(W,H)/(q.w*k):1;}
+    if(!z&&CV.Hbi&&src){const W=CV.wrap.clientWidth,H=CV.wrap.clientHeight,q=luFit(CV.Hbi,src.w,src.h),k=CV.wrap.closest('.dm')?Math.max(W/src.w,H/src.h):Math.min(W/src.w,H/src.h);z=W&&k?.68*Math.min(W,H)/(q.w*k):1;}
     z=Math.min(3,Math.max(1,z||1));}
   const c=lu?(LU&&LU.c)||[src.w/2,src.h/2]:on&&CV.Hbi?applyH(CV.Hbi,0,0):src?[src.w/2,src.h/2]:[0,0];
   const ease=on&&(lu||LU)?'transform .5s ease,object-position .5s ease':'';
@@ -3407,7 +3407,7 @@ function verifyAlign(g,settle){
     CV.alignFails=0;CV.alignWarn='';
     if(ref.moved>=(settle?1:2.5)){
       CV.cal={pts:ref.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
-      CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
+      trail('re-aligned');CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
       if(!settle||ref.moved>=1.5)try{logCal('knock',`${settle?'Re-fit after the phone settled':'Alignment check'}: the lining-up was ${ref.moved.toFixed(1)} mm off the board's rings, so it was re-aligned. Fit ${ref.rms.toFixed(1)} mm from ${ref.used} edges, ring in ${ref.cover}/20.`,ref.moved,{check:1});}catch(e){}
       if(ref.moved>=JUMP_MM)caAsk(ref.moved);else if(ref.moved>=6)toast('Board re-aligned automatically');
     }
@@ -3444,7 +3444,7 @@ function checkMoved(g,force,quiet){
   if(okFit||Math.hypot(r.dx,r.dy)<5){
     logCal(okFit?'knock':'knock',okFit?`Camera was nudged ${shiftMm.toFixed(1)} mm (board scale). Re-aligned to the red and green rings, fit ${ref.rms.toFixed(1)} mm from ${ref.used} board edges.`:`Camera was nudged ${shiftMm.toFixed(1)} mm. Slid the calibration by the same amount (couldn’t re-check against the rings: ${ref.fail}).`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fit:okFit?{rms:+ref.rms.toFixed(2),edges:ref.used,cover:ref.cover}:null,fail:okFit?null:ref.fail},calSnapFromGray(pts,null));
     CV.cal={pts:pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();
-    CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
+    trail('re-aligned');CV.ref=null;CV.prev=null;CV.calSnap=g;CV.snapAt=Date.now();CV.realigned=(CV.realigned||0)+1;
     if(shiftMm>=JUMP_MM&&!quiet)caAsk(shiftMm);else if(!quiet)toast(force?'Re-checked the board alignment':'Camera was nudged: re-aligned automatically');
   }else{
     logCal('knock_fail',`Camera moved ${shiftMm.toFixed(1)} mm and couldn’t re-align (${ref.fail}). Player asked to calibrate again.`,shiftMm,{shift_px:[r.dx,r.dy],gain:+r.gain.toFixed(2),fail:ref.fail},calSnapFromGray(null,null));
@@ -3570,7 +3570,7 @@ function hdRefine(det,pref){
 }
 /* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
 /* 1080p is the default on every phone; a player can pick Standard, and a phone that can't keep up drops back to 720p by itself */
-const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return false;};
+const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return !store.get('darts-hd-slow')&&!!(window.DAS_TEST||S.g&&S.g.adminTest);};
 function hdFallback(){
   store.set('darts-hd-slow','1');
   try{toast('This phone is struggling at 1080p, switching to 720p');}catch(e){}
@@ -3667,9 +3667,11 @@ function boardShot(){
 }
 /* the player says there is a dart on the board that the camera did not score: it goes in as a Miss, counts against
    the camera's accuracy, and is saved with a picture and whatever was skipped */
+function trail(why,px){try{if(quickTest())CV.trail=(CV.trail||[]).concat([{t:Date.now(),why,px:px==null?null:px,n:S.cur.length}]).slice(-12);}catch(e){}}
+const trailAges=()=>(CV.trail||[]).map(e=>({ago:Math.round((Date.now()-e.t)/100)/10,why:e.why,px:e.px,n:e.n}));
 function tapMiss(){
   if(!quickTest()||S.cur.length>=3||S.await||isBot(curP())||leg().winner!=null)return;
-  try{logCal('report','Testing: player marked a dart the camera did not score',null,{unscored:{ver:AI_VER,tapped:1,dart:S.cur.length+1,seen:CV.rej||[],view:viewInfo(),zoom:CV.zoom||1}},boardShot());}catch(e){logErr('tapmiss',e);}
+  try{logCal('report','Testing: player marked a dart the camera did not score',null,{unscored:{ver:AI_VER,trail:trailAges(),tapped:1,dart:S.cur.length+1,seen:CV.rej||[],view:viewInfo(),zoom:CV.zoom||1}},boardShot());}catch(e){logErr('tapmiss',e);}
   CV.rej=[];CV.rejPic=null;
   const n=S.cur.length;addDart(0,0);
   if(S.cur.length>n)Object.assign(S.cur[n],{cam:1,unseen:1,fx:1});
@@ -3677,7 +3679,7 @@ function tapMiss(){
 }
 /* called at take-out, when darts had to be filled in as Miss */
 function unscoredSend(filled){
-  try{if(quickTest())logCal('report',`Testing: ${filled} dart(s) not scored, filled as Miss at take-out`,null,{unscored:{ver:AI_VER,filled,seen:CV.rej||[],minPx:CV.rpx?Math.round(Math.max(8,CV.set.minPx*(CV.rpx/100)**2)):null}},CV.rejPic||null);}catch(e){}
+  try{if(quickTest())logCal('report',`Testing: ${filled} dart(s) not scored, filled as Miss at take-out`,null,{unscored:{ver:AI_VER,trail:trailAges(),filled,seen:CV.rej||[],minPx:CV.rpx?Math.round(Math.max(8,CV.set.minPx*(CV.rpx/100)**2)):null}},CV.rejPic||null);}catch(e){}
   CV.rej=[];CV.rejPic=null;
 }
 function settled(g){
@@ -3691,10 +3693,11 @@ function settled0(g){
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   if(!paused&&c>=minPx&&!S.freeClear&&inView()){
-    const kn=knocked();if(kn){CV.ref=g;CV.vd=[];reLine(kn);return;}
+    const kn=knocked();if(kn){trail('board moved in the picture',c);CV.ref=g;CV.vd=[];reLine(kn);return;}
     let q=null;try{q=nudgeCheck(g);}catch(e){logErr('nudge',e);}
     if(q){
       CV.nudge={at:Date.now(),moved:+q.moved.toFixed(2),was:c,left:q.c};if(q.c<minPx)CV.nudges=(CV.nudges||0)+1;
+      if(q.c<minPx)trail('taken for a phone nudge',c);
       D=q.D;c=q.c;
       const s=CV.s;CV.cal={pts:q.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();CV.calSnap=null;
       if(q.moved>=.6){CV.hdPrev=null;CV.vd=[];}   /* these belong to the old position: don't compare with them */
@@ -3720,6 +3723,7 @@ function settled0(g){
   {const nd=!!CV.nudge&&Date.now()-CV.nudge.at<250&&CV.nudge.was>=minPx;if(c<minPx&&(nd||c>=minPx*.25))unscored(nd?'taken for a phone nudge':'change too small',{px:c,was:nd?CV.nudge.was:null});}
   if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){if(CV.legFit&&!S.freeClear&&!paused){CV.legFit=0;try{checkMoved(g,true,true);}catch(e){logErr('legfit',e);}}else checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
+    trail('too big a change (take-out or person)',c);
     CV.ref=g;CV.vd=[];
     if(csTest()){csTakeout();return;}
     if(!paused&&S.cur.length){if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];}else confirmVisit();render();}
@@ -4004,7 +4008,7 @@ const luLoad=()=>S.calOnce===2?650:LU_LOAD;   /* a re-run mid-game is quicker */
 const inView=()=>!!(S.screen==='game'&&S.g&&S.g.adminTest);
 /* PERFECT SIZE, at the start of every camera game: the board's doubles must fill LU_MIN to LU_MAX of the picture (bigger loses the misses round the
    outside, smaller loses detail), with enough light and a sharp picture. The camera zooms itself where the phone allows; otherwise the player is told what to do. */
-const LU_MIN=.68,LU_AIM=.78,LU_MAX=.87,LU_DARK=45,LU_BLUR=.2,LU_ANYWAY=20000;
+const LU_MIN=.6,LU_AIM=.68,LU_MAX=.76,LU_DARK=45,LU_BLUR=.2,LU_ANYWAY=20000;
 /* how sharp and how bright the middle of the board is. Sharpness: how much of an edge happens in a single pixel (1 = crisp, near 0 = smeared) */
 function luSharp(fr,q){
   const n=Math.floor(Math.min(480,q.w*.8,fr.width,fr.height));if(n<80)return null;
@@ -4108,6 +4112,7 @@ function luDone(){
   CAL={frame:LU.frame,pts:R.pts,taps:R.rough||R.pts,auto:R.auto,applied:true,autoDone:true,dragged:false,drag:-1,mode:'auto',state:'lock',tries:0};
   saveCal();CV.prev=null;
   CV.spot=boardSpot();if(S.cur.length)CV.empty=null;
+  trail(first?'first line-up':'lined up again');
   LU.state='done';LU.t1=performance.now();LU.frame=LU.small=null;luSay('');syncViewZoom();
   sndDing();try{navigator.vibrate&&navigator.vibrate([30,40,60]);}catch(e){}
   try{idleStatus();}catch(e){}
