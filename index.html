@@ -3088,7 +3088,7 @@ function commit(total,n,bust,checkout,darts){
   if(checkout)leg().winner=p;
   if(!isBot(p))dartLog(darts);
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
-  S.cur=[];S.mult=1;S.typed='';S.await=false;
+  S.cur=[];S.mult=1;S.typed='';S.await=false;CV.rej=[];CV.rejPic=null;
   if(checkout&&S.g.adminTest&&!S.g.acc){save501();try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{ver:AI_VER,...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
   if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
   /* the visit is already in the list, so the key is one back */
@@ -3127,7 +3127,7 @@ function confirmVisit(){
   if(S.g.pg){pgCommit();return;}
   const e=evalDarts(S.cur,remOf(curP()));
   if(e)finishOutcome(e);
-  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,ms:1}:{s:0,m:0,v:0});if(bo){const nm=3-S.cur.length;showFlash(nm>1?nm+' MISSES':'MISS',0);say(nm>1?'Two misses':'Miss');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
+  else{const d=S.cur.slice(),bo=S.mode==='cam'&&d.length<3;while(d.length<3)d.push(bo?{s:0,m:0,v:0,ms:1}:{s:0,m:0,v:0});if(bo){const nm=3-S.cur.length;unscoredSend(nm);showFlash(nm>1?nm+' MISSES':'MISS',0);say(nm>1?'Two misses':'Miss');}commit(d.reduce((a,x)=>a+x.v,0),3,false,false,d);}
 }
 function enterTotal(t){
   if(olOn())return;
@@ -3578,6 +3578,17 @@ function nudgeCheck(g){
   if(left>=6)for(let i=0;i<n;i++)if(S2[i]){const x=i%W,y=i/W|0;for(let yy=Math.max(0,y-r);yy<=Math.min(H-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(W-1,x+r);xx++){const j=yy*W+xx;if(S1[j]&&!D[j]){D[j]=1;c++;}}}
   return{D,c,left,moved:far,pts:now};
 }
+/* testing: a change that was seen but not scored is remembered with a picture, so a dart that goes unnoticed can be explained */
+function unscored(why,info){
+  try{if(!quickTest()||S.cur.length>=3||S.freeClear||camPaused())return;
+    const k=CV.cal&&CV.src.w/CV.cal.w;
+    CV.rej=(CV.rej||[]).concat([{why,...info}]).slice(-8);CV.rejPic=calSnap(CV.src.el,k?CV.cal.pts.map(([x,y])=>[x*k,y*k]):null,null);}catch(e){}
+}
+/* called at take-out, when darts had to be filled in as Miss */
+function unscoredSend(filled){
+  try{if(quickTest())logCal('report',`Testing: ${filled} dart(s) not scored, filled as Miss at take-out`,null,{unscored:{ver:AI_VER,filled,seen:CV.rej||[],minPx:CV.rpx?Math.round(Math.max(8,CV.set.minPx*(CV.rpx/100)**2)):null}},CV.rejPic||null);}catch(e){}
+  CV.rej=[];CV.rejPic=null;
+}
 function settled(g){
   CV.hdPrev=CV.hdSnap;CV.hdPrevAt=CV.hdAt||0;
   try{settled0(g);}finally{try{hdTake();}catch(e){}}
@@ -3592,7 +3603,7 @@ function settled0(g){
     const kn=knocked();if(kn){CV.ref=g;CV.vd=[];reLine(kn);return;}
     let q=null;try{q=nudgeCheck(g);}catch(e){logErr('nudge',e);}
     if(q){
-      CV.nudge={moved:+q.moved.toFixed(2),was:c,left:q.c};if(q.c<minPx)CV.nudges=(CV.nudges||0)+1;
+      CV.nudge={at:Date.now(),moved:+q.moved.toFixed(2),was:c,left:q.c};if(q.c<minPx)CV.nudges=(CV.nudges||0)+1;
       D=q.D;c=q.c;
       const s=CV.s;CV.cal={pts:q.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();CV.calSnap=null;
       if(q.moved>=.6){CV.hdPrev=null;CV.vd=[];}   /* these belong to the old position: don't compare with them */
@@ -3615,6 +3626,7 @@ function settled0(g){
     let gone=false;try{gone=S.await&&c>=minPx*2.5||!!CV.empty&&diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
     if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}S.freeClear=0;idleStatus();render();return;}
   }
+  {const nd=!!CV.nudge&&Date.now()-CV.nudge.at<250&&CV.nudge.was>=minPx;if(c<minPx&&(nd||c>=minPx*.25))unscored(nd?'taken for a phone nudge':'change too small',{px:c,was:nd?CV.nudge.was:null});}
   if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){if(CV.legFit&&!S.freeClear&&!paused){CV.legFit=0;try{checkMoved(g,true,true);}catch(e){logErr('legfit',e);}}else checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
   if(c>CV.maskCount*CV.set.maxFrac){
     CV.ref=g;CV.vd=[];
@@ -3647,7 +3659,7 @@ function settled0(g){
   if(!det){
     /* only thin lines changed, the signature of the picture shifting a hair: re-check the alignment (twice in a minute) */
     if(findTip.lastThin){const t=Date.now();CV.thinHits=(CV.thinHits||[]).filter(x=>t-x<60000).concat([t]);if(CV.thinHits.length>=2&&t-(CV.thinFix||0)>20000){CV.thinFix=t;CV.thinHits=[];try{checkMoved(g,true);}catch(e){logErr('thin',e);}}findTip.lastThin=null;}
-    idleStatus();return;}
+    unscored('no dart shape found',{px:c});idleStatus();return;}
   /* wobbly stand: measure how far the picture has drifted from the calibrated pose and take it off this dart's position */
   {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
@@ -3655,10 +3667,10 @@ function settled0(g){
   det.b0=[det.bx,det.by];
   tipAdj(det);
   /* the same spot the player already said was NOT a dart this game: ignore it */
-  if(S.ghosts&&S.ghosts.some(q=>Date.now()-q.t<3600000&&Math.hypot(q.x-det.bx,q.y-det.by)<3)){CV.ghostSkips=(CV.ghostSkips||0)+1;idleStatus();return;}
+  if(S.ghosts&&S.ghosts.some(q=>Date.now()-q.t<3600000&&Math.hypot(q.x-det.bx,q.y-det.by)<3)){unscored('spot marked not a dart',{px:c,mm:[Math.round(det.bx),Math.round(det.by)]});CV.ghostSkips=(CV.ghostSkips||0)+1;idleStatus();return;}
   const sc=scoreAt(det.bx,det.by);
   /* A camera 'Miss' is almost always something that is not a dart (a shadow, the hand, the stand or ring light). A real miss is heard (the thud, Admin testing) or tapped in. Only a dart point on the board counts. */
-  if(sc.m===0&&sc.s===0&&Math.hypot(det.bx,det.by)>RING.do+4&&LINK.role!=='boardcam'){CV.phantomOff=(CV.phantomOff||0)+1;try{if(CV.phantomOff<=15)logCal('report','Ignored a camera Miss (off the board, no dart point)',Math.hypot(det.bx,det.by)-RING.do,{tip_mm:[+det.bx.toFixed(1),+det.by.toFixed(1)],zoom:CV.zoom||1,hds:det.hds||null,n:CV.phantomOff});}catch(e){}idleStatus();return;}
+  if(sc.m===0&&sc.s===0&&Math.hypot(det.bx,det.by)>RING.do+4&&LINK.role!=='boardcam'){unscored('off the board, ignored',{px:c,mm:[Math.round(det.bx),Math.round(det.by)]});CV.phantomOff=(CV.phantomOff||0)+1;try{if(CV.phantomOff<=15)logCal('report','Ignored a camera Miss (off the board, no dart point)',Math.hypot(det.bx,det.by)-RING.do,{tip_mm:[+det.bx.toFixed(1),+det.by.toFixed(1)],zoom:CV.zoom||1,hds:det.hds||null,n:CV.phantomOff});}catch(e){}idleStatus();return;}
   CV.last={...det,D,g,PW:CV.PW,PH:CV.PH,score:sc};
   CV.acc.n++;if(LINK.role!=='boardcam')camCount('n');
   const blob=new Uint8Array(CV.PW*CV.PH);let bn=0;for(const p of det.comp)if(D[p]){blob[p]=1;bn++;}
@@ -8041,11 +8053,11 @@ function save501(){const a=acc501();if(a.n)store.set('darts-acc501',(store.get('
 /* camera accuracy over a real 501, so the darts being judged land all over the board. Counted from the match itself:
    a dart you changed or deleted was wrong; darts filled in as Miss at take-out (bounce-outs, or not seen) are shown apart. */
 function acc501(){
-  let n=(S.g&&S.g.accDel)||0,wrong=n,miss=0;
-  const add=d=>{if(!d||d.bot)return;if(d.ms&&!d.fx)miss++;else if(d.cam||d.fx){n++;if(d.fx)wrong++;}};
+  let n=(S.g&&S.g.accDel)||0,wrong=n,miss=0,farRight=0,farWrong=0;
+  const add=d=>{if(!d||d.bot)return;if(d.ms&&!d.fx)miss++;else if(d.cam||d.fx){n++;if(d.fx)wrong++;if(d.hds==='far'){if(d.fx)farWrong++;else farRight++;}}};
   for(const l of S.legs||[])for(const v of l.visits)if(!isBot(v.p))(v.darts||[]).forEach(add);
   if(!isBot(curP()))S.cur.forEach(add);
-  return{n,wrong,right:n-wrong,miss,pct:n?Math.round((n-wrong)/n*100):null};
+  return{n,wrong,right:n-wrong,miss,farRight,farWrong,pct:n?Math.round((n-wrong)/n*100):null};
 }
 /* Admin testing layout for real games: header with previous / next player, a full-width board, one card with the
    three darts and the score, then a tab per player */
