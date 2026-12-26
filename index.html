@@ -23,9 +23,9 @@
 }catch(e){}})();
 </script>
 <title>Darts Auto Scoring</title>
-<meta name="description" content="Pick up your phone and play darts. Score by tapping, with a caller, stats and bots from pub player to world class. Camera scoring is in further development, coming soon.">
+<meta name="description" content="Pick up your phone and play darts. Score by tapping, with a caller, stats and bots from pub player to world class. Camera scoring is in beta testing.">
 <meta property="og:title" content="Darts Auto Scoring">
-<meta property="og:description" content="Pick up your phone and play darts. A caller, bots, practice and stats. Camera scoring is in further development, coming soon.">
+<meta property="og:description" content="Pick up your phone and play darts. A caller, bots, practice and stats. Camera scoring is in beta testing.">
 <meta property="og:image" content="das-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="A darts scoring app with camera autoscoring for X01 games such as 501, played against friends and family on one phone. A phone camera watches the board, detects each dart and scores it, or players tap each dart or type the visit total; it handles busts, double-out, checkout suggestions, averages and 180s. Black broadcast-style design with a TV scoreboard bar at the bottom, like a Sky Sports darts graphic or an autoscorer such as Dartsmind.">
@@ -102,7 +102,7 @@ button:disabled{opacity:.3}
 #app .gsteps{margin:0;padding:0;list-style:none;counter-reset:g;display:grid;gap:12px}
 #app .gsteps li{counter-increment:g;display:grid;grid-template-columns:34px 1fr;gap:2px 10px}
 #app .gsteps li::before{content:counter(g);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--yellow,#ffd23f);color:#111;font-weight:900;display:grid;place-items:center}
-#app .gsteps b{font-size:15px}#app .gsteps span{color:#9aa3b2;font-size:14px;line-height:1.45}
+#app .gsteps b{font-size:15px}#app .gsteps span{color:#B9C3D6!important;font-size:14px;line-height:1.45}
 
 #app .lprice{margin:14px 0 0;color:#ffe9a3;font-size:15px}
 #app .acards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -4538,14 +4538,14 @@ const LART=(()=>{
 })();
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
-const HPFAQ=[['Is it really free?','Yes. The Free plan is always free, with no ads. Camera scoring will be included when it’s ready. Every new account also gets 30 days of Plus free during the beta. After that you stay on Free unless you choose Plus, which is not available to buy yet.'],['Where do I put my phone?','Anywhere you can reach it, for now. You tap in your darts by hand while camera scoring is in further development. When it arrives, the phone will go on a stand facing the board.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['When is camera scoring coming?','It’s in further development and coming soon. We’ve switched it off in the beta while we make it more accurate, and it will come back when it’s ready.'],['What if a dart bounces out?','Enter it as a miss (0). It counts as a dart thrown, so it cannot be retaken.'],['How do I score a game?','By hand, for now. Tap each dart on the number pad, or type your visit total. The app does the maths, the checkouts and your stats.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
+const HPFAQ=[['Is it really free?','Yes. The Free plan is always free, with no ads. Camera scoring will be included when it’s ready. Every new account also gets 30 days of Plus free during the beta. After that you stay on Free unless you choose Plus, which is not available to buy yet.'],['Where do I put my phone?','Anywhere you can reach it, for now. For camera scoring, put it on a stand facing the board, off to one side. To score by hand it can go anywhere.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['Does camera scoring work yet?','It is in beta testing. Choose New improved accuracy before a bot game, friendly or practice, and check every dart. You can always score yourself instead.'],['What if a dart bounces out?','Enter it as a miss (0). It counts as a dart thrown, so it cannot be retaken.'],['How do I score a game?','By hand, for now. Tap each dart on the number pad, or type your visit total. The app does the maths, the checkouts and your stats.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
 const HPUPD=[['26 December 2026','New improved accuracy (testing)',['Camera scoring is back to try in bot games, friendlies and practice. It is on to start with; choose Score yourself before a game if you would rather tap darts in.','Check every dart and tap a wrong score to change it. Tap the empty box if a dart is not picked up.','New Game shot screen for phones, and the next leg starts after five seconds in camera games.']],['25 December 2026','Camera scoring in further development',['Camera scoring is switched off in the beta while we make it more accurate. Coming soon.','Every game still works: tap in each dart or type your visit total.']],['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to ten, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
 const HPM={x01:'The classic. 501 or 301, double out, one to four players, with the maths and checkouts done for you.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',killer:'Claim a number, hit your own double to become a Killer, then take other players’ lives by hitting their doubles. The board shows you where to aim. Last one standing wins.',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
 
 /* ---------- email marketing (admin) ---------- */
 const MAILP={
-  open:{n:'You’re in (waitlist)',sub:'You’re in. Darts Auto Scoring is open',kick:'Your place is ready',head:'You’re in, {{name}}',body:'Thanks for waiting. Darts Auto Scoring is now open and your place is ready.\n\nPlay friends, bots or practice on your own. Tap in your darts and we do the maths, call your scores and keep your stats. Camera scoring is in further development and coming soon.\n\nPlaces are limited and go first come, first served, so jump in soon.',btn:'Open Darts Auto Scoring',url:'https://dasautoscoring.com/',aud:'waitlist_new'},
-  news:{n:'What’s new',sub:'What’s new in Darts Auto Scoring',kick:'What’s new',head:'New this week',body:'Hi {{name}},\n\nHere’s what we’ve been working on:\n\n• Highlight clips with a new broadcast style scoreboard\n• Camera scoring: in further development, coming soon\n• More game modes\n\nThanks for testing. Keep the feedback coming.',btn:'Open the app',url:'https://dasautoscoring.com/',aud:'players'},
+  open:{n:'You’re in (waitlist)',sub:'You’re in. Darts Auto Scoring is open',kick:'Your place is ready',head:'You’re in, {{name}}',body:'Thanks for waiting. Darts Auto Scoring is now open and your place is ready.\n\nPlay friends, bots or practice on your own. Tap in your darts and we do the maths, call your scores and keep your stats. Camera scoring is in beta testing.\n\nPlaces are limited and go first come, first served, so jump in soon.',btn:'Open Darts Auto Scoring',url:'https://dasautoscoring.com/',aud:'waitlist_new'},
+  news:{n:'What’s new',sub:'What’s new in Darts Auto Scoring',kick:'What’s new',head:'New this week',body:'Hi {{name}},\n\nHere’s what we’ve been working on:\n\n• Highlight clips with a new broadcast style scoreboard\n• Camera scoring, in beta testing\n• More game modes\n\nThanks for testing. Keep the feedback coming.',btn:'Open the app',url:'https://dasautoscoring.com/',aud:'players'},
   plus:{n:'Plus offer',sub:'A little something for you',kick:'For our players',head:'A thank you from D.A.S',body:'Hi {{name}},\n\nThanks for being one of our first players. Here is something to say thanks.\n\nWrite your offer here.',btn:'Claim it',url:'https://dasautoscoring.com/',aud:'players'}
 };
 function mailHtml(o){
@@ -4623,10 +4623,10 @@ function viewLanding(){
       <p>Tap in your darts and it does the maths, calls your scores and keeps your stats. Free to play, no ads.</p>
       <div class="hp-cta"><button class="hp-b1" data-a="goreg">${betaFull()?'JOIN THE WAITLIST':'SIGN UP FOR BETA'}</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div>
       <small class="hp-note">No app store needed. Add it to your home screen.</small>
-      ${CAM_BETA?'':'<small class="hp-note">Camera view pictured is in further development, coming soon.</small>'}
+      ${CAM_BETA?'':'<small class="hp-note">Camera scoring is in beta testing.</small>'}
       <div class="hp-phone"><img src="hp-score.jpg" alt="Scoring a game in Darts Auto Scoring" loading="eager"></div>
     </section>
-    <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>In development, coming soon</span></div><div>${ico('bot')}<b>6 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
+    <div class="hp-strip"><div>${ico('target')}<b>Camera scoring</b><span>In beta testing</span></div><div>${ico('bot')}<b>6 game modes</b><span>Plus 10 bot levels</span></div><div>${ico('stats')}<b>Free to play</b><span>No ads</span></div></div>
     ${st&&st.on?`<section class="hp-stats${st.acc_on&&st.accuracy!=null?' four':''}"><div><b>${nf(st.registered)}</b><span>Players registered</span></div><div><b><i class="live"></i>${nf(st.online)}</b><span>Online now</span></div><div><b>${nf(st.darts)}</b><span>Darts thrown</span></div>${st.acc_on&&st.accuracy!=null?`<div class="acc"><b>${st.accuracy}%</b><span>Scoring accuracy</span><em class="intest">In testing</em></div>`:''}</section>`:''}
     <section class="hp-sec" id="how">
       <div class="hp-eye">How it works</div><h2>Up and scoring in three steps</h2>
@@ -4640,12 +4640,12 @@ function viewLanding(){
     </section>
     <section class="hp-sec" id="features">
       <div class="hp-eye">Everything at your oche</div><h2>Built for the board in front of you</h2>
-      ${row('target','Camera scoring','Your phone watches the board and scores every dart. In further development, coming soon.')}
+      ${row('target','Camera scoring','Your phone watches the board and scores every dart. In beta testing.')}
       ${row('play','Quick manual scoring','Tap each dart or type the visit total. The maths is done for you.')}
       ${row('bot','Bots that throw like people','Ten levels, from pub league to world class.')}
       ${row('users','Friendly at one board','Two players, one board, one phone. Pass the oche.')}
       ${row('play','Practice','Solo 501 and checkout practice with every dart counted.')}
-      ${row('clips','Highlight reels','180s and big finishes cut into clips. Coming soon, with camera scoring.')}
+      ${row('clips','Highlight reels','180s and big finishes cut into clips when you play with camera scoring.')}
       ${row('stats','Match stats','Averages, checkouts, a heatmap and a scoring graph.')}
       ${row('link','Online, leagues & tournaments','Real players and monthly tournaments. Coming soon.')}
     </section>
@@ -4653,7 +4653,7 @@ function viewLanding(){
     <section class="hp-sec" id="plans">
       <div class="hp-eye">Plans</div><h2>Free to play. Plus when you want more</h2>
       <div class="hp-plans">
-        <div class="hp-plan"><h3>Free</h3><div class="hp-pr">£0 <small>forever</small></div><ul>${tick('Unlimited friendlies and practice')}${tick('Cricket, 121 and more')}${tick('Manual scoring and basic stats')}${tick('Caller voice and your last 7 recordings')}${tick('Camera scoring: in development, coming soon')}</ul></div>
+        <div class="hp-plan"><h3>Free</h3><div class="hp-pr">£0 <small>forever</small></div><ul>${tick('Unlimited friendlies and practice')}${tick('Cricket, 121 and more')}${tick('Manual scoring and basic stats')}${tick('Caller voice and your last 7 recordings')}${tick('Camera scoring (beta testing)')}</ul></div>
         <div class="hp-plan plus"><h3>Plus <em>Coming soon</em></h3>${priceBlock('div','hp-pr','hp-yr')}<ul>${tick('Unlimited solo, league and online games')}${tick('Keep 30 recordings, not 7')}${tick('Advanced stats and full history')}${tick('Bots up to level 10 and checkout practice')}${tick('Shanghai and more guided games')}${tick('Monthly tournaments with prizes')}</ul></div>
       </div>
       <p class="hp-fine">Free plan always. Plus is optional and not available yet.</p>
@@ -4681,7 +4681,7 @@ function viewContact(){
 }
 const ROADMAP=[
  ['live','Live now','Beta',['Manual scoring: tap each dart or type the visit total','Cricket, Around the Clock, 121, Bob’s 27 and Killer (2 to 10 players)','Play bots, practice, or friends at one board','Stats, achievements and friends']],
- ['test','Testing','In progress',['Online games against friends, with a challenge link','Camera scoring: in further development, coming soon','Highlight clips, which return with camera scoring']],
+ ['test','Testing','In progress',['Online games against friends, with a challenge link','Camera scoring for bot games, friendlies and practice','Highlight clips from camera games']],
  ['next','Coming next','Next',['Watch your opponent’s board and player camera online','A free tournament for everyone','Link a TV, extra phones and a player camera','Two-camera scoring: one phone each side of the board for extra accuracy','Alerts when a friend challenges you']],
  ['then','After testing','A few weeks on',['A free league of 12 players, with a prize','Up to 10 divisions, with promotion and relegation','Playing dates and times agreed in the app','A winners board for every league and tournament','Shanghai and guided games that show you where to aim']],
  ['later','Later','Further out',['Plus plan, with more recordings and advanced stats','Tournaments and leagues with entry fees and prizes','A monthly main tournament']],
@@ -4925,7 +4925,7 @@ function viewFriend(){
 }
 function viewSettings(){
   return `${topBar('Settings')}${homeNav()}<div class="setup home2">${soundBlock()}
-    <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every match</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">${CAM_BETA?'':'Highlight clips need camera scoring, which is in further development and coming soon. '}While the camera is on, 180s, ton-plus finishes and nine-darters are cut into their own clips automatically, but only when the camera read every dart correctly. Everything is saved to Recordings, ready to save to your camera roll or share.</p></div>
+    <div class="blk"><h3>Recording</h3><div class="seg"><button data-a="autorec" data-v="1" class="${autoRecOn()?'on':''}">Record every match</button><button data-a="autorec" data-v="0" class="${!autoRecOn()?'on':''}">Only when I tap Record</button></div><p class="note" style="margin-top:8px">${CAM_BETA?'':'Highlight clips need camera scoring. '}While the camera is on, 180s, ton-plus finishes and nine-darters are cut into their own clips automatically, but only when the camera read every dart correctly. Everything is saved to Recordings, ready to save to your camera roll or share.</p></div>
     <div class="blk"><h3>Beta</h3><p class="note">Tell us what works and what doesn’t. Everything goes straight to the team.</p><div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="feedback">Send feedback</button>${camOn()?'<button data-a="camsetup">Camera setup</button>':''}</div></div>
     <div class="blk"><h3>Camera</h3><p class="note">${camOn()?'Calibrate from the Camera tab during a match. Detection settings are under Debug on the same screen.':CAM_OFF_NOTE}</p><div class="row" style="margin-top:8px"><button data-a="nav" data-v="guide">Phone camera setup guide</button></div>
       <div class="row" style="margin-top:8px"><button data-a="calclear">Forget calibration</button></div></div>
@@ -5963,13 +5963,13 @@ function viewPGSetup(){
 
 function viewPlan(){
   const s=CLOUD.sub||{},pro=s.status==='active'||s.status==='lifetime'||plusGrant();
-  const F=[['Manual scoring',1,1],['Camera scoring (in further development)','Coming soon','Coming soon'],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Recordings kept','Last 7','Last 30'],['Advanced stats and match history',0,1],['Bot levels 6 to 10 and checkout practice',0,1],['Link a TV, phones or a player camera','Coming soon','Coming soon'],['League games',0,1],['Guided games (Shanghai and more)',0,1],['Killer, Cricket, 121 and more',1,1],['Online games','Limited','Unlimited'],['Tournament and league entries','Coins','Coins']];
+  const F=[['Manual scoring',1,1],['Camera scoring (beta testing)',1,1],['Friendlies at one board',1,1],['Bots and practice',1,1],['Basic stats',1,1],['Recordings kept','Last 7','Last 30'],['Advanced stats and match history',0,1],['Bot levels 6 to 10 and checkout practice',0,1],['Link a TV, phones or a player camera','Coming soon','Coming soon'],['League games',0,1],['Guided games (Shanghai and more)',0,1],['Killer, Cricket, 121 and more',1,1],['Online games','Limited','Unlimited'],['Tournament and league entries','Coins','Coins']];
   const cell=v=>v===1?'<span class="yes" aria-label="Included">✓</span>':v===0?'<span class="no" aria-label="Not included">–</span>':`<span class="txt">${v}</span>`;
   return `${topBar('Plans')}${homeNav()}<div class="setup home2 shell-page">
     ${S.planWhy?`<div class="amsg">${esc(S.planWhy)}</div>`:''}
     ${BETA?`<div class="betanote">${ico('stats')}<span><b>Everyone in beta is on the Free plan.</b> Plus is coming soon. Got a code? Enter it below to try Plus free.</span></div>`:''}
     <section class="lplans">
-      <div class="lplan ${!pro?'cur':''}"><h3>Free</h3><span class="pr">£0</span><p class="note" style="margin:0">Free forever.</p><ul><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Camera scoring (in further development, coming soon)</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul>${!pro?'<span class="curtag" style="justify-self:start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">Your plan</span>':''}</div>
+      <div class="lplan ${!pro?'cur':''}"><h3>Free</h3><span class="pr">£0</span><p class="note" style="margin:0">Free forever.</p><ul><li>Unlimited friendlies at one board</li><li>Unlimited practice</li><li>Manual scoring</li><li>Camera scoring (beta testing)</li><li>Basic stats</li><li>Online play (limited, coming soon)</li></ul>${!pro?'<span class="curtag" style="justify-self:start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700">Your plan</span>':''}</div>
       <div class="lplan plus smoke"><h3>Plus <span class="soonb">Coming soon</span></h3>${PRICE?`<span class="pr">${PRICE}<small style="font:500 14px var(--fu)"> a month</small></span>${PRICE_Y?`<p class="yr">or ${PRICE_Y} per year</p>`:''}`:''}<ul><li>Unlimited solo, league and online games</li><li>Keep 30 recordings (Free keeps 7)</li><li>Advanced stats and match history</li><li>Bots up to level 10 and checkout practice</li><li>Shanghai and more guided games, where the board shows you where to aim</li></ul>
         <hr class="glowline"><b>Tournaments</b><ul><li>Monthly competitive tournaments</li><li>Head-to-head against real players</li><li>Automatic results and leaderboards</li><li>Tournaments and leagues are entered with coins</li></ul>
         ${s.status==='lifetime'?'<b>Plus for life</b>':s.status==='active'?'<b>Your plan</b>':''}
@@ -6011,10 +6011,10 @@ function viewBeta(){
     </section>
     <div class="blk"><h3>Get set up in 5 minutes</h3><ol class="gsteps">
       ${st(1,'Add it to your home screen','iPhone: open the site in Safari, tap Share, then Add to Home Screen. Android: Chrome menu, then Install app.')}
-      ${st(2,'Mount your phone','Landscape, steady, off to one side so you never throw over it. A tripod or clamp holder is ideal.')}
+      ${st(2,'Mount your phone','Steady, off to one side so you never throw over it. A tripod or clamp holder is ideal.')}
       ${st(3,'Light the board','Even light with no glare. Avoid a bright window behind the board.')}
-      ${st(4,'Line up and play','Play, then Friendly or Play a bot, choose camera scoring and follow the line-up steps. Start with a bot game.')}
-      ${st(5,'Fix a wrong dart','If the camera misreads, tap Wrong dart? and pick the real score. That teaches us where to improve.')}
+      ${st(4,'Line up and play','Play, then Friendly or Play a bot, choose New improved accuracy and point the phone at the board. It lines itself up. Start with a bot game.')}
+      ${st(5,'Fix a wrong dart','If the camera misreads, tap that score and pick the real one. If a dart is not picked up, tap the empty box. That teaches us where to improve.')}
     </ol><div class="row"><button class="go" data-a="nav" data-v="guide">Full camera guide</button></div></div>
     <div class="blk"><h3>Help us get it right</h3><p class="note">You’re testing the real thing, so your feedback shapes it. It takes a minute and we read every one.</p>
       <div class="lrows acclinks">
@@ -6140,7 +6140,7 @@ function viewTour(){
 function viewGuide(){
   const step=(n,t,d)=>`<li><b>${t}</b><span>${d}</span></li>`;
   return `${topBar('Phone camera setup')}${homeNav()}<div class="setup home2">
-    ${CAM_BETA?'':'<div class="blk"><h3>Camera scoring: coming soon</h3><p class="note">It’s in further development, so there’s nothing to set up yet. This is how it will work when it’s ready. For now, tap in your darts by hand.</p></div>'}
+    ${CAM_BETA?'':'<div class="blk"><h3>Camera scoring: beta testing</h3><p class="note">Choose New improved accuracy before a bot game, friendly or practice. The board lines itself up, then just throw. Check every dart.</p></div>'}
     <div class="blk"><h3>Where to put the phone</h3>${GUIDE_SVG}<p class="note">Seen from above. Off to the side means you never throw over the phone, and it sees each dart side-on, so the tip is easy to find.</p></div>
     <div class="blk"><h3>Setup in 5 minutes</h3><ol class="gsteps">
       ${step(1,'Mount it steady','A tripod or a clamp phone holder, in landscape or portrait. It must not move once it’s calibrated. If it gets nudged a little, the app re-aligns itself.')}
@@ -6925,7 +6925,7 @@ function viewRecs(){
       <div class="cm">${c.kind==='hl'?`<span class="hltag">${esc((c.title||'').split(' · ')[0])}</span>`:''}<b>${esc(c.kind==='hl'?(c.title||'').split(' · ').slice(1).join(' · ')||c.title:c.title)}</b><small>${new Date(c.id).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${c.secs?` · ${c.secs>=60?Math.floor(c.secs/60)+' min ':''}${c.secs%60} s`:''} · ${(c.size/1048576).toFixed(1)} MB</small></div>
       <div class="row"><button class="ok" data-a="cliproll" data-v="${c.id}">${share(c)?'Save to camera roll':'Save to device'}</button>${share(c)?`<button data-a="clipsh" data-v="${c.id}">Share</button>`:''}<button data-a="clipcp" data-v="${c.id}">Copy caption</button><button data-a="clipdel" data-v="${c.id}">Delete</button></div></div>`;
   const hl=CLIPS.list.filter(c=>c.kind==='hl'),full=CLIPS.list.filter(c=>c.kind==='full'),other=CLIPS.list.filter(c=>c.kind!=='hl'&&c.kind!=='full');
-  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?(CAM_BETA?'Nothing yet. Turn the camera on in a match. Every 180, ton-plus finish and nine-darter the camera reads accurately gets its own clip here.':'Nothing yet. Highlight clips of your 180s and big finishes come with camera scoring, which is in further development and coming soon.'):'Loading…'}</p>${CLIPS.loaded?'<div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="play">Play a game</button></div>':''}</div>`:
+  const body=CLIPS.err?`<div class="blk"><p class="note">${CLIPS.err}</p></div>`:!CLIPS.list.length?`<div class="blk"><p class="note">${CLIPS.loaded?(CAM_BETA?'Nothing yet. Turn the camera on in a match. Every 180, ton-plus finish and nine-darter the camera reads accurately gets its own clip here.':'Nothing yet. Highlight clips of your 180s and big finishes come when you play with camera scoring.'):'Loading…'}</p>${CLIPS.loaded?'<div class="row" style="margin-top:8px"><button class="go" data-a="nav" data-v="play">Play a game</button></div>':''}</div>`:
     `${hl.length?`<h2 class="sec">Highlights</h2><div class="clips">${hl.map(item).join('')}</div>`:''}
      ${full.length?`<h2 class="sec">Full matches</h2><div class="clips">${full.map(item).join('')}</div>`:''}
      ${other.length?`<h2 class="sec">Your clips</h2><div class="clips">${other.map(item).join('')}</div>`:''}`;
