@@ -102,7 +102,7 @@ button:disabled{opacity:.3}
 #app .gsteps{margin:0;padding:0;list-style:none;counter-reset:g;display:grid;gap:12px}
 #app .gsteps li{counter-increment:g;display:grid;grid-template-columns:34px 1fr;gap:2px 10px}
 #app .gsteps li::before{content:counter(g);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--yellow,#ffd23f);color:#111;font-weight:900;display:grid;place-items:center}
-#app .gsteps b{font-size:15px}#app .gsteps span{color:#B9C3D6!important;font-size:14px;line-height:1.45}
+#app .gsteps b{font-size:15px}#app .gsteps span{color:inherit!important;opacity:.82;font-size:14px;line-height:1.45}
 
 #app .lprice{margin:14px 0 0;color:#ffe9a3;font-size:15px}
 #app .acards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
@@ -2201,6 +2201,22 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .dm .pd{display:grid;place-items:center;min-height:54px;padding:0;border:0;border-radius:10px;background:none;color:#fff}
 .dm .pd svg{width:72px;height:18px}
 .dm .dmhand{justify-self:center;margin:6px auto;min-height:40px;padding:0 16px;border-radius:12px;background:transparent;border:1px solid rgba(124,182,255,.5);color:#cfe0f7;font:700 14px var(--fu)}
+.getapp{display:grid;justify-items:center;gap:12px;text-align:center;padding:24px 16px;width:min(440px,calc(100% - 24px));margin:14px auto 110px;border-radius:22px;background:linear-gradient(180deg,#10264A,#070B14)}
+html body:not([data-page=game]) #app .getwrap,html body:not([data-page=game]) #app .getwrap img{filter:none!important}
+.getapp img{width:88px;height:88px;border-radius:20px;box-shadow:0 10px 30px rgba(30,123,255,.45)}
+html body.pol #app .getapp h2{margin:0;font:800 30px var(--fu);color:#fff!important;-webkit-text-fill-color:#fff!important}
+.getapp p{margin:0;color:#B9C3D6;font-size:15px;line-height:1.45}
+.getapp ol{list-style:none;margin:4px 0;padding:0;display:grid;gap:8px;width:100%;text-align:left}
+.getapp li{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.07);border-radius:14px;padding:12px;color:#fff;font-size:15px}
+.getapp li i{flex:none;width:30px;height:30px;border-radius:50%;background:#1E7BFF;display:grid;place-items:center;font:800 15px var(--fu);font-style:normal}
+.getapp li .ic{width:18px;height:18px;vertical-align:-3px}
+.getapp .go{width:100%;min-height:56px;font-size:19px}
+.getapp .gaok{color:#2fd27a;font-weight:700}
+html body.pol #app .getapp .gaskip{margin-top:6px;min-height:44px;background:none!important;border:0!important;box-shadow:none!important;color:#8FB9FF!important;-webkit-text-fill-color:#8FB9FF!important;text-decoration:underline;font:600 14px var(--fu)}
+html body.pol #app .getapp p,html body.pol #app .getapp p b{color:#C9D4EA!important;-webkit-text-fill-color:#C9D4EA!important}
+html body.pol #app .getapp li,html body.pol #app .getapp li span,html body.pol #app .getapp li b,html body.pol #app .getapp li i{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body.pol #app .getapp p.gaok,html body.pol #app .getapp p.gaok b{color:#2fd27a!important;-webkit-text-fill-color:#2fd27a!important}
+html body.pol #app .getapp .go{color:#fff!important;-webkit-text-fill-color:#fff!important}
 .dm .pd.tap{border:1px dashed rgba(255,255,255,.35)}.dm .pd.tap small{font:700 11px var(--fu);color:#9fb3cc}
 .dm .pd.hit{background:linear-gradient(180deg,#3D95FF,#1E7BFF 55%,#0B5FD8);box-shadow:0 6px 18px rgba(30,123,255,.35)}
 .dm .pd.hit.m0{background:#3a4458;box-shadow:none}
@@ -4652,7 +4668,7 @@ function viewLanding(){
       <span class="hp-pill">${betaFull()?'● Beta full · waitlist open':'● Beta now open'}</span>
       <h1>Your phone<br>is the <em>scorer</em></h1>
       <p>Tap in your darts and it does the maths, calls your scores and keeps your stats. Free to play, no ads.</p>
-      <div class="hp-cta"><button class="hp-b1" data-a="goreg">${betaFull()?'JOIN THE WAITLIST':'SIGN UP FOR BETA'}</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button></div>
+      <div class="hp-cta"><button class="hp-b1" data-a="goreg">${betaFull()?'JOIN THE WAITLIST':'SIGN UP FOR BETA'}</button><button class="hp-b2" data-a="nav" data-v="account">LOG IN</button>${onPhone()&&!standalone()?'<button class="hp-b2 hp-get" data-a="nav" data-v="getapp">GET THE APP</button>':''}</div>
       <small class="hp-note">No app store needed. Add it to your home screen.</small>
       ${CAM_BETA?'':'<small class="hp-note">Camera scoring is in beta testing.</small>'}
       <div class="hp-phone"><img src="hp-score.jpg" alt="Scoring a game in Darts Auto Scoring" loading="eager"></div>
@@ -8475,7 +8491,30 @@ const scoreSeg=sc=>camOn()?`<div class="seg"><button data-a="scoring" data-v="ca
 /* on unless the player has chosen to score themselves: camera games are what we learn from */
 const newCam=()=>{if(S.cfg.newcam==null)S.cfg.newcam=store.get('darts-newcam')!==0;return S.cfg.newcam;};
 const newSeg=()=>CAM_BETA?'':(newCam(),`<div class="seg"><button data-a="newcam" data-v="0" class="${S.cfg.newcam?'':'on'}">Score yourself</button><button data-a="newcam" data-v="1" class="${S.cfg.newcam?'on':''}">New improved accuracy</button></div>${S.cfg.newcam?'<p class="note fmtl">Camera scoring, still in testing. Check every dart and tap a wrong score to change it. If a dart is not picked up, tap the empty box. It sends us pictures of your board to help us improve it.</p>':''}`);
+/* camera games on a phone play best from the installed app, so a browser is offered it first. It is never forced:
+   "Play in the browser" carries straight on, and is remembered for a day */
+const onPhone=()=>IOS||/Android/i.test(navigator.userAgent);
+const wantsApp=()=>onPhone()&&!standalone()&&!(Date.now()-(store.get('darts-browserok')||0)<864e5);
 function betaGo(go){
+  if(wantsApp()){S.pendingGo=go;S.screen='getapp';return;}
+  playNow(go);
+}
+function viewGetApp(){
+  const inApp=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok/i.test(navigator.userAgent),other=IOS?'Safari':'Chrome';
+  const share='<svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+  const step=(n,t)=>`<li><i>${n}</i><span>${t}</span></li>`;
+  const how=standalone()?'<p class="gaok">You’re using the app already.</p>'
+    :INSTALL.done?'<p class="gaok">Installed. Open <b>Darts Auto Scoring</b> from your home screen.</p>'
+    :inApp?`<p>You’re inside another app, which can’t install ours. Copy the link and paste it into <b>${other}</b>.</p><button class="go" data-a="copylink">Copy link</button>`
+    :INSTALL.ev?'<button class="go" data-a="install">Install app</button><p>One tap. No app store needed.</p>'
+    :IOS?`<ol>${step(1,`Tap <b>Share</b> ${share} in Safari (it may be under <b>⋯</b>)`)}${step(2,'Choose <b>Add to Home Screen</b>')}${step(3,'Tap <b>Add</b>, then open the app from your home screen')}</ol><p>You’ll log in once more the first time.</p>`
+    :onPhone()?`<ol>${step(1,'Tap the <b>⋮ menu</b> at the top right of Chrome')}${step(2,'Tap <b>Install app</b> or <b>Add to Home screen</b>')}${step(3,'Open it from your home screen')}</ol>`
+    :'<p>On your phone, go to <b>dasautoscoring.com</b> and add it to your home screen.</p>';
+  return `${topBar('Get the app')}<div class="getwrap"><div class="getapp">
+    <img src="icon-192.png" alt=""><h2>Get the app</h2><p>Full screen, one tap from your home screen, and free.</p>${how}
+    ${S.pendingGo?'<button class="gaskip" data-a="getskip">Play in the browser instead</button>':''}</div></div>`;
+}
+function playNow(go){
   S.betaNext=true;try{adminCamGo(go);}finally{S.betaNext=false;S.adminPending=false;}
 }
 /* a saved game, link or old screen can still ask for the camera: put it back to scoring by hand */
@@ -8495,9 +8534,10 @@ function render(){
 }
 function renderInner(){
   if(S.screen==='game'&&S.legs.length)recordMatch();
-  const V={atest:viewAdminTest,accres:viewAccRes,vtest:viewVTest,tour:viewTour,beta:viewBeta,roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
+  if(S.screen!=='getapp')S.pendingGo=null;
+  const V={getapp:viewGetApp,atest:viewAdminTest,accres:viewAccRes,vtest:viewVTest,tour:viewTour,beta:viewBeta,roadmap:viewRoadmap,ach:viewAch,camsetup:viewCamSetup,feedback:viewFeedback,profile:viewProfile,play:viewPlay,admin:viewAdmin,plan:viewPlan,pgsetup:viewPGSetup,legal:viewLegal,contact:viewContact,updates:viewUpdates,online:viewOnline,onlinewait:viewOnlineWait,guide:viewGuide,landing:viewLanding,home:viewHome,solo:viewSolo,friend:viewFriend,settings:viewSettings,recs:viewRecs,setup:viewSetup,stats:viewStats,league:viewLeague,account:viewAccount,rr:viewRR,link:viewLink,viewer:viewViewer,boardcam:viewBoardCam,playercam:viewPlayerCam};
   if(['viewer','boardcam','playercam'].includes(S.screen)&&!LINK.role)S.screen='home';
-  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates','roadmap'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
+  if(isGuest()&&!['landing','account','link','viewer','boardcam','playercam','guide','legal','contact','updates','roadmap','getapp'].includes(S.screen)){S.afterLogin=S.screen;S.screen='landing';}
   if(S.screen==='admin'&&!CLOUD.isAdmin)S.screen='home';
   if(!isGuest()&&S.screen==='landing')S.screen=S.afterLogin||'home';
   const keep={},fid=document.activeElement&&document.activeElement.id,sel=fid?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
@@ -8506,7 +8546,7 @@ function renderInner(){
   const scrTop=S._lastScreen!==S.screen;S._lastScreen=S.screen;
   app.innerHTML=(V[S.screen]||viewGame)();
   if(scrTop)try{window.scrollTo(0,0);}catch(e){}
-  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['atest','accres','landing','account','plan','guide','legal','contact','updates','roadmap'].includes(S.screen));document.body.dataset.page=S.screen;
+  document.body.toggleAttribute('data-shell',SHELL);document.body.classList.toggle('pol',SHELL||['getapp','atest','accres','landing','account','plan','guide','legal','contact','updates','roadmap'].includes(S.screen));document.body.dataset.page=S.screen;
   Object.entries(keep).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&(!el.value||el.tagName==='SELECT')){el.value=v;if(id==='actry'){const pv=document.getElementById('actryprev');if(pv)pv.innerHTML=ctryPrev(v);}}});
   if(fid){const el=document.getElementById(fid);if(el&&el!==document.activeElement&&el.tagName==='INPUT'){el.focus();try{if(sel&&sel[0]!=null)el.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
   const slot=document.getElementById('camslot');
@@ -8575,6 +8615,8 @@ app.addEventListener('click',e=>{
   if(S.screen==='game'&&S.legs.length&&isBot(curP())&&['dart','bull','key','q','enter','cmiss','confirm','fix','mult'].includes(a))return;
   S.err=false;
   switch(a){
+    case 'getskip':{const go=S.pendingGo;store.set('darts-browserok',Date.now());S.pendingGo=null;if(go)playNow(go);else S.screen='play';break;}
+    case 'copylink':(navigator.clipboard?navigator.clipboard.writeText(SITE_URL):Promise.reject()).then(()=>toast('Link copied'),()=>toast('Type dasautoscoring.com into your browser',6000));return;
     case 'addp':S.cfg.friends.push('Player '+(S.cfg.friends.length+1));break;
     case 'rmp':S.cfg.friends.splice(+b.dataset.i,1);break;
     case 'start':S.cfg.start=+v;break;
@@ -8885,8 +8927,8 @@ document.addEventListener('keydown',e=>{
 });
 /* installable app */
 const INSTALL={ev:null};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e;if(S&&S.screen==='setup')render();});
-addEventListener('appinstalled',()=>{INSTALL.ev=null;store.set('darts-install-logged',1);appEvent('install');if(S)render();});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e;if(S&&(S.screen==='setup'||S.screen==='getapp'))render();});
+addEventListener('appinstalled',()=>{INSTALL.ev=null;INSTALL.done=true;store.set('darts-install-logged',1);appEvent('install');if(S)render();});
 if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 let wasWide=null;
 let wasLand=null;
