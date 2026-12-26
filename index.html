@@ -3760,6 +3760,20 @@ function unscoredSend(filled){
   try{if(quickTest())logCal('report',`Testing: ${filled} dart(s) not scored, filled as Miss at take-out`,null,{unscored:{ver:AI_VER,trail:trailAges(),filled,seen:CV.rej||[],minPx:CV.rpx?Math.round(Math.max(8,CV.set.minPx*(CV.rpx/100)**2)):null}},CV.rejPic||null);}catch(e){}
   CV.rej=[];CV.rejPic=null;
 }
+/* a phone in someone's hand, or swinging on its mount, makes "darts" out of nothing: after the picture has moved three times
+   in 15 seconds nothing is scored until it has been still for 4, then the board is lined up again */
+function phoneMoved(){
+  if(!window.DAS_TEST)return;
+  const t=Date.now();CV.moves=(CV.moves||[]).filter(x=>t-x<15000);
+  if(!CV.moves.length||t-CV.moves[CV.moves.length-1]>600)CV.moves.push(t);
+  if(CV.moves.length>=3||CV.shaky){if(!CV.shaky){CV.shaky={at:t};trail('phone keeps moving: scoring paused');}CV.shaky.last=t;}
+}
+function shakyTick(){
+  if(!CV.shaky||!inView())return;
+  if(Date.now()-CV.shaky.last<4000){setStatus('Keep the phone still','warn');return;}
+  CV.shaky=null;CV.moves=[];CV.ref=null;CV.vd=[];CV.hdPrev=null;trail('phone still again');idleStatus();
+  if(!S.cur.length&&!S.await&&!S.calOnce&&luReady())lineUp();
+}
 function settled(g){
   CV.hdPrev=CV.hdSnap;CV.hdPrevAt=CV.hdAt||0;
   try{settled0(g);}finally{try{hdTake();}catch(e){}}
@@ -3771,16 +3785,18 @@ function settled0(g){
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   if(!paused&&c>=minPx&&!S.freeClear&&inView()){
-    const kn=knocked();if(kn){trail('board moved in the picture',c);CV.ref=g;CV.vd=[];reLine(kn);return;}
+    const kn=knocked();if(kn){phoneMoved();trail('board moved in the picture',c);CV.ref=g;CV.vd=[];reLine(kn);return;}
     let q=null;try{q=nudgeCheck(g);}catch(e){logErr('nudge',e);}
     if(q){
       CV.nudge={at:Date.now(),moved:+q.moved.toFixed(2),was:c,left:q.c};if(q.c<minPx)CV.nudges=(CV.nudges||0)+1;
       if(q.c<minPx)trail('taken for a phone nudge',c);
+      if(q.moved>=2.5)phoneMoved();
       D=q.D;c=q.c;
       const s=CV.s;CV.cal={pts:q.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();CV.calSnap=null;
       if(q.moved>=.6){CV.hdPrev=null;CV.vd=[];}   /* these belong to the old position: don't compare with them */
     }
   }
+  if(CV.shaky&&!paused){CV.ref=g;CV.vd=[];setStatus('Keep the phone still','warn');return;}
   /* free practice: after a visit, ignore the picture until the darts (and hand) are off the board again */
   if(S.freeClear&&S.g){
     let clear=!CV.empty||Date.now()-S.freeClear>10000;
@@ -4248,13 +4264,14 @@ function luTick(){
   /* knocked too far to follow: line up again on its own once the darts are out */
   if(!S.calOnce&&CV.needCal&&inView()&&luReady()&&!S.cur.length&&!S.await)lineUp();
   if(!S.calOnce&&!LU&&inView()&&!S.cur.length&&!S.await&&!S.freeClear&&luReady()&&CV.still>=3&&Date.now()-(CV.spotAt||0)>900){
-    CV.spotAt=Date.now();CV.offN=bigMove()?(CV.offN||0)+1:0;if(CV.offN>=2){CV.offN=0;lineUp();}}
+    CV.spotAt=Date.now();CV.offN=bigMove()?(CV.offN||0)+1:0;if(CV.offN>=2){CV.offN=0;phoneMoved();lineUp();}}
   if(S.calOnce&&luReady()){
     if(!LU||LU.state==='done'){LU={state:'search',msg:'Finding your board',t:Date.now()};requestAnimationFrame(luAnim);}
     try{if(LU.state==='search')luSearch();
       else if(LU.state==='load'){const p=(performance.now()-LU.t0)/luLoad();if(p>=(LU.checks+1)*.45)luCheck();if(LU.state==='load'&&LU.checks>=2&&p>=1)luDone();}
     }catch(e){logErr('lineup',e);}
   }
+  shakyTick();
   camNote();
 }
 (function luLoop(){setTimeout(()=>{try{luTick();}catch(e){}luLoop();},LU&&(LU.state==='load'||LU.quick)?110:S&&inView()&&Date.now()-(CV.shakeAt||0)<1200?130:260);})();
@@ -4278,6 +4295,7 @@ function camNote(){
   if(inView()&&S.mode==='cam'&&CV.src&&!S.walk&&!S.calib){
     if(S.calOnce&&LU){t=LU.msg;warn=LU.warn;zoom=!!(CV.zoomCap&&LU.state==='search'&&/zoom/i.test(t)&&!/^Zooming/.test(t));hand=LU.state==='search'&&Date.now()-LU.t>25000;
       any=S.calOnce===1&&LU.state==='search'&&!CV.anyway&&!!CV.luFail&&Date.now()-CV.luFail>LU_ANYWAY&&!(LU.at&&LU.at.cut);}
+    else if(!S.calOnce&&CV.shaky){t='Keep the phone still';warn=true;}
     else if(!S.calOnce&&CV.alignWarn){t='Can’t see the whole board. Check nothing is in the way';warn=true;}
   }
   if(!t&&!hand){if(el)el.remove();return;}
