@@ -3056,7 +3056,7 @@ function dartLogFlush(){
   try{
     const q=store.get('darts-dlog')||[];if(!q.length)return;
     store.set('darts-dlog',[]);
-    logCal('fusion','Dart log: '+q.length+' darts',null,{acc:window.ACC_TAG||null,dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:tipPull(),view:viewInfo()});
+    logCal('fusion','Dart log: '+q.length+' darts',null,{ver:AI_VER,acc:window.ACC_TAG||null,dl:q,w:CV.src?CV.src.w:null,hd:hdActive()?1:0,pull:tipPull(),view:viewInfo()});
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')dartLogFlush();});
@@ -3067,7 +3067,8 @@ function commit(total,n,bust,checkout,darts){
   if(!isBot(p))dartLog(darts);
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;
-  if(checkout&&S.g.adminTest&&!S.g.acc){try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();store.set('darts-acc501',(store.get('darts-acc501')||[]).concat([{t:Date.now(),leg:S.legs.length,...a}]).slice(-30));toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
+  if(checkout&&S.g.adminTest&&!S.g.acc){try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{ver:AI_VER,...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();/* one row per match: its count already covers the earlier legs */
+    store.set('darts-acc501',(store.get('darts-acc501')||[]).filter(x=>x.id!==S.matchId).concat([{id:S.matchId,ver:AI_VER,t:Date.now(),leg:S.legs.length,...a}]).slice(-100));toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
   if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
@@ -4462,10 +4463,10 @@ function accCount(d){
 function accFinish(){
   try{
     if(!S.g||!S.g.acc||S.g.acc.fin)return;S.g.acc.fin=1;S.g.acc.done=1;
-    const rows=accRowsNow(),st=accStats(rows),A=S.g.acc,ses={t:Date.now(),pos:A.pos,tgt:A.tgt,rows:rows.slice(0,150),n:st.n,fixed:st.fixed};
+    const rows=accRowsNow(),st=accStats(rows),A=S.g.acc,ses={ver:AI_VER,t:Date.now(),pos:A.pos,tgt:A.tgt,rows:rows.slice(0,150),n:st.n,fixed:st.fixed};
     const all=store.get('darts-acc')||[];all.push(ses);store.set('darts-acc',all.slice(-60));
     dartLogFlush();
-    logCal('fusion','Accuracy session: '+accLabel(A.pos)+', '+A.tgt+', '+st.n+' darts, '+st.fixed+' fixed ('+st.right+'% right)',null,{accs:{pos:A.pos,tgt:A.tgt,n:st.n,fixed:st.fixed,right:st.right,mx:+st.mx.toFixed(1),my:+st.my.toFixed(1),spread:+st.spread.toFixed(1),corr:+st.corr.toFixed(1),zoom:CV.zoom||1,view:viewInfo(),miss:st.miss,thuds:IMP.total,thudLog:IMP.log.slice(-60),rows,pull:tipPull(),hd:hdActive()?1:0}});
+    logCal('fusion','Accuracy session: '+accLabel(A.pos)+', '+A.tgt+', '+st.n+' darts, '+st.fixed+' fixed ('+st.right+'% right)',null,{accs:{ver:AI_VER,pos:A.pos,tgt:A.tgt,n:st.n,fixed:st.fixed,right:st.right,mx:+st.mx.toFixed(1),my:+st.my.toFixed(1),spread:+st.spread.toFixed(1),corr:+st.corr.toFixed(1),zoom:CV.zoom||1,view:viewInfo(),miss:st.miss,thuds:IMP.total,thudLog:IMP.log.slice(-60),rows,pull:tipPull(),hd:hdActive()?1:0}});
     window.ACC_TAG=null;S.accShow=ses;S.screen='accres';render();
   }catch(e){logErr('accfinish',e);}
 }
@@ -4482,11 +4483,12 @@ function accHeat(rows,tgt){
 }
 function viewAdminTest(){
   if(!CLOUD.isAdmin)return `${topBar('Home')}<div class="setup home2 shell-page"><p class="note">This is for admins only.</p></div>`;
-  const pos=S.atPos||'below',tgt=S.atTgt||'T20',all=store.get('darts-acc')||[];
+  const pos=S.atPos||'below',tgt=S.atTgt||'T20',all=(store.get('darts-acc')||[]).filter(x=>x.ver===AI_VER);
   const chips=(list,cur,act)=>`<div class="seg" style="flex-wrap:wrap;gap:6px;margin:6px 0">${list.map(([k,l])=>`<button data-a="${act}" data-v="${k}" class="${cur===k?'on':''}">${l}</button>`).join('')}</div>`;
   const cell={};all.forEach(x=>{const c=cell[x.pos+'|'+x.tgt]||(cell[x.pos+'|'+x.tgt]={n:0,fx:0});c.n+=x.n;c.fx+=x.fixed;});
   const tab=all.length?`<div style="overflow-x:auto"><table class="acctab"><tr><th></th>${ACC_TGT.map(t=>`<th>${t[0]}</th>`).join('')}</tr>${ACC_POS.filter(p=>p[0]!=='other').map(([k])=>`<tr><td><b>${accShort(k)}</b></td>${ACC_TGT.map(t=>{const c=cell[k+'|'+t[0]];if(!c)return '<td class="acc0">–</td>';const r=Math.round(100*(c.n-c.fx)/c.n);return `<td class="${c.n>=99?(r>=92?'acc1':'acc2'):'acc3'}"><b>${r}%</b><small>${c.n}</small></td>`;}).join('')}</tr>`).join('')}</table></div><p class="note">Each cell: % read right and darts thrown. Green is 99+ darts and 92%+. Amber is 99+ darts but under 92%. Grey is not done yet.</p>`:'<p class="note">No sessions yet on this phone.</p>';
-  const tab5=S.atTab||'play',g=(store.get('darts-acc501')||[]).slice(-8).reverse();
+  const tab5=S.atTab||'play',mine=(store.get('darts-acc501')||[]).filter(x=>x.ver===AI_VER),g=mine.slice(-8).reverse();
+  const tn=mine.reduce((t,x)=>t+x.n,0),tr=mine.reduce((t,x)=>t+x.right,0),tp=tn?Math.floor(tr/tn*100):null;
   const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' '+new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   const nav=`<div class="seg attabs" role="group" aria-label="Admin testing sections">${[['play','Play 501'],['session','99 darts'],['results','Results']].map(([k,l])=>`<button data-a="attab" data-v="${k}" class="${tab5===k?'on':''}">${l}</button>`).join('')}</div>`;
   const body=tab5==='session'?`<section class="blk"><div class="bhead"><h3>Accuracy session</h3></div>
@@ -4494,7 +4496,9 @@ function viewAdminTest(){
       <b>Where is the camera?</b><div class="atgrid">${chips(ACC_POS.map(([k])=>[k,k==='other'?'Other':accShort(k)]),pos,'accpos')}</div>
       <b>What are you aiming at?</b>${chips(ACC_TGT.map(a=>[a[0],a[0]]),tgt,'acctgt')}
       <button class="go" data-a="accstart" style="margin-top:12px;width:100%">Start · ${esc(accLabel(pos))} · ${esc(tgt)}</button></section>`
-    :tab5==='results'?`<section class="blk"><div class="bhead"><h3>501 accuracy</h3><small class="dim">This phone</small></div>
+    :tab5==='results'?`<section class="blk"><div class="bhead"><h3>${AI_VER} · 501 accuracy</h3><small class="dim">This phone</small></div>
+      <div class="atres"><span>Goal: ${AI_GOAL}% over ${AI_DARTS} darts</span><b>${tp==null?'–':tp+'%'}</b><small>${tn}/${AI_DARTS} darts</small></div>
+      ${tn>=AI_DARTS&&tr/tn*100>=AI_GOAL?'<p class="note"><b>Goal reached. Ready to start on AI.V2.</b></p>':''}
       ${g.length?g.map(x=>`<div class="atres"><span>${esc(day(x.t))} · Leg ${x.leg}</span><b>${x.pct}%</b><small>${x.right}/${x.n}${x.miss?` · ${x.miss} miss`:''}</small></div>`).join(''):'<p class="note">Check out a leg in the 501 and its score shows here.</p>'}</section>
       <section class="blk"><div class="bhead"><h3>99-dart coverage</h3><small class="dim">Camera position by target</small></div>${tab}</section>`
     :`<button class="go atstart" data-a="admintest">Start camera 501 v a bot</button>
@@ -6164,7 +6168,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
@@ -7746,6 +7750,9 @@ function scoreCards(){
       ${r?`<div class="sco${on?'':' off'}">${r}</div>`:''}
     </div>`;}).join('')}</div>`;
 }
+/* the scoring method being measured. Every saved dart and score carries it, and the Results tab only counts the
+   current one, so a new version starts from zero without throwing the old data away. Move on when it reaches the goal. */
+const AI_VER='AI.V1',AI_GOAL=90,AI_DARTS=300;
 /* camera accuracy over a real 501, so the darts being judged land all over the board. Counted from the match itself:
    a dart you changed or deleted was wrong; darts filled in as Miss at take-out (bounce-outs, or not seen) are shown apart. */
 function acc501(){
