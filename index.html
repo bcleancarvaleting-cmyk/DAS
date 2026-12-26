@@ -3311,22 +3311,46 @@ function tickInner(){
   if(!CV.mask){if(S.mode==='cam')setStatus('Calibrate the board to start','warn');return;}
   if(CV.heldBack&&!camPaused()){CV.heldBack=0;CV.still=0;CV.fired=0;}
   const g=grab();
-  if(!CV.ref||!CV.prev){CV.ref=g;CV.prev=g;CV.still=0;return;}
+  if(!CV.ref||!CV.prev){CV.ref=g;CV.prev=g;CV.still=0;CV.quickG=null;return;}
   const T=CV.set.T,m=CV.mask;let mot=0;
   const op=offset(g,CV.prev,m);
   for(let i=0;i<g.length;i++)if(m[i]&&Math.abs(g[i]-CV.prev[i]-op)>T)mot++;
   CV.prev=g;
   if(mot>Math.max(40,CV.maskCount*.004))CV.shakeAt=Date.now();   /* the picture moved (wobbly stand, a touch on the screen, a hand): re-fit the rings once it is still again */
   if(mot<=Math.max(3,CV.maskCount*.0012)){CV.still++;if(CV.still===1)CV.stillT0=Date.now();}
-  else{CV.still=0;CV.fired=0;if(!camPaused())setStatus('Movement…','move');}
+  else{
+    /* something big moved before the careful read was due: most likely the next dart. Read the one that had just landed from the picture taken when it did */
+    if(CV.quickG&&!CV.fired&&mot>Math.max(40,CV.maskCount*.004)){try{quickRead(CV.quickG);}catch(e){logErr('quickread',e);}CV.quickG=null;}
+    CV.still=0;CV.fired=0;if(!camPaused())setStatus('Movement…','move');}
   /* careful reading: a dart's shaft and flights keep shaking for a moment after it lands, so while waiting for darts, hold off until the picture has been still for 1.4 s */
   if(carefulOn()&&S.mode==='cam'&&!S.await&&!S.freeClear&&!csTest()&&!camPaused()){
-    if(CV.still===CV.set.settle){try{earlyProbe(g);}catch(e){}}
-    if(CV.still>=CV.set.settle&&!CV.fired&&Date.now()-CV.stillT0>=CARE_MS){CV.fired=1;settled(g);}
+    if(CV.still===CV.set.settle){try{earlyProbe(g);}catch(e){}CV.quickG=g;}
+    if(CV.still>=CV.set.settle&&!CV.fired&&Date.now()-CV.stillT0>=CARE_MS){CV.fired=1;CV.quickG=null;settled(g);}
   }else if(CV.still===CV.set.settle){CV.fired=1;settled(g);}
 }
 const carefulOn=()=>{const v=store.get('darts-careful');return v?v==='1':true;};
 const CARE_MS=1400;
+/* FAST THROWERS: the careful read needs 1.4 s of stillness, and darts thrown in quick rhythm never give it that, so all three used to
+   be seen together and counted as one. This reads a dart from its first still picture when the next one arrives first. */
+function quickRead(g){
+  if(!(window.DAS_TEST&&S.g&&S.g.adminTest&&!S.g.pg&&!S.g.acc&&CV.ref&&CV.mask))return;
+  if(camPaused()||S.await||S.freeClear||S.cur.length>=3||S.q||S.fix!=null)return;
+  /* only a change the size of a dart: a hand or someone walking in is left for the careful read */
+  const {c}=diffMap(g,CV.ref,CV.mask,CV.set.T),minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
+  if(c<minPx||c>CV.maskCount*CV.set.maxFrac)return;
+  const ref=CV.ref,empty=CV.empty,n=S.cur.length;
+  CV.hdPrev=null;CV.hdSnap=null;   /* the full-size picture may already hold the next dart, so skip the sharper re-read */
+  CV.quick=1;try{settled0(g);}finally{CV.quick=0;}
+  if(S.cur.length===n){CV.ref=ref;CV.empty=empty;}   /* nothing scored: leave it for the careful read to judge */
+}
+/* a quickly read dart can still be shaking: a change that sits almost entirely where it already is, is that dart, not another */
+function sameDartShaking(D){
+  const V=(CV.vd||[]).filter(v=>v.quick);if(!V.length)return false;
+  const W=CV.PW,H=CV.PH,r=3;let all=0,on=0;
+  for(let i=0;i<D.length;i++){if(!D[i])continue;all++;const x=i%W,y=i/W|0;
+    if(V.some(v=>{for(let yy=Math.max(0,y-r);yy<=Math.min(H-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(W-1,x+r);xx++)if(v.blob[yy*W+xx])return true;return false;}))on++;}
+  return all>0&&on>all*.85;
+}
 /* where the tip looks to be at the first still moment (for comparing with the careful read); nothing is scored from it */
 function earlyProbe(g){
   CV.early=null;
@@ -3696,6 +3720,7 @@ function settled0(g){
   }
   if(!S.cur.length)CV.vd=[];
   if(!paused&&CV.vd&&CV.vd.length&&bounceCheck(g,D,c)){CV.ref=g;return;}
+  if(!paused&&S.cur.length&&sameDartShaking(D)){CV.ref=g;idleStatus();return;}
   if(paused){
     /* a correction sheet, question or menu is open part way through a visit: a dart can land behind it. Keep the picture from before,
        and look again when it closes (it used to become the new starting picture, so that dart was never scored) */
@@ -3729,7 +3754,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{window.DAS_TEST?sndHit(sc):sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{quick:CV.quick||0,d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
