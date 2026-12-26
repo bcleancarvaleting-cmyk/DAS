@@ -2186,6 +2186,7 @@ html[data-theme=dark] body:not([data-page=game]) #app>.vtpage{filter:none;color:
 .dm .pds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:8px;border-bottom:1px dashed rgba(255,255,255,.3)}
 .dm .pd{display:grid;place-items:center;min-height:54px;padding:0;border:0;border-radius:10px;background:none;color:#fff}
 .dm .pd svg{width:72px;height:18px}
+.dm .pd.tap{border:1px dashed rgba(255,255,255,.35)}.dm .pd.tap small{font:700 11px var(--fu);color:#9fb3cc}
 .dm .pd.hit{background:linear-gradient(180deg,#3D95FF,#1E7BFF 55%,#0B5FD8);box-shadow:0 6px 18px rgba(30,123,255,.35)}
 .dm .pd.hit.m0{background:#3a4458;box-shadow:none}
 .dm .pd b{font:italic 800 30px/1 var(--fd)}
@@ -3594,6 +3595,24 @@ function unscored(why,info){
   try{if(!quickTest()||S.cur.length>=3||S.freeClear||camPaused())return;
     const k=CV.cal&&CV.src.w/CV.cal.w;
     CV.rej=(CV.rej||[]).concat([{why,...info}]).slice(-8);CV.rejPic=calSnap(CV.src.el,k?CV.cal.pts.map(([x,y])=>[x*k,y*k]):null,null);}catch(e){}
+}
+/* just the board, out to the edge of the surround, big enough to make out a dart in the black */
+function boardShot(){
+  try{if(!CV.Hbi||!CV.src)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let a=0;a<360;a+=15){const q=applyH(CV.Hbi,235*Math.sin(a*Math.PI/180),235*Math.cos(a*Math.PI/180));x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
+    const side=Math.max(x1-x0,y1-y0),n=Math.min(640,Math.round(side)),c=document.createElement('canvas');c.width=c.height=n;
+    c.getContext('2d').drawImage(CV.src.el,(x0+x1-side)/2,(y0+y1-side)/2,side,side,0,0,n,n);
+    let u=c.toDataURL('image/jpeg',.7);if(u.length>112000)u=c.toDataURL('image/jpeg',.45);return u;}catch(e){return null;}
+}
+/* the player says there is a dart on the board that the camera did not score: it goes in as a Miss, counts against
+   the camera's accuracy, and is saved with a picture and whatever was skipped */
+function tapMiss(){
+  if(!quickTest()||S.cur.length>=3||S.await||isBot(curP())||leg().winner!=null)return;
+  try{logCal('report','Testing: player marked a dart the camera did not score',null,{unscored:{ver:AI_VER,tapped:1,dart:S.cur.length+1,seen:CV.rej||[],view:viewInfo(),zoom:CV.zoom||1}},boardShot());}catch(e){logErr('tapmiss',e);}
+  CV.rej=[];CV.rejPic=null;
+  const n=S.cur.length;addDart(0,0);
+  if(S.cur.length>n)Object.assign(S.cur[n],{cam:1,unseen:1,fx:1});
+  CV.ref=null;   /* what is on the board now, this dart included, is the new starting picture */
 }
 /* called at take-out, when darts had to be filled in as Miss */
 function unscoredSend(filled){
@@ -8084,7 +8103,7 @@ function proGame(top,stage,olbar,tabs){
   /* after a take-out with a bounce-out or miss, the visit stays in the boxes for a moment so the Miss is seen */
   const held=!S.cur.length&&S.held&&Date.now()<S.held.until?S.held.darts:null;
   const slot=k=>{const d=(held||S.cur)[k];
-    if(!d)return `<div class="pd empty">${DART_ICO}</div>`;
+    if(!d)return !held&&!bot&&k===S.cur.length?`<button class="pd empty tap" data-a="tapmiss" aria-label="Dart ${k+1} not scored? Tap to mark it as a miss">${DART_ICO}<small>Missed? Tap</small></button>`:`<div class="pd empty">${DART_ICO}</div>`;
     const t=d.m===0?'Miss':esc(label(d));
     return d.bot||held?`<div class="pd hit m${d.m}"><b>${t}</b></div>`:`<button class="pd hit m${d.m}${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${t}. Tap to change"><b>${t}</b></button>`;};
   return `<div class="gphone laytop dm">${olbar}
@@ -8717,6 +8736,7 @@ app.addEventListener('click',e=>{
     case 'clipsh':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.share({files:[vidFile(c.blob,c.name)],title:'Darts Auto Scoring',text:c.title+' 🎯'}).catch(()=>{});return;}
     case 'clipcp':{const c=CLIPS.list.find(x=>x.id===+v);if(c)navigator.clipboard?.writeText(c.title+' 🎯').then(()=>{b.textContent='Copied';},()=>{});return;}
     case 'confirm':if(LINK.role==='boardcam'){linkSendReliable('takeout',{});S.cur=[];CV.ref=null;break;}confirmVisit();CV.ref=null;break;
+    case 'tapmiss':tapMiss();break;
     case 'prevp':if(S.cur.length){toast('Finish this visit first, or tap a score to change it');return;}S.lastFix=S.lastFix||{};reopenLast();break;
     case 'nextp':if(isBot(curP()))break;if(!S.cur.length)S.cur=[0,1,2].map(()=>({s:0,m:0,v:0}));confirmVisit();CV.ref=null;break;
     case 'cmiss':if(LINK.role==='boardcam'){linkSendReliable('dart',{s:0,m:0});break;}if(!S.await)addDart(0,0);break;
