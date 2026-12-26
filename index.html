@@ -2482,6 +2482,25 @@ function tipReach(A,B,N,x,y,ux,uy,ppm,T){
   }
   const mm=Math.hypot(last[0]-x,last[1]-y)/ppm;return mm>=2.5?{x:last[0],y:last[1],mm}:null;
 }
+/* THE POINT, NEVER THE FLIGHT: flights stick out towards the camera, so on the picture the point is always at the other end. Start in the middle of the
+   dart and follow it that way (ux, uy) to where it stops. on(x, y): has the picture changed here? Returns that far end, or null. */
+function pointEnd(on,cx,cy,ux,uy,ppm){
+  const a0=Math.atan2(uy,ux),all=[];
+  for(let a=a0-.3;a<=a0+.3+1e-9;a+=.01){const c=Math.cos(a),s=Math.sin(a);let n=0,gap=0,last=0;
+    for(let t=0;t<=130*ppm;t+=1){const x=cx+c*t,y=cy+s*t;if(on(x,y)||on(x-s,y+c)||on(x+s,y-c)||on(x-2*s,y+2*c)||on(x+2*s,y-2*c)){n++;gap=0;last=t;}else if(++gap>6*ppm)break;}
+    if(n)all.push({n,x:cx+c*last,y:cy+s*last});}
+  if(!all.length)return null;
+  /* several directions can run the whole dart: take the middle of where they end */
+  const top=Math.max(...all.map(q=>q.n)),good=all.filter(q=>q.n>=top-1);
+  return{x:good.reduce((t,q)=>t+q.x,0)/good.length,y:good.reduce((t,q)=>t+q.y,0)/good.length};
+}
+/* how wide the changed shape is over its last 20 mm, coming back from the end (x, y) against (ux, uy): a point and barrel are thin, a flight is not */
+function endWidth(on,x,y,ux,uy,ppm){
+  let w=0;for(let t=2*ppm;t<=20*ppm;t+=2*ppm){const cx=x-ux*t,cy=y-uy*t;let n=1;
+    for(const d of[1,-1]){let gap=0,far=0;for(let o=1;o<=22*ppm;o++){if(on(cx-uy*o*d,cy+ux*o*d)){far=o;gap=0;}else if(++gap>1.5*ppm)break;}n+=far;}
+    w=Math.max(w,n);}
+  return w/ppm;
+}
 /* Pick the tip from the candidate cues. */
 function chooseTip(c,f,mergeR){
   /* the dart's own shape (thick flight, thin point) and the thin-end test agree, but the geometry guess points at the other end: it is picking the flight. Trust the shape. */
@@ -3556,13 +3575,26 @@ const zcSeg=d=>d&&d.zc&&d.cam&&!d.unseen?{s:d.zc[5],m:d.zc[6]}:null;
 const zcDiffers=d=>{const z=zcSeg(d);return !!z&&!d.fx&&(z.s!==d.s||z.m!==d.m);};
 
 /* run tipReach on the full-size picture around the tip just found (camera beta games) */
-function reachTip(det){
+function reachTip(det,D,pref){
   try{
-    if(!window.DAS_TEST||!CV.hdPrev||!CV.rpx||Date.now()-(CV.hdPrevAt||0)>180000)return;
+    if(!window.DAS_TEST||!CV.rpx)return;
+    /* the flight side, when the camera is off to an angle: go from the middle of the dart to the other end */
+    const v=pref&&viewInfo();
+    if(!v||!(v.tilt>=20))pref=null;   /* close to straight on there is no telling which side the flight is */
+    if(pref&&det.centre){
+      const PW=CV.PW,H=CV.PH,ppm=CV.rpx/170,on=(x,y)=>{const i=(y|0)*PW+(x|0);return x>=0&&x<PW&&y>=0&&y<H&&!!D[i];};
+      const e=pointEnd(on,det.centre[0],det.centre[1],-pref[0],-pref[1],ppm);
+      const thin=e&&endWidth(on,e.x,e.y,-pref[0],-pref[1],ppm)<=13;   /* wider than that is a flight: leave it */
+      if(thin&&-((e.x-det.px)*pref[0]+(e.y-det.py)*pref[1])>5*ppm){det.fw=+(Math.hypot(e.x-det.px,e.y-det.py)/ppm).toFixed(1);det.px=e.x;det.py=e.y;det.alt=null;}
+      /* and a tip already at that end is never swapped for the flight end later */
+      if(det.alt&&(det.alt[0]-det.px)*pref[0]+(det.alt[1]-det.py)*pref[1]>0)det.alt=null;
+    }
+    if(!CV.hdPrev||Date.now()-(CV.hdPrevAt||0)>180000)return;
     const w=CV.src.w,h=CV.src.h,s=CV.s;if(CV.hdPrev.width!==w||CV.hdPrev.height!==h)return;
     const PW=CV.PW,near=25*CV.rpx/170;let mx=0,my=0,n=0;
     for(const p of det.comp){const x=p%PW+.5,y=(p/PW|0)+.5;if(Math.hypot(x-det.px,y-det.py)<=near){mx+=x;my+=y;n++;}}
-    if(!n)return;let ux=det.px-mx/n,uy=det.py-my/n;const l=Math.hypot(ux,uy);if(l<1.5)return;ux/=l;uy/=l;
+    let ux,uy;if(n){ux=det.px-mx/n;uy=det.py-my/n;}if(!n||Math.hypot(ux,uy)<1.5){if(!pref)return;ux=-pref[0];uy=-pref[1];}const l=Math.hypot(ux,uy);ux/=l;uy/=l;
+    if(pref&&ux*pref[0]+uy*pref[1]>.2){ux=-pref[0];uy=-pref[1];}   /* never follow the dart back towards the flight */
     const ppm=CV.rpx/170/s,N=Math.min(2*Math.round(24*ppm),w,h),tx=det.px/s,ty=det.py/s;
     const sh=CV.dShift||[0,0],ox=Math.round(sh[0]/s),oy=Math.round(sh[1]/s);
     const x0=Math.max(0,Math.min(w-N,Math.round(tx-N/2))),y0=Math.max(0,Math.min(h-N,Math.round(ty-N/2)));
@@ -3807,7 +3839,7 @@ function settled0(g){
     /* only thin lines changed, the signature of the picture shifting a hair: re-check the alignment (twice in a minute) */
     if(findTip.lastThin){const t=Date.now();CV.thinHits=(CV.thinHits||[]).filter(x=>t-x<60000).concat([t]);if(CV.thinHits.length>=2&&t-(CV.thinFix||0)>20000){CV.thinFix=t;CV.thinHits=[];try{checkMoved(g,true);}catch(e){logErr('thin',e);}}findTip.lastThin=null;}
     unscored('no dart shape found',{px:c});idleStatus();return;}
-  reachTip(det);
+  reachTip(det,D,pref);
   /* wobbly stand: measure how far the picture has drifted from the calibrated pose and take it off this dart's position */
   {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
@@ -3825,7 +3857,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{window.DAS_TEST?sndHit(sc):sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;d.tr=det.tr||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{quick:CV.quick||0,d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;d.tr=det.tr||null;d.fw=det.fw||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{quick:CV.quick||0,d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -6653,7 +6685,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,tr:old.tr||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,tr:old.tr||null,fw:old.fw||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
