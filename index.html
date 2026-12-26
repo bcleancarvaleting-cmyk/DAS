@@ -2231,10 +2231,17 @@ html body.pol #app .getapp .go{color:#fff!important;-webkit-text-fill-color:#fff
 .dm .dmb b{display:block;font:italic 800 84px/.95 var(--fd)}
 .dm .dmb span{font:italic 700 20px var(--fd);letter-spacing:.08em;text-transform:uppercase}
 .dm .dma small{display:block;font:700 11px var(--fu);color:#9fb3cc;text-transform:uppercase}.dm .dma b{font:italic 800 26px var(--fd)}
+.dm .pd.co{border:1px dashed rgba(255,255,255,.55)}.dm .pd.co b{color:#fff;font-size:28px}.dm .pd.tap.co b{font-size:24px}
+.dm .pd.hit.made{background:linear-gradient(180deg,#3ddc84,#1fbf68 55%,#12a055);box-shadow:0 6px 18px rgba(47,210,122,.4)}
+.card.gs .coh button.on{color:#2fd27a}
+.dm .pd.hit.opp{background:rgba(170,45,62,.55);box-shadow:none}
+.dm .dmb span i{font-style:normal;color:#9fb3cc}
+.card.gs .coh{display:flex;justify-content:center;align-items:center;gap:8px;margin:14px 0}.card.gs .coh button{font:900 italic 48px/1 var(--fn);color:#fff;background:none;border:0;padding:6px}.card.gs .coh span{font:900 36px var(--fn);color:#7f8da3}
+.card.gs .cod{font:900 italic 30px/1.2 var(--fn);color:#2fd27a;text-align:center}
 .dm .dmco{margin-top:4px;text-align:center;color:#ffd24a;font-weight:800;font-size:17px}
 .dm .dmp{display:flex;gap:2px;margin:0 8px;border-radius:12px;overflow:hidden}
-.dm .dmp div{position:relative;flex:1;padding:4px;background:#0d1c36;color:#9fb3cc;text-align:center}
-.dm .dmp div.on{background:#0B4FB8;color:#fff}
+.dm .dmp div{position:relative;flex:1;padding:4px;background:rgba(150,38,56,.3);color:#e58f9a;text-align:center}
+.dm .dmp div.on{background:rgba(170,45,62,.6);color:#ffd9de}
 .dm .dmp b{display:block;font:italic 800 30px/1 var(--fd)}
 .dm .dmp span{font:italic 700 13px var(--fd);text-transform:uppercase;letter-spacing:.08em}
 .dm .dmp i{position:absolute;right:8px;top:6px;font:800 12px var(--fu);font-style:normal}
@@ -2481,6 +2488,25 @@ function tipReach(A,B,N,x,y,ux,uy,ppm,T){
     else{px=cx;py=cy;gap+=step;if(gap>3*ppm)break;}
   }
   const mm=Math.hypot(last[0]-x,last[1]-y)/ppm;return mm>=2.5?{x:last[0],y:last[1],mm}:null;
+}
+/* THE POINT, NEVER THE FLIGHT: flights stick out towards the camera, so on the picture the point is always at the other end. Start in the middle of the
+   dart and follow it that way (ux, uy) to where it stops. on(x, y): has the picture changed here? Returns that far end, or null. */
+function pointEnd(on,cx,cy,ux,uy,ppm){
+  const a0=Math.atan2(uy,ux),all=[];
+  for(let a=a0-.3;a<=a0+.3+1e-9;a+=.01){const c=Math.cos(a),s=Math.sin(a);let n=0,gap=0,last=0;
+    for(let t=0;t<=130*ppm;t+=1){const x=cx+c*t,y=cy+s*t;if(on(x,y)||on(x-s,y+c)||on(x+s,y-c)||on(x-2*s,y+2*c)||on(x+2*s,y-2*c)){n++;gap=0;last=t;}else if(++gap>6*ppm)break;}
+    if(n)all.push({n,x:cx+c*last,y:cy+s*last});}
+  if(!all.length)return null;
+  /* several directions can run the whole dart: take the middle of where they end */
+  const top=Math.max(...all.map(q=>q.n)),good=all.filter(q=>q.n>=top-1);
+  return{x:good.reduce((t,q)=>t+q.x,0)/good.length,y:good.reduce((t,q)=>t+q.y,0)/good.length};
+}
+/* how wide the changed shape is over its last 20 mm, coming back from the end (x, y) against (ux, uy): a point and barrel are thin, a flight is not */
+function endWidth(on,x,y,ux,uy,ppm){
+  let w=0;for(let t=2*ppm;t<=20*ppm;t+=2*ppm){const cx=x-ux*t,cy=y-uy*t;let n=1;
+    for(const d of[1,-1]){let gap=0,far=0;for(let o=1;o<=22*ppm;o++){if(on(cx-uy*o*d,cy+ux*o*d)){far=o;gap=0;}else if(++gap>1.5*ppm)break;}n+=far;}
+    w=Math.max(w,n);}
+  return w/ppm;
 }
 /* Pick the tip from the candidate cues. */
 function chooseTip(c,f,mergeR){
@@ -3217,7 +3243,7 @@ function undo(){
     if(!isBot(v.p))break;
   }
 }
-function nextLeg(){CV.legFit=1;S.q=null;S.qGo=false;const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({starter:(leg().starter+1)%np(),visits:[],winner:null,set:done?k+1:k,start:S.g.training==='checkout'?randFinish():undefined});CV.ref=null;say(`${spoken(S.g.names[leg().starter])} to throw first. Game on!`);}
+function nextLeg(){if(quickTest())CV.recal=1;CV.legFit=1;S.q=null;S.qGo=false;const k=curSet(),done=S.g.sets&&setWinner(k)>=0;S.legs.push({starter:(leg().starter+1)%np(),visits:[],winner:null,set:done?k+1:k,start:S.g.training==='checkout'?randFinish():undefined});CV.ref=null;say(`${spoken(S.g.names[leg().starter])} to throw first. Game on!`);}
 
 /* ---------- camera autoscorer ---------- */
 const CV={
@@ -3556,13 +3582,26 @@ const zcSeg=d=>d&&d.zc&&d.cam&&!d.unseen?{s:d.zc[5],m:d.zc[6]}:null;
 const zcDiffers=d=>{const z=zcSeg(d);return !!z&&!d.fx&&(z.s!==d.s||z.m!==d.m);};
 
 /* run tipReach on the full-size picture around the tip just found (camera beta games) */
-function reachTip(det){
+function reachTip(det,D,pref){
   try{
-    if(!window.DAS_TEST||!CV.hdPrev||!CV.rpx||Date.now()-(CV.hdPrevAt||0)>180000)return;
+    if(!window.DAS_TEST||!CV.rpx)return;
+    /* the flight side, when the camera is off to an angle: go from the middle of the dart to the other end */
+    const v=pref&&viewInfo();
+    if(!v||!(v.tilt>=20))pref=null;   /* close to straight on there is no telling which side the flight is */
+    if(pref&&det.centre){
+      const PW=CV.PW,H=CV.PH,ppm=CV.rpx/170,on=(x,y)=>{const i=(y|0)*PW+(x|0);return x>=0&&x<PW&&y>=0&&y<H&&!!D[i];};
+      const e=pointEnd(on,det.centre[0],det.centre[1],-pref[0],-pref[1],ppm);
+      const thin=e&&endWidth(on,e.x,e.y,-pref[0],-pref[1],ppm)<=13;   /* wider than that is a flight: leave it */
+      if(thin&&-((e.x-det.px)*pref[0]+(e.y-det.py)*pref[1])>5*ppm){det.fw=+(Math.hypot(e.x-det.px,e.y-det.py)/ppm).toFixed(1);det.px=e.x;det.py=e.y;det.alt=null;}
+      /* and a tip already at that end is never swapped for the flight end later */
+      if(det.alt&&(det.alt[0]-det.px)*pref[0]+(det.alt[1]-det.py)*pref[1]>0)det.alt=null;
+    }
+    if(!CV.hdPrev||Date.now()-(CV.hdPrevAt||0)>180000)return;
     const w=CV.src.w,h=CV.src.h,s=CV.s;if(CV.hdPrev.width!==w||CV.hdPrev.height!==h)return;
     const PW=CV.PW,near=25*CV.rpx/170;let mx=0,my=0,n=0;
     for(const p of det.comp){const x=p%PW+.5,y=(p/PW|0)+.5;if(Math.hypot(x-det.px,y-det.py)<=near){mx+=x;my+=y;n++;}}
-    if(!n)return;let ux=det.px-mx/n,uy=det.py-my/n;const l=Math.hypot(ux,uy);if(l<1.5)return;ux/=l;uy/=l;
+    let ux,uy;if(n){ux=det.px-mx/n;uy=det.py-my/n;}if(!n||Math.hypot(ux,uy)<1.5){if(!pref)return;ux=-pref[0];uy=-pref[1];}const l=Math.hypot(ux,uy);ux/=l;uy/=l;
+    if(pref&&ux*pref[0]+uy*pref[1]>.2){ux=-pref[0];uy=-pref[1];}   /* never follow the dart back towards the flight */
     const ppm=CV.rpx/170/s,N=Math.min(2*Math.round(24*ppm),w,h),tx=det.px/s,ty=det.py/s;
     const sh=CV.dShift||[0,0],ox=Math.round(sh[0]/s),oy=Math.round(sh[1]/s);
     const x0=Math.max(0,Math.min(w-N,Math.round(tx-N/2))),y0=Math.max(0,Math.min(h-N,Math.round(ty-N/2)));
@@ -3728,6 +3767,20 @@ function unscoredSend(filled){
   try{if(quickTest())logCal('report',`Testing: ${filled} dart(s) not scored, filled as Miss at take-out`,null,{unscored:{ver:AI_VER,trail:trailAges(),filled,seen:CV.rej||[],minPx:CV.rpx?Math.round(Math.max(8,CV.set.minPx*(CV.rpx/100)**2)):null}},CV.rejPic||null);}catch(e){}
   CV.rej=[];CV.rejPic=null;
 }
+/* a phone in someone's hand, or swinging on its mount, makes "darts" out of nothing: after the picture has moved three times
+   in 15 seconds nothing is scored until it has been still for 4, then the board is lined up again */
+function phoneMoved(){
+  if(!window.DAS_TEST)return;
+  const t=Date.now();CV.moves=(CV.moves||[]).filter(x=>t-x<15000);
+  if(!CV.moves.length||t-CV.moves[CV.moves.length-1]>600)CV.moves.push(t);
+  if(CV.moves.length>=3||CV.shaky){if(!CV.shaky){CV.shaky={at:t};trail('phone keeps moving: scoring paused');}CV.shaky.last=t;}
+}
+function shakyTick(){
+  if(!CV.shaky||!inView())return;
+  if(Date.now()-CV.shaky.last<4000){setStatus('Keep the phone still','warn');return;}
+  CV.shaky=null;CV.moves=[];CV.ref=null;CV.vd=[];CV.hdPrev=null;trail('phone still again');idleStatus();
+  if(!S.cur.length&&!S.await&&!S.calOnce&&luReady())lineUp();
+}
 function settled(g){
   CV.hdPrev=CV.hdSnap;CV.hdPrevAt=CV.hdAt||0;
   try{settled0(g);}finally{try{hdTake();}catch(e){}}
@@ -3739,16 +3792,18 @@ function settled0(g){
   const paused=camPaused();
   const minPx=Math.max(8,CV.set.minPx*(CV.rpx/100)**2);
   if(!paused&&c>=minPx&&!S.freeClear&&inView()){
-    const kn=knocked();if(kn){trail('board moved in the picture',c);CV.ref=g;CV.vd=[];reLine(kn);return;}
+    const kn=knocked();if(kn){phoneMoved();trail('board moved in the picture',c);CV.ref=g;CV.vd=[];reLine(kn);return;}
     let q=null;try{q=nudgeCheck(g);}catch(e){logErr('nudge',e);}
     if(q){
       CV.nudge={at:Date.now(),moved:+q.moved.toFixed(2),was:c,left:q.c};if(q.c<minPx)CV.nudges=(CV.nudges||0)+1;
       if(q.c<minPx)trail('taken for a phone nudge',c);
+      if(q.moved>=2.5)phoneMoved();
       D=q.D;c=q.c;
       const s=CV.s;CV.cal={pts:q.pts.map(([x,y])=>[x/s,y/s]),w:CV.src.w,h:CV.src.h};store.set(calKey(CV.src.w,CV.src.h),CV.cal);buildMask();CV.calSnap=null;
       if(q.moved>=.6){CV.hdPrev=null;CV.vd=[];}   /* these belong to the old position: don't compare with them */
     }
   }
+  if(CV.shaky&&!paused){CV.ref=g;CV.vd=[];setStatus('Keep the phone still','warn');return;}
   /* free practice: after a visit, ignore the picture until the darts (and hand) are off the board again */
   if(S.freeClear&&S.g){
     let clear=!CV.empty||Date.now()-S.freeClear>10000;
@@ -3807,7 +3862,7 @@ function settled0(g){
     /* only thin lines changed, the signature of the picture shifting a hair: re-check the alignment (twice in a minute) */
     if(findTip.lastThin){const t=Date.now();CV.thinHits=(CV.thinHits||[]).filter(x=>t-x<60000).concat([t]);if(CV.thinHits.length>=2&&t-(CV.thinFix||0)>20000){CV.thinFix=t;CV.thinHits=[];try{checkMoved(g,true);}catch(e){logErr('thin',e);}}findTip.lastThin=null;}
     unscored('no dart shape found',{px:c});idleStatus();return;}
-  reachTip(det);
+  reachTip(det,D,pref);
   /* wobbly stand: measure how far the picture has drifted from the calibrated pose and take it off this dart's position */
   {const dr=driftNow(g);if(dr){det.px-=dr[0];det.py-=dr[1];det.drift=dr;}}
   det.vx=det.px/CV.s;det.vy=det.py/CV.s;
@@ -3825,7 +3880,7 @@ function settled0(g){
   if(LINK.role==='boardcam'){const nd={...sc,cam:1,bx:det.bx,by:det.by};linkSendReliable('dart',{s:sc.s,m:sc.m,bx:det.bx,by:det.by});S.cur=S.cur.concat([nd]);CV.vd=(CV.vd||[]).concat([{d:nd,i:S.cur.length-1,pre,blob,bn}]);showFlash(label(sc),sc.m);render();return;}
   addDart(sc.s,sc.m);try{window.DAS_TEST?sndHit(sc):sndThunk();}catch(e){}
   const d=S.cur[S.cur.length-1];
-  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;d.tr=det.tr||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{quick:CV.quick||0,d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
+  if(d){d.cam=1;d.bx=det.bx;d.by=det.by;d.hds=det.hds||null;d.tr=det.tr||null;d.fw=det.fw||null;try{const mm=CV.rpx?170/CV.rpx:null,c=det.cand||{},ds=(p,q)=>p&&q?Math.hypot(p[0]-q[0],p[1]-q[1])*mm:null,r1=v=>v==null?null:+v.toFixed(1);if(mm)d.ft=[r1(det.len*mm),r1(det.area*mm*mm),det.feat&&det.feat.far!=null?r1(det.feat.far*mm):null,r1(ds(c.A,c.B)),r1(ds(c.A,c.C)),r1(ds(c.B,c.C)),det.alt?r1(Math.hypot(det.alt[0]-det.px,det.alt[1]-det.py)*mm):null];}catch(e){}if(det.cb){d.cbx=det.cb[0];d.cby=det.cb[1];d.hd=det.hd==null?0:det.hd;}try{if(det.alt&&CV.Hib){const qa=applyH(CV.Hib,det.alt[0]/CV.s,det.alt[1]/CV.s);d.abx=qa[0];d.aby=qa[1];}}catch(e){}d.sid=saveSample(sc,det);zcShadow(d);markClose(d,det);try{earlyNote(det);}catch(e){}CV.vd=(CV.vd||[]).concat([{quick:CV.quick||0,d,i:S.cur.length-1,pre,blob,bn,sid:d.sid}]);}
   showFlash(label(sc),sc.m);
   render();qNext();
 }
@@ -4216,13 +4271,16 @@ function luTick(){
   /* knocked too far to follow: line up again on its own once the darts are out */
   if(!S.calOnce&&CV.needCal&&inView()&&luReady()&&!S.cur.length&&!S.await)lineUp();
   if(!S.calOnce&&!LU&&inView()&&!S.cur.length&&!S.await&&!S.freeClear&&luReady()&&CV.still>=3&&Date.now()-(CV.spotAt||0)>900){
-    CV.spotAt=Date.now();CV.offN=bigMove()?(CV.offN||0)+1:0;if(CV.offN>=2){CV.offN=0;lineUp();}}
+    CV.spotAt=Date.now();CV.offN=bigMove()?(CV.offN||0)+1:0;if(CV.offN>=2){CV.offN=0;phoneMoved();lineUp();}}
   if(S.calOnce&&luReady()){
     if(!LU||LU.state==='done'){LU={state:'search',msg:'Finding your board',t:Date.now()};requestAnimationFrame(luAnim);}
     try{if(LU.state==='search')luSearch();
       else if(LU.state==='load'){const p=(performance.now()-LU.t0)/luLoad();if(p>=(LU.checks+1)*.45)luCheck();if(LU.state==='load'&&LU.checks>=2&&p>=1)luDone();}
     }catch(e){logErr('lineup',e);}
   }
+  /* a new leg after a checkout: line the board up afresh when it is our turn to throw */
+  if(CV.recal&&!S.calOnce&&inView()&&luReady()&&!S.cur.length&&!S.await&&!S.walk){CV.recal=0;lineUp();}
+  shakyTick();
   camNote();
 }
 (function luLoop(){setTimeout(()=>{try{luTick();}catch(e){}luLoop();},LU&&(LU.state==='load'||LU.quick)?110:S&&inView()&&Date.now()-(CV.shakeAt||0)<1200?130:260);})();
@@ -4246,6 +4304,7 @@ function camNote(){
   if(inView()&&S.mode==='cam'&&CV.src&&!S.walk&&!S.calib){
     if(S.calOnce&&LU){t=LU.msg;warn=LU.warn;zoom=!!(CV.zoomCap&&LU.state==='search'&&/zoom/i.test(t)&&!/^Zooming/.test(t));hand=LU.state==='search'&&Date.now()-LU.t>25000;
       any=S.calOnce===1&&LU.state==='search'&&!CV.anyway&&!!CV.luFail&&Date.now()-CV.luFail>LU_ANYWAY&&!(LU.at&&LU.at.cut);}
+    else if(!S.calOnce&&CV.shaky){t='Keep the phone still';warn=true;}
     else if(!S.calOnce&&CV.alignWarn){t='Can’t see the whole board. Check nothing is in the way';warn=true;}
   }
   if(!t&&!hand){if(el)el.remove();return;}
@@ -6653,7 +6712,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,tr:old.tr||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,tr:old.tr||null,fw:old.fw||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
@@ -8267,15 +8326,32 @@ function acc501(){
 /* Admin testing layout for real games: header with previous / next player, a full-width board, one card with the
    three darts and the score, then a tab per player */
 const DART_ICO='<svg viewBox="0 0 64 16" aria-hidden="true"><path d="M2 8l13-1.6v3.2z" fill="#D7E2F2"/><rect x="14" y="5.6" width="18" height="4.8" rx="2" fill="#8A96A8"/><path d="M32 8h15" stroke="#D7E2F2" stroke-width="2" fill="none"/><path d="M45 8l7-7h10l-5 7 5 7H52z" fill="#1E7BFF"/></svg>';
+/* the winning darts are in: show them and ask for the checkout to be confirmed (pulling the darts out still confirms it too) */
+function coHit(k){
+  const p=curP(),d=S.cur[k];if(!d||!S.g.dbl||isBot(p))return false;
+  const left=remOf(p)-S.cur.slice(0,k).reduce((a,x)=>a+x.v,0),r=left<=170?bestFor(left,3-k,favOf(p)):null;
+  return !!r&&label(r.darts[0])===label(d);
+}
+function coAsk(){
+  if(!quickTest()||S.screen!=='game'||!S.await||isBot(curP())||leg().winner!=null||!S.cur.length)return'';
+  const e=evalDarts(S.cur,remOf(curP()));if(!e||e.type!=='checkout')return'';
+  return `<div class="ov gsov"><div class="card gs"><small>Checkout ${e.total}</small><div class="coh">${S.cur.slice(0,e.n).map((d,k)=>`<button class="${coHit(k)?'on':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${esc(label(d))}. Tap to change">${esc(label(d))}</button>`).join('<span>-</span>')}</div>
+    <p class="note">Wrong? Tap a dart to change it.</p><button class="go" data-a="confirm">Confirm checkout</button></div></div>`;
+}
 function proGame(top,stage,olbar,tabs){
-  const p=curP(),ns=S.g.names,bot=isBot(p),rem=remOf(p),sum=curSum(),st=stats(p),r=!bot&&routeFor(p);
-  const nm=i=>esc(isBot(i)?plainName(ns[i]):ns[i]);
+  const p=curP(),ns=S.g.names,bot=isBot(p),sum=curSum();
+  /* "our" score is the big white one: the one person playing a bot, otherwise whoever is throwing. Everyone else sits below in faded red */
+  const people=ns.map((x,i)=>i).filter(i=>!isBot(i)),me=people.length===1?people[0]:p,mine=me===p,rem=remOf(me),st=stats(me);
+  const nm=i=>esc(isBot(i)?plainName(ns[i]):ns[i]),legs=i=>S.g.sets?setsWon(i)+'-'+legsWon(i):legsWon(i);
   /* after a take-out with a bounce-out or miss, the visit stays in the boxes for a moment so the Miss is seen */
   const held=!S.cur.length&&S.held&&Date.now()<S.held.until?S.held.darts:null;
+  /* a finish is on: the empty boxes show what to throw, worked out again after every dart */
+  const co=!bot&&!held&&!S.await&&S.g.dbl&&leg().winner==null&&remOf(p)-sum<=170&&S.cur.length<3?bestFor(remOf(p)-sum,3-S.cur.length,favOf(p)):null;
   const slot=k=>{const d=(held||S.cur)[k];
-    if(!d)return !held&&!bot&&k===S.cur.length?`<button class="pd empty tap" data-a="tapmiss" aria-label="Dart ${k+1} not scored? Tap to mark it as a miss">${DART_ICO}<small>Missed? Tap</small></button>`:`<div class="pd empty">${DART_ICO}</div>`;
+    const aim=!d&&co&&co.darts[k-S.cur.length],t2=aim?esc(label(aim)):'';
+    if(!d)return !held&&!bot&&k===S.cur.length?`<button class="pd empty tap${aim?' co':''}" data-a="tapmiss" aria-label="${aim?`Throw ${t2}. `:''}Dart ${k+1} not scored? Tap to mark it as a miss">${aim?`<b>${t2}</b>`:DART_ICO}<small>Missed? Tap</small></button>`:aim?`<div class="pd empty co" aria-label="Then ${t2}"><b>${t2}</b></div>`:`<div class="pd empty">${DART_ICO}</div>`;
     const t=d.m===0?'Miss':esc(label(d));
-    return d.bot||held?`<div class="pd hit m${d.m}"><b>${t}</b></div>`:`<button class="pd hit m${d.m}${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${t}. Tap to change"><b>${t}</b></button>`;};
+    return d.bot||held?`<div class="pd hit m${d.m}${d.bot&&people.length?' opp':''}"><b>${t}</b></div>`:`<button class="pd hit m${d.m}${k===S.cur.length-1?' new':''}${!held&&coHit(k)?' made':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${t}. Tap to change"><b>${t}</b></button>`;};
   return `<div class="gphone laytop dm">${olbar}
     <header class="dmh"><button class="atbk" data-a="atback" aria-label="${S.g.beta?'Back':'Back to Admin testing'}">‹</button><button class="dmm" data-a="menu" aria-label="Menu"><img src="das-64.png" alt=""></button><span>${S.g.start}<small>${S.g.dbl?'DO':'SO'}</small>${(()=>{const a=acc501();return a.n?`<em>${a.pct}% · ${a.right}/${a.n}${a.miss?` · ${a.miss} miss`:''}</em>`:'';})()}</span>
       <button data-a="prevp">Prev. player</button><button data-a="nextp" ${bot?'disabled':''}>Next player</button></header>
@@ -8285,12 +8361,11 @@ function proGame(top,stage,olbar,tabs){
     <div class="dmc">
       <div class="pds">${[0,1,2].map(slot).join('')}</div>
       ${S.g.beta&&!(CV.src&&CV.src.kind==='live')?'<button class="dmhand" data-a="mode" data-v="dart">No camera? Score by hand</button>':''}
-      <div class="dmsc"><div class="dml">${sum?`<s>${rem}</s><b>${sum}</b>`:''}</div>
-        <div class="dmb"><b>${rem-sum}</b><span>${nm(p)}</span></div>
+      <div class="dmsc"><div class="dml">${mine&&sum?`<s>${rem}</s><b>${sum}</b>`:''}</div>
+        <div class="dmb"><b>${mine?rem-sum:rem}</b><span>${nm(me)} <i>· Legs ${legs(me)}</i></span></div>
         <div class="dma"><small>Avg</small><b>${st.darts?st.avg.toFixed(1):'–'}</b></div></div>
-      ${r?`<div class="dmco">${String(r)}</div>`:''}
     </div>
-    <div class="dmp">${ns.map((x,i)=>`<div class="${i===p?'on':''}"><b>${i===p?rem-sum:remOf(i)}</b><span>${nm(i)}</span><i>${legsWon(i)}</i></div>`).join('')}</div>
+    ${ns.length>1?`<div class="dmp">${ns.map((x,i)=>i===me?'':`<div class="${i===p?'on':''}"><b>${i===p?remOf(i)-sum:remOf(i)}</b><span>${nm(i)}</span><i>${legs(i)}</i></div>`).join('')}</div>`:''}
   </div>${overlay()}`;
 }
 function dartRow(){
@@ -8503,6 +8578,7 @@ function overlay2(l){
     <div class="row">${[1,2,3].map(k=>`<button class="num" data-a="askn" data-v="${k}" ${k<S.ask.min?'disabled':''} style="font-size:22px">${k} dart${k>1?'s':''}</button>`).join('')}</div>
     <div class="row"><button data-a="undo">Cancel</button></div></div></div>`;
   if(S.g.pg&&l.winner!=null)return pgEnd(l);
+  {const c=coAsk();if(c)return c;}
   if(l.winner!=null){
     const w=l.winner,mw=matchWinner(),last=l.visits[l.visits.length-1];
     const dl=l.visits.filter(v=>v.p===w).reduce((a,v)=>a+v.n,0);
@@ -8511,9 +8587,10 @@ function overlay2(l){
       S.g.training==='solo'?`Checked out ${last.total} · average ${stats(0).avg.toFixed(2)}`:`Checkout rate ${Math.round(hit/S.g.first*100)}%`,
       `<button class="go" data-a="rematch">Go again</button><button data-a="setup">Home</button>`);}
     if(mw>=0)return matchEndView(`${esc(isBot(mw)?plainName(S.g.names[mw]):S.g.names[mw])} wins`,`Game shot on ${last.total} in ${dl} darts · ${S.g.names.map((n,i)=>(S.g.sets?setsWon(i):legsWon(i))).join('–')} ${S.g.sets?'sets':'legs'}`,
-      `${S.g.tour?'<button class="go" data-a="tback">Continue</button>':S.g.league?'<button class="go" data-a="lback">Save result</button>':S.g.rr?'<button class="go" data-a="rrback">Save result</button>':'<button class="go" data-a="rematch">Rematch</button><button data-a="setup">Home</button>'}<button data-a="sumcard">Share</button><button data-a="undo">Undo</button>`);
+      `${S.g.tour?'<button class="go" data-a="tback">Continue</button>':S.g.league?'<button class="go" data-a="lback">Save result</button>':S.g.rr?'<button class="go" data-a="rrback">Save result</button>':`<button class="go" data-a="rematch">${quickTest()?'Play again':'Rematch'}</button><button data-a="setup">Home</button>`}<button data-a="sumcard">Share</button><button data-a="undo">Undo</button>`);
     const set=S.g.sets&&setWinner(curSet())===w,who=i=>esc(isBot(i)?plainName(S.g.names[i]):S.g.names[i]);
     return `<div class="ov gsov"><div class="card gs"><small>${set?'Game shot · and the set':'Game shot'}</small><b class="gsn">${last.total}</b><h2>${who(w)}</h2>
+      ${last.darts&&last.darts.length?`<p class="cod">${last.darts.map(d=>esc(label(d))).join(' - ')}</p>`:''}
       <p class="note">${dl}-dart leg · ${who((l.starter+1)%np())} throws first next</p>
       <div class="gssc">${S.g.names.map((n,i)=>`<div class="${i===w?'on':''}"><b>${set||!S.g.sets?(S.g.sets?setsWon(i):legsWon(i)):legsWon(i)}</b><span>${who(i)}</span></div>`).join('')}</div>
       <button class="go" data-a="next" id="nextb">${set?'Next set':'Next leg'}</button><button data-a="undo">Undo last visit</button></div></div>`;
@@ -8924,7 +9001,7 @@ app.addEventListener('click',e=>{
     case 'lastfix':reopenLast();break;
     case 'menu':S.menu=true;break;
     case 'closemenu':S.menu=false;break;
-    case 'rematch':S.menu=false;startMatch(S.g);break;
+    case 'rematch':S.menu=false;if(quickTest()&&leg()&&leg().winner!=null)CV.recal=1;startMatch(S.g);break;
     case 'setup':S.menu=false;cancelBot();S.screen='home';break;
     case 'gosetup':S.cfg.vsBot=v==='bot';S.screen='setup';break;
     case 'train':{if(v==='checkout'&&needPro('Checkout practice is part of Pro.'))break;const nm=(document.getElementById('tyou')?.value||meName()||S.cfg.friends[0]||'').trim()||'You';S.cfg.friends[0]=nm;const _go=()=>{
