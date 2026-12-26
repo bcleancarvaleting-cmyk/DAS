@@ -226,6 +226,7 @@ body.pol #app .lhero.smoke .lcta .go{box-shadow:0 10px 26px rgba(30,123,255,.5)}
 .wc .go{min-height:54px}
 .celeb{position:fixed;inset:0;pointer-events:none;z-index:40;display:grid;place-items:center;align-content:center;overflow:hidden}
 .celeb b{font:800 clamp(90px,32vw,200px)/1 var(--fd);text-shadow:0 0 40px rgba(255,210,63,.55);animation:pop 2.4s ease forwards}
+.celeb b.word{font-size:clamp(46px,15vw,120px);white-space:nowrap;line-height:1.1}
 .celeb span{font:800 26px var(--fd);text-transform:uppercase;color:#fff;animation:pop 2.4s ease forwards}
 .celeb i{position:absolute;top:-20px;width:8px;height:14px;border-radius:2px;animation:fall 2.4s linear forwards}
 @keyframes pop{0%{opacity:0;transform:scale(.3)}12%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
@@ -1406,6 +1407,19 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:14px;z-index:20}
+.ov .card.gs{width:min(420px,100%);display:grid;justify-items:center;gap:8px;text-align:center;padding:22px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0F2447,#05080F);border:1px solid rgba(124,182,255,.45);border-radius:24px;color:#fff}
+.card.gs small{font:800 15px var(--fu);letter-spacing:.16em;text-transform:uppercase;color:#2fd27a}
+.card.gs .gsn{font:900 italic clamp(80px,28vw,130px)/1 var(--fn);color:#fff;text-shadow:0 0 36px rgba(30,123,255,.8)}
+.card.gs h2{margin:0;font-size:clamp(24px,8vw,34px);max-width:100%;overflow-wrap:anywhere}
+.card.gs .note{margin:0;color:#B9CAE6}
+.card.gs .gssc{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;width:100%;margin:6px 0}
+.card.gs .gssc div{min-width:0;border-radius:12px;padding:8px 4px;background:rgba(255,255,255,.07)}
+.card.gs .gssc div.on{background:#0B5FD8}
+.card.gs .gssc b{display:block;font:800 30px/1 var(--fd)}
+.card.gs .gssc span{display:block;font:600 11px var(--fu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.gs button{width:100%;min-height:52px;border-radius:14px;font-size:18px}
+.card.gs button:not(.go){min-height:44px;font-size:14px;background:transparent;border:1px solid rgba(255,255,255,.25);color:#B9CAE6}
+@media (max-width:560px){.mend .mbtns{grid-template-columns:repeat(3,1fr)}.mend .mbtns .go{grid-column:1/-1;min-height:56px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(100%,560px);max-height:92vh;overflow:auto;display:grid;gap:12px}
 .card h2{margin:0;font:800 34px/1.05 var(--fd);text-transform:uppercase}
 .card .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -2095,10 +2109,10 @@ html body.pol #app .adm .atabs button{flex:1 1 auto;padding:0 10px;min-height:40
 .ccimg img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}.ccimg.none{padding:30px 0!important;text-align:center;font-size:12px;opacity:.6}
 .ccm{display:grid;gap:2px;padding:8px 10px}.ccm b i{font-style:normal;opacity:.55;margin:0 3px}.ccm span{font-weight:800;color:#FFB74D;font-size:13px}.ccm small{opacity:.65;font-size:11.5px}
 /* the phone holder covers the bottom of the screen: keep pop-ups and prompts at the top during a game */
-body[data-page=game] #lastfix,body[data-page=game] #arem{bottom:auto;top:calc(env(safe-area-inset-top) + 188px)}
+body[data-page=game] #lastfix{bottom:auto;top:calc(env(safe-area-inset-top) + 188px)}
 body[data-page=game] #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 190px);transform:translate(-50%,-30px)}
 body[data-page=game] #toast.on,body[data-page=game] #toast.show{transform:translate(-50%,0)}
-@media (orientation:landscape) and (max-height:540px){body[data-page=game] #lastfix,body[data-page=game] #arem{top:72px;left:28%}}
+@media (orientation:landscape) and (max-height:540px){body[data-page=game] #lastfix{top:72px;left:28%}}
 /* free practice score + take-out countdown */
 #fcd{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 430px);transform:translateX(-50%);z-index:9000;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 14px;padding:10px 18px;border-radius:18px;background:rgba(11,28,64,.94);border:1px solid rgba(90,150,255,.45);box-shadow:0 12px 34px rgba(0,0,0,.5);font-family:var(--fu,inherit)}
 #fcd .fcw{grid-column:1/3;margin-top:8px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,210,74,.6);background:rgba(255,210,74,.14);color:#ffd24a;font:700 14px/1 var(--fu,inherit);cursor:pointer}
@@ -2918,6 +2932,7 @@ function startMatch(o){
   if(!g0.training)store.set(monthKey(),gamesThisMonth()+1);
   cancelBot();
   S.g=JSON.parse(JSON.stringify(o||setupOpts()));S.matchId=Date.now().toString(36);S.camStat={};
+  if(S.betaNext){S.g.adminTest=true;S.g.beta=true;}
   S.walk=null;startWalk(0);
   S.legs=[{starter:0,visits:[],winner:null}];
   Object.assign(S,{cur:[],typed:'',mult:1,ask:null,await:false,fix:null,screen:'game'});syncTest();try{if(S.g&&S.g.adminTest&&window.DAS_TEST)screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();else screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{});}catch(e){}
@@ -3091,7 +3106,7 @@ function commit(total,n,bust,checkout,darts){
   if(!checkout&&!isBot(p)&&S.mode==='cam'&&darts&&darts.length&&!(S.g&&S.g.online)){try{S.lastFix={until:Date.now()+12000,legs:S.legs.length,n:leg().visits.length,text:(bust?'Bust':darts.map(d=>label(d)).join(' · ')+' = '+total)};}catch(e){}}else S.lastFix=null;
   S.cur=[];S.mult=1;S.typed='';S.await=false;CV.rej=[];CV.rejPic=null;
   if(checkout&&S.g.adminTest&&!S.g.acc){save501();try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{ver:AI_VER,...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
-  if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
+  if(S.mode==='cam'&&!isBot(p))armClear();
   /* the visit is already in the list, so the key is one back */
   if(!checkout&&S.said&&S.said===S.matchId+':'+S.legs.length+':'+(leg().visits.length-1)+':'+(bust?'bust':total))S.callSkipScore=true;
   callVisit(p,bust?0:total,bust,checkout);
@@ -4440,7 +4455,7 @@ function viewSetup(){
       ${(()=>{const r=(store.get(RNKEY)||[]).filter(n=>!list.some(m=>(m||'').toLowerCase()===n.toLowerCase())).slice(0,8);return r.length?`<p class="note fmtl">Played before. Tap to add, no account needed:</p><div class="filters">${r.map(n=>`<button data-a="recentname" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'<p class="note fmtl">Mates don’t need an account. Just type their name.</p>';})()}
     </div>
     ${bot?`<div class="blk"><h3>Bot level</h3><div class="lvls">${BOT_LEVELS.map(b=>`<button data-a="botlv" data-v="${b.lv}" class="${c.botLv===b.lv?'on':''}"><b>${b.name}${b.lv>PRO_FREE_BOTS?proTag():''}</b><small>averages about ${b.avg}</small><i style="width:${b.avg/1.1}%"></i></button>`).join('')}</div></div>`:''}
-    <div class="blk"><h3>Scoring</h3>${scoreSeg(scoreBy())}${camOn()?`<p class="note fmtl">${scoreBy()==='cam'?(CV.cal?'You’ll throw a few test darts first to check the camera reads them right. You can switch to scoring yourself mid-game.':'First time? We’ll set the camera up with you before the game.'):'You score each dart or the visit total yourself. You can switch to the camera mid-game from the tabs under the board.'}</p>`:''}</div>
+    <div class="blk"><h3>Scoring</h3>${camOn()||CAM_BETA?scoreSeg(scoreBy()):newSeg()}${camOn()?`<p class="note fmtl">${scoreBy()==='cam'?(CV.cal?'You’ll throw a few test darts first to check the camera reads them right. You can switch to scoring yourself mid-game.':'First time? We’ll set the camera up with you before the game.'):'You score each dart or the visit total yourself. You can switch to the camera mid-game from the tabs under the board.'}</p>`:''}</div>
     <div class="blk"><h3>Game</h3><div class="seg">${[101,301,501].map(v=>`<button data-a="start" data-v="${v}" class="num ${c.start===v?'on':''}" style="font-size:20px">${v}</button>`).join('')}</div></div>
     <div class="blk"><h3>Finish</h3><div class="seg"><button data-a="dbl" data-v="1" class="${c.dbl?'on':''}">Double out</button><button data-a="dbl" data-v="0" class="${!c.dbl?'on':''}">Straight out</button></div></div>
     <div class="blk"><h3>Match format</h3>
@@ -4523,7 +4538,7 @@ const LART=(()=>{
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;if(t.id==='actry'||t.id==='ctrysel'){const el=document.getElementById(t.id==='actry'?'actryprev':'ctrysprev');if(el)el.innerHTML=ctryPrev(t.value);}});
 let _lfi=0;
 const HPFAQ=[['Is it really free?','Yes. The Free plan is always free, with no ads. Camera scoring will be included when it’s ready. Every new account also gets 30 days of Plus free during the beta. After that you stay on Free unless you choose Plus, which is not available to buy yet.'],['Where do I put my phone?','Anywhere you can reach it, for now. You tap in your darts by hand while camera scoring is in further development. When it arrives, the phone will go on a stand facing the board.'],['Do I need an app store?','No. Open the site in Safari (iPhone) or Chrome (Android) and add it to your home screen. It then opens full screen like an app.'],['When is camera scoring coming?','It’s in further development and coming soon. We’ve switched it off in the beta while we make it more accurate, and it will come back when it’s ready.'],['What if a dart bounces out?','Enter it as a miss (0). It counts as a dart thrown, so it cannot be retaken.'],['How do I score a game?','By hand, for now. Tap each dart on the number pad, or type your visit total. The app does the maths, the checkouts and your stats.'],['Can I play online?','Not yet. Online games, leagues and tournaments are coming. Today you can play friends at one board, bots and practice.'],['Is my data safe?','We do not sell your data and show no ads. You can delete your account and everything on it from your Profile. See the Privacy page for details.'],['Something is not working. Who do I tell?','Use the Contact page, or Send feedback inside the app when you are logged in. Every message is read.']];
-const HPUPD=[['25 December 2026','Camera scoring in further development',['Camera scoring is switched off in the beta while we make it more accurate. Coming soon.','Every game still works: tap in each dart or type your visit total.']],['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to ten, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
+const HPUPD=[['26 December 2026','New improved accuracy (testing)',['Camera scoring is back to try in bot games, friendlies and practice. Choose New improved accuracy before you start.','Check every dart and tap a wrong score to change it. Tap the empty box if a dart is not picked up.','New Game shot screen for phones, and the next leg starts after five seconds in camera games.']],['25 December 2026','Camera scoring in further development',['Camera scoring is switched off in the beta while we make it more accurate. Coming soon.','Every game still works: tap in each dart or type your visit total.']],['21 December 2026','More games and a new look',['Cricket, Around the Clock, 121 and Bob’s 27, for one to four players, and Killer for two to ten, with the board showing you where to aim.','One-tap dart correction in the Darts Auto Scoring colours.','Darts missing at takeout, or bounced out, now show as bounce outs automatically.','A free British caller voice.','A new homepage, FAQ and contact page.']],['Earlier in the beta','Highlights and bots',['Highlight reels for 180s and big finishes, ready to share.','Ten bot levels, from pub player to world class.','Privacy and Terms, and the option to delete your account.']],['Beta launch','Camera scoring',['Automatic camera scoring for 501 and 301.','Friendly matches at one board, practice and match stats.']]];
 const HPM={x01:'The classic. 501 or 301, double out, one to four players, with the maths and checkouts done for you.',cricket:'Close 20 to 15 and the bull with three marks each. Once a number is yours, score on it until your opponent closes it.',atc:'Hit 1 to 20 in order, then finish on the bull. Any part of a number counts. First round the clock wins.',one21:'Check out 121 in nine darts. Hit it and the target goes up one. Three lives. How high can you get?',killer:'Claim a number, hit your own double to become a Killer, then take other players’ lives by hitting their doubles. The board shows you where to aim. Last one standing wins.',bobs:'Doubles practice. Start on 27 and throw three darts at each double. Hit one and score it. Miss all three and you lose it.',practice:'Solo 501 on your own, every dart counted, with checkout practice to sharpen your finishing.'};
 
 /* ---------- email marketing (admin) ---------- */
@@ -4846,7 +4861,7 @@ function viewHome(){
     <div class="hm-list dk">${wide('gosetup','bot','blue2','target','Play a bot','Ten levels, from pub novice to world class')}${wide('train','solo','blue2','stats','Practice','Solo 501, checkout practice and more')}${wide('','','gold','league','Play ranked','Compete against the best and earn your rank',true)}${v1Hide('league')?wide('','','gold','league','Tournaments &amp; league','Find, watch or compete, or run your own at home',true):wide('nav','league','gold','league','League','Seven bots, promotion and relegation',false)}</div>
     ${CLOUD.isAdmin?`<button class="lrow solo" data-a="nav" data-v="atest">${ico('target')}<div><b>Admin testing</b><small>Accuracy sessions by camera position, and a camera game with the newest features. Only you see this.</small></div>${ico('chev','chev')}</button>`:''}
     ${betaBanner()}
-    ${!camOn()?`<div class="lrow csban">${ico('target')}<div><b>Camera scoring: coming soon</b><small>It’s in further development. For now, tap in your darts or type the visit total.</small></div></div>`:store.get(CSKEY)?'':`<button class="lrow csban" data-a="camsetup">${ico('target')}<div><b>Set up your camera</b><small>Point the phone at the board. It lines itself up and dings when ready.</small></div>${ico('chev','chev')}</button>`}
+    ${!camOn()?`<div class="lrow csban">${ico('target')}<div><b>Camera scoring: new improved accuracy</b><small>Still in testing. Choose it when you start a bot game, friendly or practice.</small></div></div>`:store.get(CSKEY)?'':`<button class="lrow csban" data-a="camsetup">${ico('target')}<div><b>Set up your camera</b><small>Point the phone at the board. It lines itself up and dings when ready.</small></div>${ico('chev','chev')}</button>`}
     <section class="blk"><div class="bhead"><h3>Your form</h3><button class="link" data-a="nav" data-v="stats">All stats ${ico('chev')}</button></div>
       ${c?`<div class="kpis4">${kpi('Average',c.avg?c.avg.toFixed(2):'–',c.f9?'First 9: '+c.f9.toFixed(1):'')}${kpi('Checkout',c.cop!=null?c.cop.toFixed(0)+'%':'–',c.att?c.co+' of '+c.att:'')}${kpi('180s',c.t180,c.t140?c.t140+' × 140+':'')}${kpi('Best leg',c.bestLeg<Infinity?c.bestLeg+' darts':'–',c.hi?'Best out: '+c.hi:'')}</div>`
         :'<p class="note">Play a match and your average, checkout rate, 180s and best leg show up here.</p>'}
@@ -4876,7 +4891,7 @@ function viewPlay(){
       ${row('pgpick','bobs','play','Bob’s 27','Doubles practice, 21 rounds')}
       <div class="lrow soonrow" aria-disabled="true">${ico('target')}<div><b>Shanghai and guided games</b><small>The board shows you where to aim. Plus.</small></div><span class="soonb">Coming soon</span></div>
     </div></section>
-    <section class="blk"><h3>Practice</h3><div class="lrows">
+    <section class="blk"><h3>Practice</h3>${newSeg()}<div class="lrows">
       ${row('pgpick','free','play','Free practice','Just throw. Score each visit, no game rules')}
       ${row('train','solo','target','Solo 501','One leg on your own. How many darts does it take?')}
       ${row('train','checkout','play','Checkout practice','Ten random finishes, nine darts at each')}
@@ -4895,7 +4910,7 @@ function viewSolo(){
     <div class="blk"><h3>Your name</h3><div class="prow"><input id="tyou" value="${me}" maxlength="16" aria-label="Your name" data-i="0"></div><p class="note">Your stats are saved to this name.</p></div>
     <h3 class="sec">Compete</h3>
     <div class="tiles">${v1Hide('league')?'':card('nav','league','t-league','League',L?`${DIVS[L.div].name} · season ${L.season}`:'Seven bots, promotion and relegation')}${card('gosetup','bot','t-solo','Play a bot','Ten levels, from pub novice to world class')}</div>
-    <h3 class="sec">Training</h3>
+    <h3 class="sec">Training</h3>${newSeg()}
     <div class="tiles">${card('train','solo','t-dash','Solo 501','One leg on your own. See how many darts it takes.')}${card('train','checkout','t-recs','Checkout practice','Ten random finishes, nine darts at each.')}</div>
   </div>`;
 }
@@ -5267,20 +5282,22 @@ setInterval(()=>{try{lastFixTick();
   const nowT=Date.now(),cam=S.mode==='cam'||(S.cfg&&scoreBy()==='cam');
   walkTick();
   /* hands-free: after a camera match, the next game starts itself unless someone touches the screen */
-  {const over=S.screen==='game'&&S.legs&&S.legs.length&&S.g&&S.mode==='cam'&&!S.g.tour&&!S.g.league&&!S.g.rr&&!S.g.pg&&!S.g.online&&!S.g.training&&!S.walk&&matchWinner()>=0&&(S.autoRem||0)<3;
+  {const over=S.screen==='game'&&S.legs&&S.legs.length&&S.g&&S.mode==='cam'&&!S.g.tour&&!S.g.league&&!S.g.rr&&!S.g.pg&&!S.g.online&&(!S.g.training||S.g.training==='solo')&&!S.walk&&!S.menu&&!S.sum&&!S.report&&S.fix==null&&!S.mfix&&!S.clip&&matchWinner()>=0&&(S.autoRem||0)<3;
     let el=document.getElementById('arem');
     if(!over||S.noRem===S.matchId){S.remT0=null;if(el)el.remove();}
     else{
       if(!S.remT0)S.remT0=nowT;
-      const left=Math.max(0,20-Math.floor((nowT-S.remT0)/1000)),host=document.querySelector('.mend');
-      if(host){if(!el){el=document.createElement('div');el.id='arem';host.appendChild(el);}const h=`Next game in <b>${left}</b> · touch the screen to stop`;if(el.innerHTML!==h)el.innerHTML=h;}
+      const left=Math.max(0,5-Math.floor((nowT-S.remT0)/1000)),host=document.querySelector('.mend .mbtns');
+      if(host){if(!el){el=document.createElement('div');el.id='arem';host.after(el);}const h=`Playing again in <b>${left}</b> · touch the screen to stop`;if(el.innerHTML!==h)el.innerHTML=h;}
       if(left<=0){S.remT0=null;S.autoRem=(S.autoRem||0)+1;if(el)el.remove();S.menu=false;startMatch(S.g);render();}
     }}
   /* hands-free: next leg starts itself a few seconds after a checkout (not after the match) */
-  if(cam&&S.screen==='game'&&S.legs&&S.legs.length&&S.g&&!S.g.training&&!S.walk&&!S.menu&&leg().winner!=null&&matchWinner()<0&&!S.g.pg){
-    const key=S.legs.length+':'+leg().visits.length;if(S.legEnd!==key){S.legEnd=key;S.legEndT=nowT;}
-    else if(nowT-S.legEndT>9000){S.legEnd=null;nextLeg();render();}
-  }
+  if(cam&&S.screen==='game'&&S.legs&&S.legs.length&&S.g&&S.g.training!=='solo'&&!S.walk&&!S.menu&&!S.sum&&!S.report&&S.fix==null&&!S.clip&&leg().winner!=null&&matchWinner()<0&&!S.g.pg){
+    const key=S.matchId+':'+S.legs.length+':'+leg().visits.length;if(S.legEnd!==key){S.legEnd=key;S.legEndT=nowT;}
+    const left=Math.max(0,5-Math.floor((nowT-S.legEndT)/1000)),btn=document.querySelector('[data-a="next"]');
+    if(btn){const t=(btn.dataset.t||(btn.dataset.t=btn.textContent))+' · '+left;if(btn.textContent!==t)btn.textContent=t;}
+    if(left<=0){S.legEnd=null;nextLeg();render();}
+  }else S.legEnd=null;
   /* hands-free: after the board check, start the game without a tap */
   const C=S.cs;
   if(S.screen==='camsetup'&&C&&C.pre&&C.step===3&&!S.calib&&!C.darts.length&&!C.hist.length&&!C.auto&&CV.alignOK&&CV.src&&CV.src.kind==='live'){C.auto=1;toast('Board checked. Starting the game.');csStart();render();}
@@ -6429,7 +6446,7 @@ function rememberNames(names){try{const r=(store.get(RNKEY)||[]).filter(n=>!name
 const CLQ='darts-callog-q';
 function logCal(kind,reason,amount,data,img){
   try{
-    const row={kind,reason:String(reason).slice(0,600),amount_mm:amount==null||!isFinite(amount)?null:Math.round(amount*10)/10,data:{...(data||{}),cam:CV.src?[CV.src.w,CV.src.h]:null,ua:navigator.userAgent.slice(0,120),at:new Date().toISOString()},device_id:deviceId()};
+    const row={kind,reason:String(reason).slice(0,600),amount_mm:amount==null||!isFinite(amount)?null:Math.round(amount*10)/10,data:{...(data||{}),beta:S.g&&S.g.beta?1:undefined,cam:CV.src?[CV.src.w,CV.src.h]:null,ua:navigator.userAgent.slice(0,120),at:new Date().toISOString()},device_id:deviceId()};
     const done=im=>{row.img=im||null;const q=store.get(CLQ)||[];q.push(row);while(q.length>25)q.shift();store.set(CLQ,q);flushCalLog();};
     if(img&&typeof img.then==='function')img.then(done,()=>done(null));else done(img);
   }catch(e){}
@@ -7332,11 +7349,11 @@ function numWords(n){
 }
 const spoken=n=>String(n).replace(/'/g,', ').replace(/\s+bot$/i,'');
 const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth'];
-function celebrate(big,small,col){
+function celebrate(big,small,col,quiet){
   REC.flash={text:big,color:col||'#ffd23f',big:true,t:performance.now()};
   if(!SND.fx&&!SND.caller&&big!=='180')return;
   const el=document.createElement('div');el.className='celeb';
-  el.innerHTML=`<b style="color:${col||'#fff'}">${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`+[...Array(40)].map(()=>`<i style="left:${Math.random()*100}%;background:${['#1E7BFF','#5AAEFF','#ffffff','#0B5FD8','#BFD9FF'][Math.floor(Math.random()*5)]};animation-delay:${(Math.random()*.4).toFixed(2)}s;transform:rotate(${Math.random()*360}deg)"></i>`).join('');
+  el.innerHTML=(quiet?'':`<b class="${String(big).length>3?'word':''}" style="color:${col||'#fff'}">${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`)+[...Array(40)].map(()=>`<i style="left:${Math.random()*100}%;background:${['#1E7BFF','#5AAEFF','#ffffff','#0B5FD8','#BFD9FF'][Math.floor(Math.random()*5)]};animation-delay:${(Math.random()*.4).toFixed(2)}s;transform:rotate(${Math.random()*360}deg)"></i>`).join('');
   document.body.appendChild(el);setTimeout(()=>el.remove(),2600);
 }
 function callVisit(p,total,bust,checkout){try{callVisit_(p,total,bust,checkout);}catch(e){}}
@@ -7348,7 +7365,7 @@ function callVisit_(p,total,bust,checkout){
     const setDone=S.g.sets&&setWinner(curSet())===p;
     const legNo=S.g.sets?S.legs.filter(l=>(l.set||0)===curSet()).length:S.legs.length;
     say(mw>=0?'Game shot, and the match!':setDone?`Game shot, and the ${ORD[curSet()]||'next'} set!`:`Game shot, and the ${ORD[legNo-1]||'next'} leg!`,{rate:.9});say(firstName(nm)+'!',{rate:.9});
-    cheer(2);celebrate(total>=100?String(total):'Game shot',total>=100?'Ton-plus finish':(mw>=0?'and the match':'and the leg'),'#2fd27a');
+    cheer(2);celebrate(total>=100?String(total):'Game shot',total>=100?'Ton-plus finish':(mw>=0?'and the match':'and the leg'),'#2fd27a',true);
     return;
   }
   const sk=S.callSkipScore;S.callSkipScore=false;
@@ -8107,7 +8124,7 @@ function proGame(top,stage,olbar,tabs){
     const t=d.m===0?'Miss':esc(label(d));
     return d.bot||held?`<div class="pd hit m${d.m}"><b>${t}</b></div>`:`<button class="pd hit m${d.m}${k===S.cur.length-1?' new':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${t}. Tap to change"><b>${t}</b></button>`;};
   return `<div class="gphone laytop dm">${olbar}
-    <header class="dmh"><button class="atbk" data-a="atback" aria-label="Back to Admin testing">‹</button><button class="dmm" data-a="menu" aria-label="Menu"><img src="das-64.png" alt=""></button><span>${S.g.start}<small>${S.g.dbl?'DO':'SO'}</small>${(()=>{const a=acc501();return a.n?`<em>${a.pct}% · ${a.right}/${a.n}${a.miss?` · ${a.miss} miss`:''}</em>`:'';})()}</span>
+    <header class="dmh"><button class="atbk" data-a="atback" aria-label="${S.g.beta?'Back':'Back to Admin testing'}">‹</button><button class="dmm" data-a="menu" aria-label="Menu"><img src="das-64.png" alt=""></button><span>${S.g.start}<small>${S.g.dbl?'DO':'SO'}</small>${(()=>{const a=acc501();return a.n?`<em>${a.pct}% · ${a.right}/${a.n}${a.miss?` · ${a.miss} miss`:''}</em>`:'';})()}</span>
       <button data-a="prevp">Prev. player</button><button data-a="nextp" ${bot?'disabled':''}>Next player</button></header>
     <div class="mstage stage gst">${stage}
       <div class="dmr">R${leg().visits.filter(v=>v.p===p).length+1} <small>Leg ${S.legs.length}</small></div>
@@ -8159,7 +8176,7 @@ function ledgerHtml(){
   return `<div class="ledger n${Math.min(n,4)}" aria-label="Score sheet"><div class="lrow lstart">${[...Array(n)].map(()=>`<span><b>${start}</b></span>`).join('')}</div>${first?'<div class="lmore">…</div>':''}${body.join('')}</div>`;
 }
 /* screen order: 'Board first' puts the camera picture on top, then the dart slots and buttons, then the player scores */
-const layTop=()=>{const v=store.get('darts-lay');return v?v==='top':!!window.DAS_TEST;};
+const layTop=()=>{if(S&&S.screen==='game'&&S.g&&S.g.beta)return true;const v=store.get('darts-lay');return v?v==='top':!!window.DAS_TEST;};
 function viewGamePhone(top,pad,tabs){
   const p=curP(),cam=S.mode==='cam',bot=isBot(p);
   const pic=linkPlayerCam()&&S.view!=='board'?'<div id="pslot" class="camwrap pcam"></div><button class="pvb" data-a="pview">Show board</button>':'';
@@ -8341,12 +8358,11 @@ function overlay2(l){
       `<button class="go" data-a="rematch">Go again</button><button data-a="setup">Home</button>`);}
     if(mw>=0)return matchEndView(`${esc(isBot(mw)?plainName(S.g.names[mw]):S.g.names[mw])} wins`,`Game shot on ${last.total} in ${dl} darts · ${S.g.names.map((n,i)=>(S.g.sets?setsWon(i):legsWon(i))).join('–')} ${S.g.sets?'sets':'legs'}`,
       `${S.g.tour?'<button class="go" data-a="tback">Continue</button>':S.g.league?'<button class="go" data-a="lback">Save result</button>':S.g.rr?'<button class="go" data-a="rrback">Save result</button>':'<button class="go" data-a="rematch">Rematch</button><button data-a="setup">Home</button>'}<button data-a="sumcard">Share</button><button data-a="undo">Undo</button>`);
-    if(S.g.sets&&setWinner(curSet())===w)return `<div class="ov"><div class="card"><h2>Set to <span style="color:var(--yellow)">${esc(S.g.names[w])}</span></h2>
-      <p class="note">Sets: ${S.g.names.map((n,i)=>`${esc(n)} ${setsWon(i)}`).join(' · ')}. Checked out ${last.total}.</p>
-      <div class="row"><button data-a="undo">Undo last visit</button><button class="go" data-a="next">Next set</button></div></div></div>`;
-    return `<div class="ov"><div class="card"><h2>Game shot · <span style="color:var(--yellow)">${esc(S.g.names[w])}</span></h2>
-      <p class="note">Checked out ${last.total} · ${dl}-dart leg. ${esc(S.g.names[(l.starter+1)%np()])} throws first next leg.</p>
-      <div class="row"><button data-a="undo">Undo last visit</button><button class="go" data-a="next">Next leg</button></div></div></div>`;
+    const set=S.g.sets&&setWinner(curSet())===w,who=i=>esc(isBot(i)?plainName(S.g.names[i]):S.g.names[i]);
+    return `<div class="ov gsov"><div class="card gs"><small>${set?'Game shot · and the set':'Game shot'}</small><b class="gsn">${last.total}</b><h2>${who(w)}</h2>
+      <p class="note">${dl}-dart leg · ${who((l.starter+1)%np())} throws first next</p>
+      <div class="gssc">${S.g.names.map((n,i)=>`<div class="${i===w?'on':''}"><b>${set||!S.g.sets?(S.g.sets?setsWon(i):legsWon(i)):legsWon(i)}</b><span>${who(i)}</span></div>`).join('')}</div>
+      <button class="go" data-a="next" id="nextb">${set?'Next set':'Next leg'}</button><button data-a="undo">Undo last visit</button></div></div>`;
   }
   return '';
 }
@@ -8419,8 +8435,15 @@ const backBtn=()=>NAV.h.length&&!NAV_ROOT.includes(S.screen)&&S.screen!=='game'?
 const CAM_BETA=false;
 const camOn=()=>CAM_BETA||!!(S&&((['game','camsetup'].includes(S.screen)&&S.g&&S.g.adminTest)||S.adminPending));
 const scoreBy=()=>!CAM_BETA?(camOn()?'cam':'manual'):(S.cfg.scoring||(CV.cal?'cam':'manual'));
-const CAM_OFF_NOTE='Camera scoring is in further development, coming soon. For now, tap in each dart or type your visit total.';
+const CAM_OFF_NOTE='To try camera scoring, choose New improved accuracy when you start a bot game, friendly or practice. Otherwise tap in each dart or type your visit total.';
 const scoreSeg=sc=>camOn()?`<div class="seg"><button data-a="scoring" data-v="cam" class="${sc==='cam'?'on':''}">Camera</button><button data-a="scoring" data-v="manual" class="${sc==='manual'?'on':''}">Score yourself</button></div>`:`<p class="note" style="margin:0">${CAM_OFF_NOTE}</p>`;
+/* NEW IMPROVED ACCURACY: beta players can opt into the testing camera scoring for bot games, friendlies and practice.
+   Such a game carries S.g.beta (and adminTest, which is what switches the newer camera features on). */
+const newCam=()=>{if(S.cfg.newcam==null)S.cfg.newcam=!!store.get('darts-newcam');return S.cfg.newcam;};
+const newSeg=()=>CAM_BETA?'':(newCam(),`<div class="seg"><button data-a="newcam" data-v="0" class="${S.cfg.newcam?'':'on'}">Score yourself</button><button data-a="newcam" data-v="1" class="${S.cfg.newcam?'on':''}">New improved accuracy</button></div>${S.cfg.newcam?'<p class="note fmtl">Camera scoring, still in testing. Check every dart and tap a wrong score to change it. If a dart is not picked up, tap the empty box. It sends us pictures of your board to help us improve it.</p>':''}`);
+function betaGo(go){
+  S.betaNext=true;try{adminCamGo(go);}finally{S.betaNext=false;S.adminPending=false;}
+}
 /* a saved game, link or old screen can still ask for the camera: put it back to scoring by hand */
 function camGate(){
   if(camOn())return;
@@ -8428,7 +8451,7 @@ function camGate(){
   if(S.screen==='camsetup'){S.screen='home';S.cs=null;S.calib=false;}
 }
 /* admin testing: games started from Home > Admin testing switch the newest features on (window.DAS_TEST); everything else stays as players have it */
-function syncTest(){if(window.ACC_TAG&&!(S.screen==='game'&&S.g&&S.g.acc)&&S.screen!=='accres'){try{dartLogFlush();}catch(e){}window.ACC_TAG=null;}if(S.screen==='home'||S.screen==='play')S.adminPending=false;window.DAS_TEST=!!(CLOUD.isAdmin&&((S.screen==='game'&&S.g&&S.g.adminTest)||S.adminPending));document.body.toggleAttribute('data-test',window.DAS_TEST);camGate();}
+function syncTest(){if(window.ACC_TAG&&!(S.screen==='game'&&S.g&&S.g.acc)&&S.screen!=='accres'){try{dartLogFlush();}catch(e){}window.ACC_TAG=null;}if(S.screen==='home'||S.screen==='play')S.adminPending=false;window.DAS_TEST=!!((S.screen==='game'&&S.g&&S.g.adminTest&&(CLOUD.isAdmin||S.g.beta))||(CLOUD.isAdmin&&S.adminPending));document.body.toggleAttribute('data-test',window.DAS_TEST);camGate();}
 function render(){
   try{syncTest();navTrack();renderInner();mountMenu();tourSnapSave();try{earlyCall();}catch(e){logErr('earlycall',e);}}
   catch(e){
@@ -8523,7 +8546,8 @@ app.addEventListener('click',e=>{
     case 'start':S.cfg.start=+v;break;
     case 'dbl':S.cfg.dbl=v==='1';break;
     case 'first':S.cfg.first=+v;break;
-    case 'go':preGame(()=>startMatch());break;
+    case 'go':if(!CAM_BETA&&newCam())betaGo(()=>startMatch());else preGame(()=>startMatch());break;
+    case 'newcam':S.cfg.newcam=v==='1';store.set('darts-newcam',v==='1'?1:0);break;
     case 'qelse':{const d=S.cur[S.q&&S.q.i];if(d){d.qd=1;QCROPS.delete(d.sid);S.fix=S.q.i;S.fixMult=1;}S.q=null;render();break;}
     case 'accpos':S.atPos=v;break;
     case 'acctgt':S.atTgt=v;break;
@@ -8534,7 +8558,7 @@ app.addEventListener('click',e=>{
     case 'atback':{const thrown=S.cur.length||(S.legs||[]).some(l=>l.visits.length);
       if(thrown&&!(Date.now()-(S.atLeave||0)<4000)){S.atLeave=Date.now();toast('Tap back again to leave this game');return;}
       try{if(!S.g.acc)save501();dartLogFlush();}catch(e){logErr('atback',e);}
-      S.atLeave=0;S.menu=false;S.calib=false;S.calOnce=0;LU=null;S.cur=[];cancelBot();vCancel();S.screen='atest';break;}
+      S.atLeave=0;S.menu=false;S.calib=false;S.calOnce=0;LU=null;S.cur=[];cancelBot();vCancel();S.screen=S.g.beta?'play':'atest';break;}
     case 'admintest':if(!CLOUD.isAdmin)break;impactStart();adminCamGo(()=>startMatch({names:[meName()||'Admin','Bot'],bots:{1:4},start:501,dbl:true,first:3,sets:0,adminTest:true}));break;
     case 'nav':S.planWhy=null;if(v1Hide(v)){S.screen='home';break;}if((v==='league'&&needPro('Leagues are part of Pro.'))||(v==='rr'&&needPro('Round robins are part of Pro.')))break;S.screen=v;if(v==='recs'){loadClips();cloudLoadClips();}if(v==='account')CLOUD.msg='';if(v==='rr')S.rrNew=false;break;
     case 'atab':CLOUD.tab=v;CLOUD.msg='';break;
@@ -8725,7 +8749,7 @@ app.addEventListener('click',e=>{
     case 'train':{if(v==='checkout'&&needPro('Checkout practice is part of Pro.'))break;const nm=(document.getElementById('tyou')?.value||meName()||S.cfg.friends[0]||'').trim()||'You';S.cfg.friends[0]=nm;const _go=()=>{
       if(v==='solo')startMatch({names:[nm],bots:{},start:501,dbl:true,first:1,sets:0,training:'solo'});
       else{if(startMatch({names:[nm],bots:{},start:501,dbl:true,first:10,sets:0,training:'checkout'})!==false)leg().start=randFinish();}
-};preGame(_go);
+};if(!CAM_BETA&&newCam())betaGo(_go);else preGame(_go);
       break;}
     case 'clipsave':saveVid(REC.blob,clipName(),scoreLine&&S.g?scoreLine():'DAS');return;
     case 'clipdel':if(b.dataset.sure){clipDel(+v).then(loadClips);return;}b.dataset.sure=1;b.textContent='Tap again to delete';return;
