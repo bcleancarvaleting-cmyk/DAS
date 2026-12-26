@@ -3091,6 +3091,8 @@ function commit(total,n,bust,checkout,darts){
   S.cur=[];S.mult=1;S.typed='';S.await=false;
   if(checkout&&S.g.adminTest&&!S.g.acc){save501();try{const a=acc501();if(a.n){logCal('fusion',`Accuracy 501: ${a.n} darts, ${a.wrong} wrong (${a.pct}% right), ${a.miss} filled as miss`,null,{acc501:{ver:AI_VER,...a,leg:S.legs.length,zoom:CV.zoom||1,view:viewInfo()}});dartLogFlush();toast(`Camera accuracy so far: ${a.pct}% (${a.right} of ${a.n})`,6000);}}catch(e){logErr('acc501',e);}}
   if(S.mode==='cam'&&!isBot(p)&&!checkout)armClear();
+  /* the visit is already in the list, so the key is one back */
+  if(!checkout&&S.said&&S.said===S.matchId+':'+S.legs.length+':'+(leg().visits.length-1)+':'+(bust?'bust':total))S.callSkipScore=true;
   callVisit(p,bust?0:total,bust,checkout);
   if(S.g.training==='checkout'&&!checkout&&leg().visits.length>=3){
     leg().failed=true;
@@ -3609,8 +3611,8 @@ function settled0(g){
     return;
   }
   /* visit complete and the board looks like it did before the throw again: the darts are out, so confirm now (no tap, no waiting for a big change) */
-  if(S.await&&S.cur.length&&!paused&&(CV.empty||inView())&&!csTest()&&LINK.role!=='boardcam'){
-    let gone=false;try{gone=c>=minPx*2.5||!!CV.empty&&diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
+  if((S.await||S.cur.length===3&&quickTest()&&!!CV.empty)&&S.cur.length&&!paused&&(CV.empty||inView())&&!csTest()&&LINK.role!=='boardcam'){
+    let gone=false;try{gone=S.await&&c>=minPx*2.5||!!CV.empty&&diffMap(g,CV.empty,m,T).c<minPx;}catch(e){}
     if(gone){CV.ref=g;CV.empty=g;try{confirmVisit();}catch(e){logErr('takeout',e);}S.freeClear=0;idleStatus();render();return;}
   }
   if(c<minPx){CV.ref=g;if(!S.cur.length&&!S.freeClear)CV.empty=g;if(!paused&&!csTest())idleStatus();if(!S.cur.length){if(CV.legFit&&!S.freeClear&&!paused){CV.legFit=0;try{checkMoved(g,true,true);}catch(e){logErr('legfit',e);}}else checkMoved(g);const sa=CV.shakeAt||0;if(sa>(CV.settleAt||0)&&Date.now()-sa>2500&&Date.now()-sa<45000)verifyAlign(g,true);else verifyAlign(g);}return;}
@@ -7688,8 +7690,18 @@ function clipView(){
 let botTimer=null;
 const isBot=p=>!!(S.g&&S.g.bots&&S.g.bots[p]!=null);
 function botPending(){return S.screen==='game'&&S.legs.length&&leg().winner==null&&isBot(curP())&&!S.ask&&!S.menu&&!S.walk&&S.fix==null&&!S.calib&&!S.debug;}
+/* Admin testing keeps the game moving: a quick bot, and your score is called on the third dart, not at take-out */
+const quickTest=()=>!!(window.DAS_TEST&&S.g&&S.g.adminTest&&!S.g.acc&&!S.g.pg&&S.mode==='cam');
+const visitKey=(total,bust)=>S.matchId+':'+S.legs.length+':'+leg().visits.length+':'+(bust?'bust':total);
+function earlyCall(){
+  if(!quickTest()||S.screen!=='game'||leg().winner!=null||isBot(curP())||S.cur.length<3&&!S.await||S.q||S.fix!=null)return;
+  const e=evalDarts(S.cur,remOf(curP()));if(e&&e.type==='checkout')return;
+  const bust=!!(e&&e.type==='bust'),total=S.cur.reduce((a,d)=>a+d.v,0),key=visitKey(total,bust);
+  if(S.said===key)return;S.said=key;   /* a corrected dart changes the total, so it is called again */
+  if(bust||!total)say('No score!',{rate:1});else if(total===180){say('One hundred and eighty!');cheer(2);}else{say(numWords(total)+(total>=100?'!':'.'),{rate:total>=100?.85:.98});if(total>=140)cheer(1);}
+}
 function cancelBot(){clearTimeout(botTimer);botTimer=null;S.botDone=false;}
-function scheduleBot(){if(botTimer||!botPending())return;const cam=S.mode==='cam';botTimer=setTimeout(botStep,cam?(S.cur.length?850:1800):(S.cur.length?620:900));}
+function scheduleBot(){if(botTimer||!botPending())return;const cam=S.mode==='cam';botTimer=setTimeout(botStep,quickTest()?(S.cur.length?400:500):cam?(S.cur.length?850:1800):(S.cur.length?620:900));}
 function botStep(){
   botTimer=null;if(!botPending())return;
   const p=curP(),rem0=remOf(p),d=botDart(S.g.bots[p],rem0-curSum(),3-S.cur.length,S.g.dbl);
@@ -7698,7 +7710,7 @@ function botStep(){
   const e=evalDarts(S.cur,rem0);
   if(e){
     S.botDone=true;
-    botTimer=setTimeout(()=>{botTimer=null;S.botDone=false;if(isBot(curP())&&S.cur.length){const e2=evalDarts(S.cur,remOf(curP()));if(e2)finishOutcome(e2);}CV.ref=null;render();},S.mode==='cam'?3200:950);
+    botTimer=setTimeout(()=>{botTimer=null;S.botDone=false;if(isBot(curP())&&S.cur.length){const e2=evalDarts(S.cur,remOf(curP()));if(e2)finishOutcome(e2);}CV.ref=null;render();},quickTest()?900:S.mode==='cam'?3200:950);
     render();
     return;
   }
@@ -8369,7 +8381,7 @@ function camGate(){
 /* admin testing: games started from Home > Admin testing switch the newest features on (window.DAS_TEST); everything else stays as players have it */
 function syncTest(){if(window.ACC_TAG&&!(S.screen==='game'&&S.g&&S.g.acc)&&S.screen!=='accres'){try{dartLogFlush();}catch(e){}window.ACC_TAG=null;}if(S.screen==='home'||S.screen==='play')S.adminPending=false;window.DAS_TEST=!!(CLOUD.isAdmin&&((S.screen==='game'&&S.g&&S.g.adminTest)||S.adminPending));document.body.toggleAttribute('data-test',window.DAS_TEST);camGate();}
 function render(){
-  try{syncTest();navTrack();renderInner();mountMenu();tourSnapSave();}
+  try{syncTest();navTrack();renderInner();mountMenu();tourSnapSave();try{earlyCall();}catch(e){logErr('earlycall',e);}}
   catch(e){
     logErr('render',e);
     try{app.innerHTML=`<div class="top"><div class="brand num"><img class="blogo" src="das-strip.png" alt="Darts Auto Scoring"><small>Oops</small></div></div><div class="setup"><div class="blk"><h3>Something went wrong on this screen</h3><p class="note">Your games and stats are safe. Tap below to go back to the home screen.</p><div class="row"><button class="go" data-a="recover">Back to home</button><button data-a="recoverx">Reload the app</button></div></div></div>`;}catch(x){}
