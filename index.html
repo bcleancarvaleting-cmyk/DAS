@@ -3386,7 +3386,6 @@ function tick(){
   try{tickInner();}catch(e){logErr('camera',e);}
   /* slow phone: process a smaller picture so it keeps up */
   const dt=performance.now()-t0;CV.dt=(CV.dt||dt)*.9+dt*.1;CV.dtN=(CV.dtN||0)+1;
-  if(CV.dtN>30&&CV.dt>65&&CV.src&&Math.max(CV.src.w,CV.src.h)>=3000&&!store.get('darts-uhd-slow')){uhdFallback();return;}
   if(CV.dtN>30&&CV.dt>65&&(CV.procW||640)>480){CV.procW=480;CV.dtN=0;const v=CV.video;CV.src=null;setSource(v,v.videoWidth,v.videoHeight,'live');}
   else if(CV.dtN>90&&CV.dt>85&&(CV.procW||640)<=480&&hdWanted()&&CV.src&&Math.max(CV.src.w,CV.src.h)>=1500)hdFallback();
 }
@@ -3672,13 +3671,6 @@ function hdRefine(det,pref){
 /* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
 /* 1080p is the default on every phone; a player can pick Standard, and a phone that can't keep up drops back to 720p by itself */
 const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return !store.get('darts-hd-slow2');};
-/* 4K is asked for first; a phone that can't keep up goes back to 1080p and stays there */
-function uhdFallback(){
-  store.set('darts-uhd-slow','1');
-  try{toast('This phone is struggling at 4K, switching to 1080p');}catch(e){}
-  try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}
-  CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;CV.dtN=0;CV.dt=0;startCamera();
-}
 function hdFallback(){
   store.set('darts-hd-slow2','1');
   try{toast('This phone is struggling at 1080p, switching to 720p');}catch(e){}
@@ -4046,7 +4038,7 @@ async function startCamera(){
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
     /* ask the way it has always worked: a sideways-shaped request comes back upright on a phone held upright (iPhone sends the sensor's sideways picture if we ask for a tall one) */
-    const ori=CV.flip?'port':'auto',hdc=hdWanted(),uhd=hdc&&!store.get('darts-uhd-slow'),big=uhd?[3840,2160]:hdc?[1920,1080]:[1280,720],v=ori==='port'?{width:{ideal:big[1]},height:{ideal:big[0]}}:{width:{ideal:big[0]},height:{ideal:big[1]}};
+    const ori=CV.flip?'port':'auto',hdc=hdWanted(),big=hdc?[1920,1080]:[1280,720],v=ori==='port'?{width:{ideal:big[1]},height:{ideal:big[0]}}:{width:{ideal:big[0]},height:{ideal:big[1]}};
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -8328,7 +8320,7 @@ function camChooser(){
   const opts=[];
   if(isPhone()){opts.push(['facing:environment','Phone camera (back)',!want&&facing==='environment'],['facing:user','Phone camera (front)',!want&&facing==='user']);}
   cams.forEach((d,i)=>{const lab=d.label||'Camera '+(i+1);if(isPhone()&&/^(back|front|rear) camera$|facing (back|front)/i.test(lab))return;opts.push([d.deviceId,lab,want?d.deviceId===want:(!isPhone()&&d.deviceId===CV.camId)]);});
-  const ori='port',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(hdWanted()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail (the default) films at 4K, or the most your camera gives, so each dart is placed more exactly. Phones that can’t keep up drop to 1080p, then 720p, on their own.${CV.src&&CV.src.kind==='live'?` Camera now: <b>${CV.src.w}×${CV.src.h}</b>.`:''}</p>`;
+  const ori='port',oriUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Camera detail">${[['0','Standard'],['1','High detail']].map(([k,t])=>`<button data-a="camhd" data-v="${k}" class="${(hdWanted()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">High detail (the default) films at 1080p so each dart is placed more exactly. Phones that can’t keep up drop back to 720p on their own.${CV.src&&CV.src.kind==='live'?` Camera now: <b>${CV.src.w}×${CV.src.h}</b>.`:''}</p>`;
   const askUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Close calls">${[['1','Ask on close calls'],['0','Never ask']].map(([k,t])=>`<button data-a="askset" data-v="${k}" class="${(askOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">When a dart lands right on a wire (bull or outer bull, treble or single), the app shows a close-up and asks which it was. One tap. Checking out? It asks straight away, otherwise after your third dart.</p>`;
   const layUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Screen layout">${[['top','Board first'],['classic','Classic']].map(([k,t])=>`<button data-a="layset" data-v="${k}" class="${(layTop()?'top':'classic')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Board first: the camera picture on top with each dart numbered, then your darts and buttons, then the scores.</p>`;
   const careUI=`<div class="seg" style="margin:8px 0" role="group" aria-label="Reading">${[['1','Careful reading'],['0','Quick reading']].map(([k,t])=>`<button data-a="careset" data-v="${k}" class="${(carefulOn()?'1':'0')===k?'on':''}">${t}</button>`).join('')}</div><p class="note" style="margin:0 0 8px">Careful waits about 1.4 seconds after a dart lands so it has stopped shaking, which gives a more exact score. Quick reads it after about a third of a second.</p>`;
