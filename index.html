@@ -2471,12 +2471,12 @@ function findTip(D,PW,PH,minPx,mergeR,prefer){
    x, y: the tip found so far; ux, uy: the way the dart runs; ppm: picture pixels per mm. Returns the point further on, or null. */
 function tipReach(A,B,N,x,y,ux,uy,ppm,T){
   /* the phone wobbles by a fraction of a pixel between the two pictures, which lights up every wire: slide the old one to fit first */
-  {const gx=(P,i)=>P[i]+P[i+1]+P[i+2];
+  {const gx=(P,i)=>P[i]+P[i+1]+P[i+2],wide=1.5*Math.max(1,ppm/1.4);
     const cost=(dx,dy)=>{const ix=Math.floor(dx),iy=Math.floor(dy),fx=dx-ix,fy=dy-iy;let mean=0,n=0;const v=[];
-      for(let y=3;y<N-3;y+=1)for(let x=3;x<N-3;x+=1){const i=(y*N+x)*4,j=((y+iy)*N+x+ix)*4,r=N*4,b=(gx(B,j)*(1-fx)+gx(B,j+4)*fx)*(1-fy)+(gx(B,j+r)*(1-fx)+gx(B,j+r+4)*fx)*fy,d=gx(A,i)-b;v.push(d);mean+=d;n++;}
+      const sk=Math.max(1,Math.round(N/90)),mg=Math.ceil(wide)+2;for(let y=mg;y<N-mg;y+=sk)for(let x=mg;x<N-mg;x+=sk){const i=(y*N+x)*4,j=((y+iy)*N+x+ix)*4,r=N*4,b=(gx(B,j)*(1-fx)+gx(B,j+4)*fx)*(1-fy)+(gx(B,j+r)*(1-fx)+gx(B,j+r+4)*fx)*fy,d=gx(A,i)-b;v.push(d);mean+=d;n++;}
       mean/=n;let c=0;for(const d of v)c+=Math.min(60,Math.abs(d-mean));return c;};
     let bx=0,by=0,bc=cost(0,0);
-    for(const[st,span]of[[.5,1.5],[.25,.25],[.1,.2]]){const cx=bx,cy=by;for(let dx=cx-span;dx<=cx+span+1e-9;dx+=st)for(let dy=cy-span;dy<=cy+span+1e-9;dy+=st){const c=cost(dx,dy);if(c<bc){bc=c;bx=dx;by=dy;}}}
+    for(const[st,span]of[[.5,Math.ceil(wide*2)/2],[.25,.25],[.1,.2]]){const cx=bx,cy=by;for(let dx=cx-span;dx<=cx+span+1e-9;dx+=st)for(let dy=cy-span;dy<=cy+span+1e-9;dy+=st){const c=cost(dx,dy);if(c<bc){bc=c;bx=dx;by=dy;}}}
     if(bx||by){const C=new Float32Array(N*N*4),ix=Math.floor(bx),iy=Math.floor(by),fx=bx-ix,fy=by-iy,cl=v=>v<0?0:v>N-1?N-1:v;
       for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(let c=0;c<3;c++){const g=(xx,yy)=>B[(cl(yy)*N+cl(xx))*4+c];C[(y*N+x)*4+c]=(g(x+ix,y+iy)*(1-fx)+g(x+ix+1,y+iy)*fx)*(1-fy)+(g(x+ix,y+iy+1)*(1-fx)+g(x+ix+1,y+iy+1)*fx)*fy;}
       B=C;}
@@ -3386,6 +3386,7 @@ function tick(){
   try{tickInner();}catch(e){logErr('camera',e);}
   /* slow phone: process a smaller picture so it keeps up */
   const dt=performance.now()-t0;CV.dt=(CV.dt||dt)*.9+dt*.1;CV.dtN=(CV.dtN||0)+1;
+  if(CV.dtN>30&&CV.dt>65&&CV.src&&Math.max(CV.src.w,CV.src.h)>=3000&&!store.get('darts-uhd-slow')){uhdFallback();return;}
   if(CV.dtN>30&&CV.dt>65&&(CV.procW||640)>480){CV.procW=480;CV.dtN=0;const v=CV.video;CV.src=null;setSource(v,v.videoWidth,v.videoHeight,'live');}
   else if(CV.dtN>90&&CV.dt>85&&(CV.procW||640)<=480&&hdWanted()&&CV.src&&Math.max(CV.src.w,CV.src.h)>=1500)hdFallback();
 }
@@ -3671,6 +3672,13 @@ function hdRefine(det,pref){
 /* keep a full-size copy of the picture at each settle, so a dart's tip can be re-measured sharply where the analysis picture is much smaller */
 /* 1080p is the default on every phone; a player can pick Standard, and a phone that can't keep up drops back to 720p by itself */
 const hdWanted=()=>{const v=store.get('darts-hd');if(v==='0')return false;if(v==='1')return true;return !store.get('darts-hd-slow')&&!!(window.DAS_TEST||S.g&&S.g.adminTest);};
+/* 4K is asked for first; a phone that can't keep up goes back to 1080p and stays there */
+function uhdFallback(){
+  store.set('darts-uhd-slow','1');
+  try{toast('This phone is struggling at 4K, switching to 1080p');}catch(e){}
+  try{CV.stream&&CV.stream.getTracks().forEach(t=>t.stop());}catch(e){}
+  CV.src=null;CV.ref=null;CV.hdSnap=CV.hdPrev=null;CV.dtN=0;CV.dt=0;startCamera();
+}
 function hdFallback(){
   store.set('darts-hd-slow','1');
   try{toast('This phone is struggling at 1080p, switching to 720p');}catch(e){}
@@ -4038,7 +4046,7 @@ async function startCamera(){
   try{
     const want=store.get('darts-cam-id'),facing=store.get('darts-cam-facing')||'environment';
     /* ask the way it has always worked: a sideways-shaped request comes back upright on a phone held upright (iPhone sends the sensor's sideways picture if we ask for a tall one) */
-    const ori=CV.flip?'port':'auto',hdc=hdWanted(),v=ori==='port'?(hdc?{width:{ideal:1080},height:{ideal:1920}}:{width:{ideal:720},height:{ideal:1280}}):(hdc?{width:{ideal:1920},height:{ideal:1080}}:{width:{ideal:1280},height:{ideal:720}});
+    const ori=CV.flip?'port':'auto',hdc=hdWanted(),uhd=hdc&&!store.get('darts-uhd-slow'),big=uhd?[3840,2160]:hdc?[1920,1080]:[1280,720],v=ori==='port'?{width:{ideal:big[1]},height:{ideal:big[0]}}:{width:{ideal:big[0]},height:{ideal:big[1]}};
     if(want)v.deviceId={exact:want};else v.facingMode={ideal:facing};
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({video:v,audio:false});}
@@ -4129,6 +4137,7 @@ const inView=()=>!!(S.screen==='game'&&S.g&&S.g.adminTest);
 const LU_MIN=.6,LU_AIM=.68,LU_MAX=.76,LU_DARK=45,LU_BLUR=.2,LU_ANYWAY=20000;
 /* how sharp and how bright the middle of the board is. Sharpness: how much of an edge happens in a single pixel (1 = crisp, near 0 = smeared) */
 function luSharp(fr,q){
+  {const k=1920/Math.max(fr.width,fr.height);if(k<1){const d=luSharp.d||(luSharp.d=document.createElement('canvas'));d.width=Math.round(fr.width*k);d.height=Math.round(fr.height*k);d.getContext('2d').drawImage(fr,0,0,d.width,d.height);fr=d;q={c:[q.c[0]*k,q.c[1]*k],w:q.w*k,h:q.h*k};}}
   const n=Math.floor(Math.min(480,q.w*.8,fr.width,fr.height));if(n<80)return null;
   const x0=Math.max(0,Math.min(fr.width-n,Math.round(q.c[0]-n/2))),y0=Math.max(0,Math.min(fr.height-n,Math.round(q.c[1]-n/2)));
   const c=luSharp.c||(luSharp.c=document.createElement('canvas'));c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fr,x0,y0,n,n,0,0,n,n);
@@ -4297,6 +4306,7 @@ function luTick(){
   /* a new leg after a checkout: line the board up afresh when it is our turn to throw */
   if(CV.recal&&!S.calOnce&&inView()&&luReady()&&!S.cur.length&&!S.await&&!S.walk){CV.recal=0;lineUp();}
   shakyTick();
+  try{lightTick();}catch(e){logErr('light',e);}
   camNote();
 }
 (function luLoop(){setTimeout(()=>{try{luTick();}catch(e){}luLoop();},LU&&(LU.state==='load'||LU.quick)?110:S&&inView()&&Date.now()-(CV.shakeAt||0)<1200?130:260);})();
@@ -4315,6 +4325,51 @@ function luDraw(x){
   else{const f=Math.max(0,1-(now-LU.t1)/LU_FLASH);if(f>0){x.globalAlpha=f;ring(0,360,'#2BFF8A',lw*(1.3+(1-f)),1);x.globalAlpha=1;}}
 }
 /* the one short message on the board view: only there when something needs doing */
+/* how the light on the board looks: average brightness and how much is burnt out to white. Display filters don't affect this reading */
+function lightRead(){
+  if(!CV.Hbi||!CV.src||!CV.video.videoWidth)return null;
+  const q=luFit(CV.Hbi,CV.src.w,CV.src.h),n=96,c=lightRead.c||(lightRead.c=document.createElement('canvas'));c.width=c.height=n;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(CV.video,q.c[0]-q.w/2,q.c[1]-q.h/2,q.w,q.h,0,0,n,n);
+  const d=x.getImageData(0,0,n,n).data;let sum=0,clip=0,m=0;
+  for(let y=0;y<n;y++)for(let i=0;i<n;i++){if(Math.hypot(i+.5-n/2,y+.5-n/2)>n/2)continue;const p=(y*n+i)*4,l=.3*d[p]+.59*d[p+1]+.11*d[p+2];sum+=l;m++;if(l>248)clip++;}
+  return{lum:sum/m,clip:clip/m};
+}
+const lightWord=r=>r.lum<60?'Too dark. Add light on the board':r.lum>185||r.clip>.15?'Too bright. Turn the light down':r.clip>.04?'Glare on the board. Move the light':'';
+/* phones that let a web page change the exposure are nudged until the board looks right, between visits only */
+async function autoExpose(r){
+  const tr=CV.stream&&CV.stream.getVideoTracks()[0],cap=tr&&tr.getCapabilities&&tr.getCapabilities(),ec=cap&&cap.exposureCompensation;
+  if(!ec||ec.max<=ec.min)return;
+  if(CV.expTrack!==tr){CV.expTrack=tr;CV.expN=0;}
+  const dir=r.lum>165||r.clip>.04?-1:r.lum<95?1:0;if(!dir||CV.expN>=8)return;
+  const cur=(tr.getSettings().exposureCompensation)||0,v=Math.min(ec.max,Math.max(ec.min,cur+dir*Math.max(ec.step||0,(ec.max-ec.min)/12)));
+  if(v===cur)return;
+  CV.expN++;
+  try{if((cap.exposureMode||[]).includes('continuous'))await tr.applyConstraints({advanced:[{exposureMode:'continuous'}]});
+    await tr.applyConstraints({advanced:[{exposureCompensation:v}]});CV.ref=null;CV.hdPrev=null;setTimeout(lockCamera,1200);}catch(e){}
+}
+/* once per phone: what its camera lets us control */
+function capsLog(){
+  try{const tr=CV.stream&&CV.stream.getVideoTracks()[0];if(!tr||store.get('darts-caps1'))return;
+    const cap=tr.getCapabilities?tr.getCapabilities():{},set=tr.getSettings(),caps={};
+    for(const k of['width','height','zoom','torch','focusMode','exposureMode','exposureCompensation','exposureTime','whiteBalanceMode','brightness','contrast','sharpness','iso'])if(cap[k]!=null)caps[k]=cap[k];
+    store.set('darts-caps1',1);
+    logCal('report','Camera record: what this phone lets the app control',null,{caps,got:[set.width,set.height],ua:navigator.userAgent.slice(0,120)});}catch(e){}
+}
+function lightTick(){
+  if(!window.DAS_TEST||S.screen!=='game'||S.mode!=='cam'||!inView()||!CV.src||CV.src.kind!=='live'||S.calOnce){CV.light='';return;}
+  if(Date.now()-(CV.lightAt||0)<1500)return;CV.lightAt=Date.now();
+  capsLog();
+  const r=lightRead();if(!r)return;
+  const w=lightWord(r);CV.light=w&&w===CV.lightWas?w:'';CV.lightWas=w;
+  /* a dim picture is brightened on screen only; it adds no detail and scoring never sees it */
+  CV.src.el.style.filter=r.lum<95?`brightness(${Math.min(1.5,120/Math.max(1,r.lum)).toFixed(2)})`:'';
+  if(!S.cur.length&&!S.await&&!CV.shaky&&CV.still>=3)autoExpose(r);
+}
+/* the board is small in the camera picture, so it has to be magnified on screen and goes soft */
+function boardSmall(){
+  if(!window.DAS_TEST||S.screen!=='game'||S.cur.length||!CV.Hbi)return false;
+  const v=viewInfo();return !!v&&v.fill<.58;
+}
 function camNote(){
   let el=CV.note,t='',warn=false,zoom=false,hand=false,any=false;
   if(inView()&&S.mode==='cam'&&CV.src&&!S.walk&&!S.calib){
@@ -4322,6 +4377,8 @@ function camNote(){
       any=S.calOnce===1&&LU.state==='search'&&!CV.anyway&&!!CV.luFail&&Date.now()-CV.luFail>LU_ANYWAY&&!(LU.at&&LU.at.cut);}
     else if(!S.calOnce&&CV.shaky){t='Keep the phone still';warn=true;}
     else if(!S.calOnce&&CV.alignWarn){t='Can’t see the whole board. Check nothing is in the way';warn=true;}
+    else if(!S.calOnce&&CV.light){t=CV.light;warn=true;}
+    else if(!S.calOnce&&boardSmall()){t=CV.zoomCap?'Zoom in or move closer for a sharper board':'Move the phone closer for a sharper board';warn=true;}
   }
   if(!t&&!hand){if(el)el.remove();return;}
   if(!el){el=CV.note=document.createElement('div');el.className='lun';el.setAttribute('role','status');
