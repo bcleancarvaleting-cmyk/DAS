@@ -78,15 +78,5 @@ for ln in lines:
     else:raise Exception(typ)
 print('bytes used',pos,'of',len(B))
 gr=helper.make_graph(nodes,'bt',[helper.make_tensor_value_info('in0',TensorProto.FLOAT,[1,3,640,640])],[helper.make_tensor_value_info('out0',TensorProto.FLOAT,[1,9,8400])],inits)
-# large weights are stored as 16-bit to halve the download, and cast back when loaded
-half=[];keep=[]
-for t in inits:
-    a=numpy_helper.to_array(t)
-    if a.dtype==np.float32 and a.size>256:
-        keep.append(numpy_helper.from_array(a.astype(np.float16),t.name+'_h'))
-        half.append(helper.make_node('Cast',[t.name+'_h'],[t.name],to=TensorProto.FLOAT))
-    else:keep.append(t)
-del gr.initializer[:];gr.initializer.extend(keep)
-rest=list(gr.node);del gr.node[:];gr.node.extend(half+rest)
 m=helper.make_model(gr,opset_imports=[helper.make_opsetid('',18)]);m.ir_version=9
 onnx.checker.check_model(m);onnx.save(m,'bulltrack.onnx')
