@@ -5127,8 +5127,18 @@ function accHeat(rows,tgt){
   const t=T?`<circle cx="${(T[0]*k).toFixed(1)}" cy="${(-T[1]*k).toFixed(1)}" r="6" fill="none" stroke="#ffd23f" stroke-width="1.6" stroke-dasharray="3 2"/>`:'';
   return `<svg viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;max-width:380px;display:block;margin:0 auto">${BOARD_BASE}${t}${dots}</svg>`;
 }
+/* results from the separate BullTrack test page: let it open for this admin, and send what it saved to the log */
+function btSync(){
+  try{store.set('das-bt-admin',1);
+    const all=store.get('das-bt-results')||[],now=Date.now();let changed=0;
+    for(const r of all){if(r.sent===r.darts.length+r.missed+r.wrong*1000||!r.darts.length)continue;
+      logCal('report',`BullTrack test: ${r.n} darts, ${r.wrong} wrong, ${r.missed} missed, ${r.ms} ms (${r.backend})`,null,{bt:r});r.sent=r.darts.length+r.missed+r.wrong*1000;changed=1;}
+    if(changed)store.set('das-bt-results',all);
+  }catch(e){logErr('bt',e);}
+}
 function viewAdminTest(){
   if(!CLOUD.isAdmin)return `${topBar('Home')}<div class="setup home2 shell-page"><p class="note">This is for admins only.</p></div>`;
+  btSync();
   const pos=S.atPos||'below',tgt=S.atTgt||'T20',all=(store.get('darts-acc')||[]).filter(x=>x.ver===AI_VER);
   const chips=(list,cur,act)=>`<div class="seg" style="flex-wrap:wrap;gap:6px;margin:6px 0">${list.map(([k,l])=>`<button data-a="${act}" data-v="${k}" class="${cur===k?'on':''}">${l}</button>`).join('')}</div>`;
   const cell={};all.forEach(x=>{const c=cell[x.pos+'|'+x.tgt]||(cell[x.pos+'|'+x.tgt]={n:0,fx:0});c.n+=x.n;c.fx+=x.fixed;});
@@ -5149,6 +5159,7 @@ function viewAdminTest(){
       <section class="blk"><div class="bhead"><h3>99-dart coverage</h3><small class="dim">Camera position by target</small></div>${tab}</section>`
     :`<button class="go atstart" data-a="admintest">Start camera 501 v a bot</button>
       <p class="note">Goes straight to the live board, lines itself up, then the caller says “Game on”. Newest features on, and your camera accuracy counts as you play. Tap any dart that is read wrong.</p>
+      <a class="lrow solo" href="bulltrack/index.html" style="text-decoration:none">${ico('target')}<div><b>BullTrack testing</b><small>Trying a trained dart-finding model. Line the board up in a camera game first and leave the phone where it is.</small></div>${ico('chev','chev')}</a>
       <a class="lrow solo" href="lab.html" style="text-decoration:none">${ico('target')}<div><b>Capture Lab</b><small>Fixed phone, locked line-up, every throw recorded with pictures.</small></div>${ico('chev','chev')}</a>`;
   return `${topBar('Home')}<div class="setup home2 shell-page">${nav}${body}</div>`;
 }
