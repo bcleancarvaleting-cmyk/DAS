@@ -5,7 +5,7 @@ A test page that tries the BullTrack dart detection model in the browser. It is 
 ## Credit and licence
 - Detection model: **BullTrack** by its authors, https://github.com/Thomasff/BullTrack (release `model-v1`), licensed **AGPL-3.0-or-later**.
   The model was trained with Ultralytics YOLO11s.
-- `bulltrack.onnx` is that model converted from ncnn to ONNX by `convert.py`, with large weights stored as 16-bit.
+- `bulltrack.onnx` is that model converted from ncnn to ONNX by `convert.py`.
 - This folder (page, script and converted model) is released under the same **AGPL-3.0-or-later** licence: see `LICENSE`.
 - `ort/` is ONNX Runtime Web, MIT licence, Copyright (c) Microsoft Corporation.
 

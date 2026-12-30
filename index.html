@@ -5134,6 +5134,9 @@ function btSync(){
     for(const r of all){if(r.sent===r.darts.length+r.missed+r.wrong*1000||!r.darts.length)continue;
       logCal('report',`BullTrack test: ${r.n} darts, ${r.wrong} wrong, ${r.missed} missed, ${r.ms} ms (${r.backend})`,null,{bt:r});r.sent=r.darts.length+r.missed+r.wrong*1000;changed=1;}
     if(changed)store.set('das-bt-results',all);
+    const bad=store.get('das-bt-problems')||[];let n=0;
+    for(const p of bad)if(!p.sent){logCal('report',`BullTrack test problem: ${p.what}`,null,{bt_problem:p});p.sent=1;n=1;}
+    if(n)store.set('das-bt-problems',bad);
   }catch(e){logErr('bt',e);}
 }
 function viewAdminTest(){
