@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!-- BullTrack testing page. SPDX-License-Identifier: AGPL-3.0-or-later (see LICENSE and README.md in this folder) -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>BullTrack testing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070d1c;color:#fff;font:15px/1.4 -apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px)}
+header{display:flex;align-items:center;gap:12px;padding:10px 0}header a{color:#fff;text-decoration:none;font-size:22px}header b{flex:1;font-size:18px}
+#view{position:relative;background:#000;border-radius:12px;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;max-height:56vh;object-fit:contain}
+#msg{padding:8px 0;color:#aebbd6;min-height:36px}
+.row{display:flex;gap:8px;margin:8px 0}
+button{flex:1;border:1px solid #33415f;background:#101a33;color:#fff;border-radius:10px;padding:11px 6px;font:700 15px -apple-system,system-ui,sans-serif;min-height:46px}
+button.go{background:#e8304f;border-color:#e8304f}
+#darts button{font-size:20px}#darts button.wrong{background:#6b1020;border-color:#ff6b6b}#darts button small{display:block;font:400 11px -apple-system,system-ui,sans-serif;color:#aebbd6}
+footer{color:#7f8cab;font-size:12px;margin-top:14px}footer a{color:#9db4ff}
+</style>
+</head>
+<body>
+<header><a href="../" aria-label="Back to DAS">‹</a><b>BullTrack testing</b><span id="pct"></span></header>
+<div id="view"><canvas id="cv" width="1080" height="1920" hidden></canvas></div>
+<div id="msg" role="status">Line the board up in a DAS camera game first, keep the phone where it is, then press Start.</div>
+<div class="row" id="darts"></div>
+<div class="row"><button class="go" id="start">Start</button><button id="hand" hidden>Set board by hand</button></div>
+<div class="row" id="more" hidden><button id="missed">Missed a dart</button><button id="next">Next turn</button></div>
+<footer>Admin test. Detection model by the <a href="https://github.com/Thomasff/BullTrack">BullTrack</a> authors, AGPL-3.0.
+<a href="README.md">Credit and source</a> · <a href="LICENSE">Licence</a> · <a href="convert.py">Conversion script</a></footer>
+<script src="ort/ort.webgpu.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d'),msg=t=>{$('msg').textContent=t;};
+const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+/* the four reference points on the outer edge of the doubles, in mm: middle of 20, 6, 3 and 11 */
+const REF=[[0,170],[170,0],[0,-170],[-170,0]],NAMES=['20','6','3','11'];
+let video,session,toImg=null,toMm=null,board=null,running=false,backend='',ms=0,taps=null,zoomAt=null,frozen=null;
+let visit=[],pending=[],empty=0;
+const T={t:Date.now(),n:0,wrong:0,missed:0,darts:[]};
+
+/* ---------- geometry ---------- */
+function solve(src,dst){
+  const A=[],b=[];
+  src.forEach(([x,y],i)=>{const[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v);});
+  for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    [A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c];}}
+  return b.map((v,i)=>v/A[i][i]).concat(1);
+}
+const map=(h,x,y)=>{const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w];};
+function score(x,y){
+  const r=Math.hypot(x,y),s=ORDER[Math.floor((((Math.atan2(x,y)*180/Math.PI)+369)%360)/18)];
+  if(r<=6.35)return{l:'BULL',v:50};if(r<=15.9)return{l:'25',v:25};if(r>170)return{l:'MISS',v:0};
+  if(r>=162)return{l:'D'+s,v:2*s};if(r>=99&&r<=107)return{l:'T'+s,v:3*s};return{l:String(s),v:s};
+}
+function setBoard(pts){toImg=solve(REF,pts);toMm=solve(pts,REF);$('more').hidden=false;}
+
+/* ---------- camera ---------- */
+function savedLineUp(w,h){
+  const z=+get('darts-cam-zoom')||1,base=h>w?'darts-cal-v1-p':'darts-cal-v1';
+  const c=(z>1.01?get(base+'-z'+z.toFixed(1)):null)||get(base);
+  return c&&c.pts&&Math.abs(c.w/c.h-w/h)<.02?c.pts.map(([x,y])=>[x*w/c.w,y*w/c.w]):null;
+}
+async function camera(){
+  const portrait=innerHeight>innerWidth;
+  /* the same camera DAS uses, so its line-up still fits */
+  const id=get('darts-cam-id'),size={width:{ideal:portrait?1080:1920},height:{ideal:portrait?1920:1080}},any={audio:false,video:{facingMode:{ideal:get('darts-cam-facing')||'environment'},...size}};
+  let st;try{st=await navigator.mediaDevices.getUserMedia(id?{audio:false,video:{deviceId:{exact:id},...size}}:any);}catch(e){if(!id)throw e;st=await navigator.mediaDevices.getUserMedia(any);}
+  video=document.createElement('video');video.muted=true;video.playsInline=true;video.srcObject=st;await video.play();
+  const tr=st.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{},z=+get('darts-cam-zoom')||1;
+  if(cap.zoom&&z>1.01&&z<=cap.zoom.max){try{await tr.applyConstraints({advanced:[{zoom:z}]});await new Promise(r=>setTimeout(r,400));}catch(e){}}
+  cv.width=video.videoWidth;cv.height=video.videoHeight;cv.hidden=false;
+  try{await navigator.wakeLock?.request('screen');}catch(e){}
+}
+
+/* ---------- model ---------- */
+async function loadModel(){
+  ort.env.wasm.wasmPaths=new URL('ort/',location.href).href;ort.env.wasm.numThreads=1;
+  const eps=navigator.gpu?['webgpu','wasm']:['wasm'];
+  for(const ep of eps){try{session=await ort.InferenceSession.create('bulltrack.onnx',{executionProviders:[ep]});backend=ep;return;}catch(e){console.warn(ep,e);if(ep==='wasm')throw e;}}
+}
+const crop=document.createElement('canvas');crop.width=crop.height=640;
+const cx2=crop.getContext('2d',{willReadFrequently:true});cx2.imageSmoothingQuality='high';
+const input=new Float32Array(3*640*640);
+async function detect(){
+  const W=video.videoWidth,H=video.videoHeight,side=Math.min(W,H);
+  let x0=(W-side)/2,y0=(H-side)/2;
+  if(H>W&&board)y0=Math.max(0,Math.min(H-side,board.cy-side/2));
+  cx2.drawImage(video,x0,y0,side,side,0,0,640,640);
+  const d=cx2.getImageData(0,0,640,640).data;
+  for(let i=0,p=0;p<640*640;i+=4,p++){input[p]=d[i]/255;input[409600+p]=d[i+1]/255;input[819200+p]=d[i+2]/255;}
+  const t0=performance.now(),out=await session.run({in0:new ort.Tensor('float32',input,[1,3,640,640])});
+  const dt=performance.now()-t0;ms=ms?ms*.8+dt*.2:dt;
+  /* 9 rows of 8400 candidates: box centre x, y, width, height, dart score, board score, tip x, tip y, tip score */
+  const o=out.out0.data,N=8400,k=side/640,found=[];
+  for(let j=0;j<N;j++){const dart=o[4*N+j],brd=o[5*N+j],sc=Math.max(dart,brd);if(sc<.25)continue;
+    found.push({dart:dart>=brd,sc,x:x0+o[j]*k,y:y0+o[N+j]*k,w:o[2*N+j]*k,h:o[3*N+j]*k,tx:x0+o[6*N+j]*k,ty:y0+o[7*N+j]*k});}
+  found.sort((a,b)=>b.sc-a.sc);
+  const iou=(a,b)=>{const w=Math.max(0,Math.min(a.x+a.w/2,b.x+b.w/2)-Math.max(a.x-a.w/2,b.x-b.w/2)),h=Math.max(0,Math.min(a.y+a.h/2,b.y+b.h/2)-Math.max(a.y-a.h/2,b.y-b.h/2)),i=w*h;return i/(a.w*a.h+b.w*b.h-i);};
+  const kept=[];for(const f of found)if(!kept.some(q=>q.dart===f.dart&&iou(q,f)>(f.dart?.7:.45)))kept.push(f);
+  const b=kept.find(f=>!f.dart);if(b)board={cx:b.x,cy:b.y};
+  return kept.filter(f=>f.dart);
+}
+
+/* ---------- turns ---------- */
+/* a dart counts once it is seen at the same spot twice; the board has to be empty three times running to end the turn */
+function track(found){
+  if(!found.length){pending=[];if(visit.length&&++empty>=3)endTurn();return;}
+  empty=0;const next=[];
+  for(const f of found){const[x,y]=map(toMm,f.tx,f.ty);if(Math.hypot(x,y)>225)continue;
+    if(visit.some(d=>Math.hypot(d.x-x,d.y-y)<6))continue;
+    if(pending.some(p=>Math.hypot(p.x-x,p.y-y)<6)&&visit.length<3){const s=score(x,y);visit.push({x:+x.toFixed(1),y:+y.toFixed(1),l:s.l,v:s.v,sc:+f.sc.toFixed(2),wrong:0});T.n++;T.darts.push(visit[visit.length-1]);save();navigator.vibrate?.(30);}
+    else next.push({x,y});}
+  pending=next;
+}
+function endTurn(){visit=[];pending=[];empty=0;show();}
+function save(){
+  const all=get('das-bt-results')||[];
+  const row={...T,ms:Math.round(ms),backend,cam:[video.videoWidth,video.videoHeight],sent:0};
+  const i=all.findIndex(r=>r.t===T.t);if(i<0)all.push(row);else all[i]=row;
+  put('das-bt-results',all.slice(-20));show();
+}
+let shown='';
+function show(){
+  const total=T.n+T.missed;
+  $('pct').textContent=total?Math.round(100*(T.n-T.wrong)/total)+'% · '+total+' darts':'';
+  const h=[0,1,2].map(i=>{const d=visit[i];return d?`<button data-i="${i}" class="${d.wrong?'wrong':''}">${d.l}<small>${d.wrong?'marked wrong':'tap if wrong'}</small></button>`:'<button disabled>–</button>';}).join('');
+  if(h!==shown){shown=h;$('darts').innerHTML=h;}
+}
+$('darts').onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;const d=visit[+b.dataset.i];d.wrong=d.wrong?0:1;T.wrong+=d.wrong?1:-1;save();};
+$('missed').onclick=()=>{T.missed++;save();};
+$('next').onclick=endTurn;
+
+/* ---------- picture ---------- */
+function draw(found){
+  g.drawImage(video,0,0,cv.width,cv.height);
+  const u=cv.width/390;g.lineWidth=u;
+  if(toImg){g.strokeStyle='rgba(25,211,197,.8)';
+    for(const r of[170,162,107,99,15.9]){g.beginPath();for(let a=0;a<=360;a+=4){const[x,y]=map(toImg,r*Math.sin(a*Math.PI/180),r*Math.cos(a*Math.PI/180));a?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();}}
+  g.strokeStyle='#ff3df0';g.lineWidth=2*u;
+  for(const f of found){g.beginPath();g.arc(f.tx,f.ty,5*u,0,7);g.stroke();}
+}
+async function loop(){
+  if(!running)return;
+  if(!taps&&!document.hidden){
+    try{const found=await detect();if(!taps){draw(found);if(toMm){track(found);msg(`Throw. ${Math.round(ms)} ms a look (${backend}).`);}else msg(`No saved line-up for this picture. Press "Set board by hand". ${Math.round(ms)} ms (${backend}).`);}}
+    catch(e){msg('Detection stopped: '+e.message);running=false;return;}
+  }
+  setTimeout(loop,ms<120?80:30);
+}
+
+/* ---------- setting the board by hand: tap near each point, then tap it exactly on the enlarged view ---------- */
+function drawTaps(){
+  g.save();
+  if(zoomAt){const s=cv.width/6,sh=s*cv.height/cv.width;g.drawImage(frozen,zoomAt[0]-s/2,zoomAt[1]-sh/2,s,sh,0,0,cv.width,cv.height);}
+  else{g.drawImage(frozen,0,0);g.fillStyle='#ff3df0';for(const[x,y]of taps){g.beginPath();g.arc(x,y,cv.width/150,0,7);g.fill();}}
+  g.restore();
+  const n=NAMES[taps.length];
+  msg(zoomAt?`Now tap exactly on the outer edge of the doubles, middle of ${n}.`:`Tap near the outer edge of the doubles, middle of ${n}.`);
+}
+$('hand').onclick=()=>{if(!video)return;frozen=document.createElement('canvas');frozen.width=cv.width;frozen.height=cv.height;frozen.getContext('2d').drawImage(video,0,0);taps=[];zoomAt=null;drawTaps();};
+cv.onpointerdown=e=>{
+  if(!taps)return;
+  const r=cv.getBoundingClientRect(),k=Math.min(r.width/cv.width,r.height/cv.height);
+  const x=(e.clientX-r.left-(r.width-cv.width*k)/2)/k,y=(e.clientY-r.top-(r.height-cv.height*k)/2)/k;
+  if(!zoomAt){zoomAt=[x,y];return drawTaps();}
+  taps.push([zoomAt[0]+(x-cv.width/2)/6,zoomAt[1]+(y-cv.height/2)/6]);zoomAt=null;
+  if(taps.length<4)return drawTaps();
+  setBoard(taps);taps=null;visit=[];pending=[];
+};
+
+$('start').onclick=async()=>{
+  $('start').disabled=true;
+  try{
+    msg('Opening the camera…');await camera();
+    msg('Loading the model. About 50 MB the first time, use Wi-Fi…');await loadModel();
+    const p=savedLineUp(video.videoWidth,video.videoHeight);if(p)setBoard(p);
+    $('start').hidden=true;$('hand').hidden=false;running=true;show();loop();
+  }catch(e){msg('Could not start: '+e.message);$('start').disabled=false;}
+};
+if(!get('das-bt-admin')){$('start').disabled=true;msg('Admin only. Open this from Admin testing in DAS.');}
+</script>
+</body>
+</html>

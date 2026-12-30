@@ -3116,11 +3116,47 @@ function bigCrop(det){
     return c.toDataURL('image/jpeg',.7);
   }catch(e){return null;}
 }
-const QCROPS=new Map();
+const QCROPS=new Map(),COCROPS=new Map();
+const keepCrop=(m,k,v,n)=>{if(!v)return;m.set(k,v);if(m.size>n)m.delete(m.keys().next().value);};
+/* DAS REFEREE: the board map can read a few mm off the real treble and double rings. Next to the dart, on both sides, find where
+   the red and green actually is, and how far (mm) its middle sits from where the map says. null when it can't be seen clearly */
+function ringRead(det){
+  try{
+    if(!CV.Hbi||!CV.src||!CV.src.el||det.bx==null)return null;
+    const r=Math.hypot(det.bx,det.by),mid=r>=90&&r<=116?103:r>=152&&r<=180?166:0;if(!mid)return null;
+    const a0=Math.atan2(det.bx,det.by),dr=det.drift||[0,0],ox=dr[0]/CV.s,oy=dr[1]/CV.s,lines=[];
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const da of[-12,-10,-8,-6,-4,4,6,8,10,12]){const t=a0+da*Math.PI/180,L=[];
+      for(let q=mid-12;q<=mid+12;q+=.25){const p=applyH(CV.Hbi,q*Math.sin(t),q*Math.cos(t)),u=p[0]+ox,v=p[1]+oy;L.push([q,u,v]);x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v);}
+      lines.push(L);}
+    x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));const W=Math.min(CV.src.w,Math.ceil(x1)+1)-x0,H=Math.min(CV.src.h,Math.ceil(y1)+1)-y0;
+    if(W<4||H<4||W*H>2e6)return null;
+    const c=ringRead.c||(ringRead.c=document.createElement('canvas'));c.width=W;c.height=H;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(CV.src.el,x0,y0,W,H,0,0,W,H);const P=g.getImageData(0,0,W,H).data;
+    const colour=(u,v)=>{const x=Math.round(u)-x0,y=Math.round(v)-y0;if(x<0||y<0||x>=W||y>=H)return false;const i=(y*W+x)*4,R=P[i],G=P[i+1],B=P[i+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B);
+      return mx>50&&(mx-mn)/mx>.45&&((R>G*1.5&&R>B*1.3)||(G>R*1.5&&G>B*1.05));};
+    const got=[];
+    for(const L of lines){let from=null,to=null,best=null;
+      const close=()=>{if(from!=null&&to-from>=5&&to-from<=12){const m=(from+to)/2;if(best==null||Math.abs(m-mid)<Math.abs(best-mid))best=m;}from=null;};
+      for(const[q,u,v]of L){if(colour(u,v)){if(from==null)from=q;to=q;}else if(from!=null&&q-to>1)close();}
+      close();if(best!=null)got.push(best-mid);}
+    if(got.length<5)return null;
+    got.sort((a,b)=>a-b);const med=got[got.length>>1],sp=got.map(v=>Math.abs(v-med)).sort((a,b)=>a-b)[got.length>>1];
+    return sp<=1.2&&Math.abs(med)<=4?med:null;
+  }catch(e){return null;}
+}
 function markClose(d,det){
-  if(!askOn()||!d||d.bx==null)return;
-  const o=closeCall(d.bx,d.by);if(o.length<2)return;
-  d.q=window.DAS_TEST?closeOptions(d.bx,d.by):o;const im=bigCrop(det);if(im){QCROPS.set(d.sid,im);if(QCROPS.size>12)QCROPS.delete(QCROPS.keys().next().value);}
+  if(!d||d.bx==null)return;
+  if(window.DAS_TEST){const im=bigCrop(det);keepCrop(COCROPS,d.sid,im,8);}
+  if(!askOn())return;
+  /* what the dart scores if the rings are where the picture shows them, when that differs from the camera's read */
+  let ref=null;
+  if(window.DAS_TEST){const off=ringRead(det),r=Math.hypot(d.bx,d.by);
+    if(off!=null&&r>1){const k=(r-off)/r,q=scoreAt(d.bx*k,d.by*k),m=q.s===0?0:q.m;if(q.s!==d.s||m!==d.m)ref={s:q.s,m,ref:1,w:.1};d.rr=+off.toFixed(1);}}
+  const o=closeCall(d.bx,d.by);if(o.length<2&&!ref)return;
+  d.q=window.DAS_TEST?closeOptions(d.bx,d.by):o;
+  if(ref){d.ref=ref.s+'x'+ref.m;d.q=[d.q[0],ref].concat(d.q.slice(1).filter(x=>x.s!==ref.s||x.m!==ref.m)).slice(0,6);}
+  keepCrop(QCROPS,d.sid,bigCrop(det),12);
 }
 /* open the next unanswered close call, if the moment is right */
 function qNext(force){
@@ -3136,14 +3172,14 @@ function qNext(force){
 function qSheet(){
   const d=S.cur[S.q.i];if(!d||!d.q){S.q=null;return '';}
   const im=QCROPS.get(d.sid),mid=S.cur.length>1?`Dart ${S.q.i+1} of ${S.cur.length}`:'Your dart';
-  const btn=d.q.map((o,k)=>`<button class="qopt c${o.s===25?(o.m===2?'bull':'obull'):'m'+o.m}" data-a="qpick" data-s="${o.s}" data-m="${o.m}"><b>${closeName(o)}</b><small>${o.s===25?(o.m===2?'red centre':'green ring'):k===0?'camera read':o.s===0?'':o.s*o.m+' points'}</small></button>`).join('');
+  const btn=d.q.map((o,k)=>`<button class="qopt c${o.s===25?(o.m===2?'bull':'obull'):'m'+o.m}" data-a="qpick" data-s="${o.s}" data-m="${o.m}"><b>${closeName(o)}</b><small>${o.ref?'DAS referee':o.s===25?(o.m===2?'red centre':'green ring'):k===0?'camera read':o.s===0?'':o.s*o.m+' points'}</small></button>`).join('');
   const strip=S.cur.length>1?`<div class="qdarts">${S.cur.map((x,k)=>`<span class="${k===S.q.i?'on':''}"><small>Dart ${k+1}</small><b>${label(x)}</b>${k===S.q.i?'<em>this one</em>':''}</span>`).join('')}</div>`:'';
-  return `<div class="ov"><div class="card qcard${window.DAS_TEST?' qwide':''}"><small class="qk">${mid} · close call</small><h2>Which did it land in?</h2>${strip}${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts${window.DAS_TEST&&d.q.length>2?' g2':''}">${btn}${window.DAS_TEST?'<button class="qopt qelse" data-a="qelse"><b>Something else</b><small>open the full list</small></button>':''}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
+  return `<div class="ov"><div class="card qcard${window.DAS_TEST?' qwide':''}"><small class="qk">${mid} · ${d.ref?'referee check':'close call'}</small><h2>Which did it land in?</h2>${strip}${im?`<div class="qpic"><img src="${im}" alt="Close-up of the dart"><i></i></div>`:''}<div class="qopts${window.DAS_TEST&&d.q.length>2?' g2':''}">${btn}${window.DAS_TEST?'<button class="qopt qelse" data-a="qelse"><b>Something else</b><small>open the full list</small></button>':''}</div><p class="fixnote">One tap and the game carries on.</p></div></div>`;
 }
 function qAnswer(s,m){
   const d=S.cur[S.q&&S.q.i];if(!d){S.q=null;return;}
   const chg=!(d.s===s&&d.m===m),opts=d.q,old={...d};
-  try{logCal('fusion','Close call',null,{q:[+(d.bx).toFixed(1),+(d.by).toFixed(1),label(old),label({s,m,v:s*m}),opts.map(o=>o.s+'x'+o.m),(viewInfo()||{}).ratio]});}catch(e){}
+  try{logCal('fusion','Close call',null,{q:[+(d.bx).toFixed(1),+(d.by).toFixed(1),label(old),label({s,m,v:s*m}),opts.map(o=>o.s+'x'+o.m),(viewInfo()||{}).ratio],ref:old.ref||null,rr:old.rr!=null?old.rr:null});}catch(e){}
   if(chg){
     try{logCorrection(old,{s,m});}catch(e){}
     CV.acc.c++;camCount('c');
@@ -5091,8 +5127,18 @@ function accHeat(rows,tgt){
   const t=T?`<circle cx="${(T[0]*k).toFixed(1)}" cy="${(-T[1]*k).toFixed(1)}" r="6" fill="none" stroke="#ffd23f" stroke-width="1.6" stroke-dasharray="3 2"/>`:'';
   return `<svg viewBox="-100 -100 200 200" aria-hidden="true" style="width:100%;max-width:380px;display:block;margin:0 auto">${BOARD_BASE}${t}${dots}</svg>`;
 }
+/* results from the separate BullTrack test page: let it open for this admin, and send what it saved to the log */
+function btSync(){
+  try{store.set('das-bt-admin',1);
+    const all=store.get('das-bt-results')||[],now=Date.now();let changed=0;
+    for(const r of all){if(r.sent===r.darts.length+r.missed+r.wrong*1000||!r.darts.length)continue;
+      logCal('report',`BullTrack test: ${r.n} darts, ${r.wrong} wrong, ${r.missed} missed, ${r.ms} ms (${r.backend})`,null,{bt:r});r.sent=r.darts.length+r.missed+r.wrong*1000;changed=1;}
+    if(changed)store.set('das-bt-results',all);
+  }catch(e){logErr('bt',e);}
+}
 function viewAdminTest(){
   if(!CLOUD.isAdmin)return `${topBar('Home')}<div class="setup home2 shell-page"><p class="note">This is for admins only.</p></div>`;
+  btSync();
   const pos=S.atPos||'below',tgt=S.atTgt||'T20',all=(store.get('darts-acc')||[]).filter(x=>x.ver===AI_VER);
   const chips=(list,cur,act)=>`<div class="seg" style="flex-wrap:wrap;gap:6px;margin:6px 0">${list.map(([k,l])=>`<button data-a="${act}" data-v="${k}" class="${cur===k?'on':''}">${l}</button>`).join('')}</div>`;
   const cell={};all.forEach(x=>{const c=cell[x.pos+'|'+x.tgt]||(cell[x.pos+'|'+x.tgt]={n:0,fx:0});c.n+=x.n;c.fx+=x.fixed;});
@@ -5113,6 +5159,7 @@ function viewAdminTest(){
       <section class="blk"><div class="bhead"><h3>99-dart coverage</h3><small class="dim">Camera position by target</small></div>${tab}</section>`
     :`<button class="go atstart" data-a="admintest">Start camera 501 v a bot</button>
       <p class="note">Goes straight to the live board, lines itself up, then the caller says “Game on”. Newest features on, and your camera accuracy counts as you play. Tap any dart that is read wrong.</p>
+      <a class="lrow solo" href="bulltrack/index.html" style="text-decoration:none">${ico('target')}<div><b>BullTrack testing</b><small>Trying a trained dart-finding model. Line the board up in a camera game first and leave the phone where it is.</small></div>${ico('chev','chev')}</a>
       <a class="lrow solo" href="lab.html" style="text-decoration:none">${ico('target')}<div><b>Capture Lab</b><small>Fixed phone, locked line-up, every throw recorded with pictures.</small></div>${ico('chev','chev')}</a>`;
   return `${topBar('Home')}<div class="setup home2 shell-page">${nav}${body}</div>`;
 }
@@ -6782,7 +6829,7 @@ function logCorrection(old,ns,kept){
       const Hs=solveH(CAL_BOARD,smp.cal.pts.map(([u,v])=>[(u*fw/smp.cal.w-cx+R)*Z/sz,(v*fw/smp.cal.w-cy+R)*Z/sz]));if(Hs)drawWires(x,Hs,1.2,'rgba(25,211,197,.85)');
       x.strokeStyle='#ffd23f';x.lineWidth=2.5;x.beginPath();x.arc(Z/2,Z/2,7,0,7);x.stroke();
       res(c.toDataURL('image/jpeg',.7));}catch(e){res(null);}};im.onerror=()=>res(null);im.src=smp.img;}):null;
-  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,tr:old.tr||null,fw:old.fw||null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
+  logCal(kept?'dart':'correction',reason,dmm,{ver:AI_VER,acc:window.ACC_TAG||null,hds:old.hds||null,tr:old.tr||null,fw:old.fw||null,ref:old.ref||null,rr:old.rr!=null?old.rr:null,hdd:old.hdd||null,ft:old.ft||null,zc:old.zc||null,raw:window.DAS_TEST&&smp&&smp.crop&&smp.crop.length<30000?smp.crop:null,rawppm:smp&&smp.ppm||null,zoom:CV.zoom||1,was,now,tip_mm:old.bx!=null?[+old.bx.toFixed(1),+old.by.toFixed(1)]:null,coarse_mm:old.cbx!=null?[+old.cbx.toFixed(1),+old.cby.toFixed(1)]:null,hd:old.hd!=null?old.hd:null,src:CV.src?[CV.src.w,CV.src.h]:null,view:viewInfo()},img);
 }
 const DEVKEY='darts-device-id';
 function deviceId(){let d=store.get(DEVKEY);if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);store.set(DEVKEY,d);}return d;}
@@ -8405,7 +8452,8 @@ function coHit(k){
 function coAsk(){
   if(!quickTest()||S.screen!=='game'||!S.await||isBot(curP())||leg().winner!=null||!S.cur.length)return'';
   const e=evalDarts(S.cur,remOf(curP()));if(!e||e.type!=='checkout')return'';
-  return `<div class="ov gsov"><div class="card gs"><small>Checkout ${e.total}</small><div class="coh">${S.cur.slice(0,e.n).map((d,k)=>`<button class="${coHit(k)?'on':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${esc(label(d))}. Tap to change">${esc(label(d))}</button>`).join('<span>-</span>')}</div>
+  const im=COCROPS.get(S.cur[e.n-1].sid);
+  return `<div class="ov gsov"><div class="card gs"><small>Checkout ${e.total}</small>${im?`<div class="qpic"><img src="${im}" alt="Close-up of the finishing dart"><i></i></div>`:''}<div class="coh">${S.cur.slice(0,e.n).map((d,k)=>`<button class="${coHit(k)?'on':''}" data-a="fix" data-v="${k}" aria-label="Dart ${k+1}: ${esc(label(d))}. Tap to change">${esc(label(d))}</button>`).join('<span>-</span>')}</div>
     <p class="note">Wrong? Tap a dart to change it.</p><button class="go" data-a="confirm">Confirm checkout</button></div></div>`;
 }
 function proGame(top,stage,olbar,tabs){
